@@ -213,5 +213,8 @@ export const PINGS = {
   beso: ['😘', 'Beso', 'Te manda un beso 😘'],
   noches: ['🌙', 'Buenas noches', 'Te desea buenas noches 🌙'],
   dias: ['☀️', 'Buenos días', 'Te desea buenos días ☀️'],
-  extrano: ['🥺', 'Te extraño', 'Te extraña 🥺']
+  extrano: ['🥺', 'Te extraño', 'Te extraña 🥺'],
+  llegue: ['🏠', 'Ya llegué', 'Ya llegó bien 🏠'],
+  camino: ['🚗', 'Voy en camino', 'Va en camino 🚗'],
+  llamame: ['📞', 'Llámame', 'Quiere que le llames 📞']
 };

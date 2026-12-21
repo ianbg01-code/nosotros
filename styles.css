@@ -319,6 +319,24 @@ select option{color:#000}
 .privTop .primary{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;font-size:14px}
 .privTop svg{width:16px;height:16px}
 
+button.card{display:block;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit;transition:transform 160ms var(--ease-out)}
+button.card:active{transform:scale(.98)}
+.meet .count{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.meet .soft::first-letter{text-transform:uppercase}
+.lbl{font-size:13px;color:var(--soft);margin:14px 0 6px}
+#moneyForm .seg{margin-bottom:0}
+.balance{margin-bottom:6px;padding:16px;border-radius:18px;background:rgba(255,255,255,.08);text-align:center}
+.balance small{display:block;font-size:13px;color:var(--soft)}
+.balance b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.balance.plus{background:rgba(140,220,170,.16)}
+.balance.minus{background:rgba(255,158,192,.16)}
+.amt{flex:none;font-variant-numeric:tabular-nums;font-size:15px}
+#moneyList li,#moneyOld li{gap:10px}
+#moneyList .t,#moneyOld .t{flex:1;min-width:0}
+#p-money .month,#p-shop .month{font-size:14px;font-weight:600;color:var(--soft);margin:20px 0 0}
+#moneyOldBox{margin-top:10px}
+#viewSave{margin-top:4px}
+
 /* ---------- movimiento ---------- */
 .view.enter,.pane.enter{animation:viewIn 240ms var(--ease-out)}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}}
