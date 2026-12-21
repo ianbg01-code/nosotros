@@ -144,3 +144,21 @@ export const WHENS = [
   'cuando estés triste', 'cuando me extrañes', 'cuando no puedas dormir', 'cuando tengas un mal día',
   'cuando estés feliz', 'cuando necesites un abrazo', 'cuando dudes de ti', 'cuando estemos lejos',
 ];
+
+// Retos semanales (el de cada semana sale por el número de semana).
+export const RETOS = [
+  'Díganse tres cosas que admiran del otro.', 'Cocinen algo nuevo juntos.', 'Una noche sin celulares después de cenar.',
+  'Salgan a caminar 20 minutos, sin prisa.', 'Escríbanse una nota a mano y escóndanla.', 'Pongan su canción favorita y bailen en la sala.',
+  'Cada quien planea una mini cita sorpresa para el otro.', 'Tomen una foto juntos y elijan la mejor.', 'Hagan un masaje de 10 minutos, turnándose.',
+  'Cuéntense un recuerdo que no han contado.', 'Prueben un lugar nuevo para desayunar o cenar.', 'Hagan una lista de 5 metas para este año.',
+  'Vean el atardecer juntos.', 'Díganse "gracias" por algo pequeño cada día de la semana.', 'Armen una playlist de los dos.',
+  'Pasen una tarde sin pantallas.', 'Preparen el desayuno del otro.', 'Hagan algo que nunca han hecho juntos.',
+  'Revisen sus fotos viejas y elijan sus favoritas.', 'Un abrazo largo de 20 segundos, todos los días.',
+];
+// Esto o aquello: pares para elegir.
+export const PARES = [
+  ['Playa', 'Montaña'], ['Café', 'Té'], ['Pizza', 'Tacos'], ['Amanecer', 'Atardecer'], ['Película en casa', 'Cine'],
+  ['Viaje largo', 'Escapada corta'], ['Madrugar', 'Desvelarse'], ['Dulce', 'Salado'], ['Calor', 'Frío'], ['Perros', 'Gatos'],
+  ['Cena en casa', 'Salir a cenar'], ['Planear todo', 'Improvisar'], ['Mensajes', 'Llamadas'], ['Series', 'Películas'], ['Bailar', 'Caminar'],
+  ['Mar', 'Alberca'], ['Helado', 'Pastel'], ['Ciudad', 'Campo'], ['Música', 'Silencio'], ['Abrazo', 'Beso'],
+];

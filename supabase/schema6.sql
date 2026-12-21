@@ -137,3 +137,7 @@ alter table public.moods add constraint moods_energy_check check (energy is null
 alter table public.members add column if not exists tz text;
 alter table public.members drop constraint if exists members_tz_check;
 alter table public.members add constraint members_tz_check check (tz is null or char_length(tz) <= 64);
+
+-- ---------- Cuando nos veamos ('visita') y Reto semanal ('reto'): nuevos tipos en plans ----------
+alter table public.plans drop constraint if exists plans_kind_check;
+alter table public.plans add constraint plans_kind_check check (kind in ('plan', 'cita', 'compra', 'visita', 'reto'));

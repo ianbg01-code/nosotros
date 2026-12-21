@@ -1,6 +1,7 @@
 // Cuidado (2): más funciones de pareja. Cada una se registra en FEATURES y crea su hoja y su fila del menú.
 // Si falta su tabla en la base (schema6.sql sin correr), la hoja avisa y el resto de la app sigue igual.
 import { TIME_ZONE } from './config.js';
+import { RETOS, PARES } from './ideas.js';
 
 let C, sb, S, $, el;
 export const TITLES = {};
@@ -182,6 +183,81 @@ FEATURES.push((() => {
       if (seen !== null && !document.hidden && mine.some(a => a.created_at > seen && (a.value === 'pienso' || a.value === 'abrazoYa')) && navigator.vibrate) navigator.vibrate([180, 90, 180]);
       seen = last || seen || '';
     },
+  };
+})());
+
+// ---------- Cuando nos veamos (dentro de la hoja "Próxima vez"): plans con kind 'visita' ----------
+FEATURES.push((() => {
+  let ulist, hintEl;
+  return {
+    id: 'visitas', mount: () => { const d = el('div'); $('p-meet').append(d); return d; }, tables: [],
+    async load() { return true; },
+    build(root) {
+      root.append(sub('Cuando nos veamos'), el('p', 'hint', 'Cosas que quieren hacer en cuanto estén juntos.'),
+        formRow('Ir por tacos, abrazo largo…', 100, 'Agregar', async title => {
+          const { error } = await insertRow('plans', { title, kind: 'visita' });
+          if (error) { needs(error); return false; } return true;
+        }));
+      ulist = el('ul', 'list checks'); root.append(ulist);
+    },
+    render() {
+      const items = S.plans.filter(p => p.kind === 'visita'); items.sort((a, b) => !!a.done_on - !!b.done_on);
+      ulist.replaceChildren(...items.map(p => {
+        const ck = el('button', 'ck'); ck.type = 'button'; ck.innerHTML = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
+        ck.setAttribute('aria-pressed', !!p.done_on); ck.setAttribute('aria-label', (p.done_on ? 'Hecho: ' : 'Marcar: ') + p.title);
+        ck.onclick = async () => { const { error } = await sb.from('plans').update({ done_on: p.done_on ? null : today() }).eq('id', p.id); if (error) fail(error); else C.refreshSoon(); };
+        const l = li(ck, el('div', 't', p.title), xBtn('Quitar ' + p.title, async () => { const { error } = await sb.from('plans').delete().eq('id', p.id); if (error) fail(error); else C.refreshSoon(); }));
+        if (p.done_on) l.className = 'done'; return l;
+      }));
+      if (!items.length) ulist.append(el('li', 'none', 'Aún no hay nada en la lista.'));
+    },
+  };
+})());
+
+// ---------- Reto de la semana: plans con kind 'reto' (título = lunes de la semana) ----------
+FEATURES.push((() => {
+  let q, btn, done, count;
+  const idx = w => Math.floor(Date.UTC(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10)) / 6048e5);
+  return {
+    id: 'reto', title: 'Reto de la semana', icon: 'i-flame', tables: [],
+    async load() { return true; },
+    build(root) {
+      q = el('p', 'q center'); btn = el('button', 'primary', '¡Lo hicimos!'); btn.type = 'button'; done = el('p', 'hint'); count = el('p', 'hint');
+      btn.onclick = () => C.busy(btn, async () => {
+        const { error } = await insertRow('plans', { title: weekKey(), kind: 'reto', done_on: today() });
+        if (error) needs(error); else { C.toast('¡Reto cumplido! 🎉'); C.refreshSoon(); }
+      });
+      root.append(el('p', 'hint', 'Uno distinto cada semana, para los dos.'), el('div', 'box', null), done, count);
+      root.querySelector('.box').append(q, btn);
+    },
+    render() {
+      const w = weekKey(), mine = S.plans.filter(p => p.kind === 'reto'), cur = mine.find(p => p.title === w);
+      q.textContent = RETOS[idx(w) % RETOS.length];
+      btn.hidden = !!cur; done.textContent = cur ? '✓ Cumplido el ' + nice(cur.done_on || w) + (cur.user_id !== ME() ? ' (lo marcó ' + C.nameOf(cur.user_id) + ')' : '') : '';
+      count.textContent = 'Retos cumplidos en total: ' + mine.length;
+    },
+  };
+})());
+
+// ---------- Cápsula del tiempo: una carta que se abre en su próximo aniversario ----------
+FEATURES.push((() => {
+  let when, ta, btn;
+  const target = () => { const o = C.nextOcc(S.couple.start_date, true), t = C.today0(); if (o.getTime() === t.getTime()) o.setFullYear(o.getFullYear() + 1); return o; };
+  return {
+    id: 'capsula', title: 'Cápsula del tiempo', icon: 'i-letter', tables: [],
+    async load() { return true; },
+    build(root) {
+      when = el('p', 'hint'); ta = el('textarea'); ta.rows = 6; ta.maxLength = 4000; ta.placeholder = 'Para cuando la abramos…'; ta.setAttribute('aria-label', 'Texto de la cápsula');
+      btn = el('button', 'primary', 'Guardar cápsula'); btn.type = 'button';
+      btn.onclick = () => C.busy(btn, async () => {
+        const body = ta.value.trim(), p = C.partner(); if (!body || !p) { C.toast(p ? 'Escribe algo primero' : 'Falta tu pareja'); return; }
+        const d = target(), open_at = dstr(d) + 'T09:00:00-06:00';
+        const { error } = await insertRow('letters', { to_user: p.user_id, kind: 'carta', title: 'Cápsula del tiempo 🕰️', body, open_at });
+        if (error) fail(error); else { ta.value = ''; C.toast('Cápsula guardada 🕰️'); C.refreshSoon(); }
+      });
+      root.append(when, ta, btn, el('p', 'hint', 'Va a Cartas como una carta cerrada para tu pareja.'));
+    },
+    render() { when.textContent = 'Se abrirá el ' + C.fmtDay(target()) + ', su próximo aniversario.'; },
   };
 })());
 
