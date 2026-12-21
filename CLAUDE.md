@@ -1,6 +1,6 @@
 # Nosotros: contexto para Claude Code
 
-PWA privada para una pareja de la misma ciudad (no es a distancia; se ven seguido) (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
+PWA privada para una pareja de la misma ciudad (no es a distancia; se ven seguido, pero todavía no viven juntos) (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
 En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la rama `main`, así que hacer push a main es publicar.
 
 ## Stack
@@ -64,8 +64,8 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 
 ## Ideas aprobadas por el usuario (orden sugerido)
 - Hecho: Vales canjeables. Descartadas por ya existir: Una línea al día (≈ Frasco de gratitud) y Ruleta de cariño (≈ frase del día).
-- Siguientes, de la lista de ideas: Nuestro año, Recetas juntos, Canción de la semana, Lugares por probar, Bitácora de paseos, Caja de consuelo, Rutina compartida, Tradiciones anuales, Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos.
-- Descartada por el usuario: zonas horarias.
+- Siguientes, de la lista de ideas: Nuestro año, Recetas juntos, Canción de la semana, Lugares por probar, Bitácora de paseos, Caja de consuelo, Rutina compartida, Tradiciones anuales.
+- Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
 
 ## Pendiente / sin comprobar
 - El usuario debe correr `schema6.sql` y luego `schema7.sql`.
