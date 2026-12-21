@@ -475,3 +475,9 @@ label:not(.check){font-weight:600;color:rgba(255,255,255,.82)}
   .screen{padding-left:12px;padding-right:12px}
   .tabbar button{font-size:11px}
 }
+
+/* aviso de "falta correr schema": tarjeta con ícono */
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(255,200,120,.12);border:1px solid rgba(255,200,120,.3);color:rgba(255,255,255,.88)}
+.notice::before{content:"🛠️";flex:none;line-height:1.45}
+/* íconos del menú de Más con fondo circular para que no se pierdan sobre el degradado */
+.menu button>svg:not(.chev){box-sizing:content-box;padding:6px;border-radius:50%;background:rgba(255,158,192,.18)}

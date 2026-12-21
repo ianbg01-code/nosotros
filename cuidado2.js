@@ -32,7 +32,7 @@ export function weekKey() {
 }
 // Envuelve una hoja: si no hay datos muestra el aviso; con quiet no muestra aviso (Inicio).
 export function gate(body, quiet) {
-  const miss = el('p', 'hint', MISSING), inner = el('div');
+  const miss = el('p', 'hint notice', MISSING), inner = el('div');
   miss.hidden = true; body.append(miss, inner);
   inner.gate = ok => { miss.hidden = ok || !!quiet; inner.hidden = !ok; };
   return inner;

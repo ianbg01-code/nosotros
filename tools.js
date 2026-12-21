@@ -102,7 +102,7 @@ function bindShop() {
 function owed(x) { const part = x.split === 'mitad' ? x.amount / 2 : +x.amount; return x.paid_by === ME() ? part : -part; }
 function renderMoney() {
   const box = $('balance'), list = $('moneyList'), old = $('moneyOld'); box.replaceChildren(); list.replaceChildren(); old.replaceChildren();
-  if (S.expenses === null) { box.append(el('p', 'hint', 'Falta correr schema4.sql en Supabase para activar las cuentas.')); return; }
+  if (S.expenses === null) { box.append(el('p', 'hint notice', 'Falta correr schema4.sql en Supabase para activar las cuentas.')); return; }
   const p = C.partner(), pn = p ? p.name : 'tu pareja';
   $('mPaidThem').textContent = p ? p.name : 'Mi pareja';
   const open = S.expenses.filter(x => !x.settled), net = Math.round(open.reduce((a, x) => a + owed(x), 0) * 100) / 100;
