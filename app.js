@@ -3,6 +3,7 @@ import { QUOTES, MOODS, ORDER, PRIVATE, PINGS, moodIcon } from './data.js';
 import * as X from './extras.js';
 import * as T from './tools.js';
 import * as Y from './cycle.js';
+import * as K from './cuidado.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -105,7 +106,7 @@ async function loadAll() {
   S.couple = c.data; S.members = mem.data || []; S.moods = mo.data || []; S.activity = act.data || [];
   S.phrases = ph.data || []; S.events = ev.data || []; S.streak = st.data || 0;
   S.me = S.members.find(m => m.user_id === S.user.id) || S.me;
-  await Promise.all([X.load(), T.load(), Y.load()]);
+  await Promise.all([X.load(), T.load(), Y.load(), K.load()]);
 }
 let refreshTimer;
 function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderAll(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
@@ -115,7 +116,7 @@ async function subscribe() {
   if (session) sb.realtime.setAuth(session.access_token);
   const f = 'couple_id=eq.' + S.me.couple_id;
   S.channel = sb.channel('pareja-' + S.me.couple_id);
-  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES]) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
+  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES]) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   S.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
   S.channel.subscribe(status => {
     // Si la conexión en vivo se cae (señal, teléfono dormido), se vuelve a conectar y se recargan los datos.
@@ -272,7 +273,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); X.render(); T.render(); Y.render(); }
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); X.render(); T.render(); Y.render(); K.render(); }
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -366,7 +367,8 @@ $('setForm').onsubmit = async e => {
 const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fechas importantes', settings: 'Ajustes',
   memAdd: 'Agregar recuerdo', photoAdd: 'Nueva foto', photo: 'Foto', moment: 'Nuevo momento', write: 'Escribir carta', read: 'Carta',
   done: '¡Lo hicieron!', wish: 'Nuevo deseo', calendar: 'Calendario', pin: 'Privado',
-  meet: 'Próxima vez que nos vemos', shop: 'Lista compartida', money: 'Cuentas', backup: 'Respaldo', cycle: 'Ciclo' };
+  meet: 'Próxima vez que nos vemos', shop: 'Lista compartida', money: 'Cuentas', backup: 'Respaldo', cycle: 'Ciclo',
+  manual: 'Mi manual de uso', checkin: 'Check-in semanal' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
 let lastFocus = null, closeTimer = null;
@@ -486,7 +488,7 @@ $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 buildPicker(); renderPings();
 const CTX = { sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones };
-X.setup(CTX); T.setup(CTX); Y.setup(CTX);
+X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX);
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
 boot();
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);

@@ -1,0 +1,5 @@
+.mnl{display:grid;gap:8px;margin-top:10px}
+.mnl div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.mnl small{display:block;color:var(--soft);font-size:13px;margin-bottom:2px}
+.mnl .none{color:var(--soft)}
+.cc-week{font-size:13px;color:var(--soft);margin-bottom:4px}
