@@ -111,6 +111,16 @@
     <span class="chip" id="streak" hidden><svg aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN"></span></span>
   </header>
 
+  <div class="moods" id="moods"></div>
+
+  <div class="pings" id="pings" aria-label="Mandar un toque"></div>
+
+  <article class="glass card" id="qCard">
+    <p class="kicker">Pregunta del día</p>
+    <p class="q" id="qText"></p>
+    <div id="qBody"></div>
+  </article>
+
   <article class="glass hero">
     <p class="soft" id="since"></p>
     <p class="big" id="elapsed"></p>
@@ -131,24 +141,14 @@
     <p class="soft" id="cycleTip"></p>
   </button>
 
-  <div class="moods" id="moods"></div>
-
-  <div class="pings" id="pings" aria-label="Mandar un toque"></div>
-
-  <article class="glass card" id="qCard">
-    <p class="kicker">Pregunta del día</p>
-    <p class="q" id="qText"></p>
-    <div id="qBody"></div>
+  <article class="glass card" id="likeCard" hidden>
+    <p class="kicker" id="likeWho"></p>
+    <p class="q" id="likeText"></p>
   </article>
 
   <article class="glass card" id="yearAgo" hidden>
     <p class="kicker" id="yearAgoTitle">Hace un año</p>
     <div id="yearAgoBody"></div>
-  </article>
-
-  <article class="glass card" id="likeCard" hidden>
-    <p class="kicker" id="likeWho"></p>
-    <p class="q" id="likeText"></p>
   </article>
 
   <h2 class="sub">Lo último</h2>
@@ -248,23 +248,29 @@
 
 <div class="view" id="v-more" hidden>
   <header class="top"><h1>Más</h1></header>
-  <h2 class="sub">Juntos</h2>
-  <nav class="menu glass">
-    <button type="button" data-open="calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="meet"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>Próxima vez que nos vemos</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="events"><svg aria-hidden="true"><use href="#i-heart"/></svg><span>Fechas importantes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="phrases"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Sus frases</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="manual"><svg aria-hidden="true"><use href="#i-list"/></svg><span>Mi manual de uso</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="checkin"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Check-in semanal</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-  </nav>
   <h2 class="sub">Día a día</h2>
-  <nav class="menu glass">
+  <nav class="menu glass" data-grupo="dia">
     <button type="button" data-open="shop"><svg aria-hidden="true"><use href="#i-cart"/></svg><span>Lista compartida</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="money"><svg aria-hidden="true"><use href="#i-money"/></svg><span>Cuentas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="cycle"><svg aria-hidden="true"><use href="#i-flower"/></svg><span>Ciclo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
+  <h2 class="sub">Nosotros dos</h2>
+  <nav class="menu glass" data-grupo="nosotros">
+    <button type="button" data-open="checkin"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Check-in semanal</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="phrases"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Sus frases</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="manual"><svg aria-hidden="true"><use href="#i-list"/></svg><span>Mi manual de uso</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+  </nav>
+  <h2 class="sub">Fechas</h2>
+  <nav class="menu glass" data-grupo="fechas">
+    <button type="button" data-open="meet"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>Próxima vez que nos vemos</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="events"><svg aria-hidden="true"><use href="#i-heart"/></svg><span>Fechas importantes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+  </nav>
+  <h2 class="sub">Juegos</h2>
+  <nav class="menu glass" data-grupo="juegos">
+  </nav>
   <h2 class="sub">App</h2>
-  <nav class="menu glass">
+  <nav class="menu glass" data-grupo="app">
     <button type="button" data-open="backup"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Respaldo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>

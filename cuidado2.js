@@ -49,9 +49,19 @@ function sheetFeature(f) {
   const b = el('button'); b.type = 'button'; b.dataset.open = f.id;
   b.innerHTML = '<svg aria-hidden="true"><use href="#' + f.icon + '"/></svg><span></span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>';
   b.querySelector('span').textContent = f.title;
-  document.querySelector('#v-more nav.menu [data-open=phrases]').before(b);
+  // Grupo del menú de Más y fila antes de la cual va (sin fila ancla: al final del grupo).
+  const [grupo, antes] = LUGAR[f.id] || LUGAR_DEFAULT;
+  const nav = document.querySelector('#v-more nav.menu[data-grupo=' + grupo + ']');
+  const ref = antes && nav.querySelector('[data-open=' + antes + ']');
+  if (ref) ref.before(b); else nav.append(b);
   return body;
 }
+// Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
+const LUGAR_DEFAULT = ['nosotros', 'phrases'];
+const LUGAR = {
+  frasco: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
+  ahorro: ['dia', 'cycle'], reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
+};
 const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
 const li = (...c) => { const l = el('li'); l.append(...c); return l; };
 const xBtn = (label, fn) => { const b = el('button'); b.type = 'button'; b.innerHTML = C.X_ICON; b.setAttribute('aria-label', label); b.onclick = fn; return b; };
