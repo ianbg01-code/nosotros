@@ -100,13 +100,18 @@ async function loadAll() {
 }
 let refreshTimer;
 function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderAll(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
-function subscribe() {
+async function subscribe() {
   if (S.channel) sb.removeChannel(S.channel);
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) sb.realtime.setAuth(session.access_token);
   const f = 'couple_id=eq.' + S.me.couple_id;
   S.channel = sb.channel('pareja-' + S.me.couple_id);
   for (const t of ['moods', 'activity', 'phrases', 'events', 'members']) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   S.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
-  S.channel.subscribe();
+  S.channel.subscribe(status => {
+    // Si la conexión en vivo se cae (señal, teléfono dormido), se vuelve a conectar y se recargan los datos.
+    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(S.retry); S.retry = setTimeout(() => { subscribe(); refreshSoon(); }, 3000); }
+  });
 }
 
 // ---------- pintar ----------
