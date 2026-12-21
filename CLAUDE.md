@@ -1,0 +1,74 @@
+# Nosotros: contexto para Claude Code
+
+PWA privada para una pareja a distancia (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
+En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la rama `main`, así que hacer push a main es publicar.
+
+## Stack
+- HTML, CSS y JS vanilla con módulos ES, sin build. `vendor/supabase.js` es la build UMD 2.x.
+- Supabase (plan gratis): auth, Postgres con RLS en todo vía `public.my_couple()`, realtime (publicación `supabase_realtime`) y storage privado.
+  - Bucket `fotos`: solo JPEG, 4 MB, una carpeta `<couple_id>/` por pareja.
+  - Bucket `voz`: audio de hasta 1 MB.
+- La URL y la llave publicable están en `config.js`. La llave publicable es pública por diseño.
+- Edge Function `supabase/functions/notify` (web push):
+  - GET devuelve la llave pública VAPID.
+  - POST con el JWT del usuario manda un push a su pareja.
+  - POST con el header `x-cron-secret` corre `due_reminders()`.
+- pg_cron `nosotros-recordatorios` a las 15:00 UTC (9 am en Monterrey). Su SQL se genera en `llaves.html`. No está confirmado que el usuario lo haya activado; se revisa con `select jobname, schedule, active from cron.job;`.
+- La CSP (meta en `index.html`) solo permite `'self'` y el origen de Supabase. Prohíbe scripts inline y APIs externas.
+
+## Archivos
+- `app.js`: núcleo. Incluye boot, `loadAll`, realtime, `renderAll`, hojas (`openSheet`/`closeSheet`, `TITLES`) y el objeto `CTX` que se pasa a los módulos.
+- Cada módulo exporta `TABLES`, `setup(CTX)`, `load()` y `render()`:
+  - `extras.js`: Recuerdos, Privado con PIN, cartas, pregunta del día, planes, deseos, me gusta y calendario.
+  - `tools.js`: "nos vemos en", la lista de compras, cuentas y respaldo.
+  - `cycle.js`: calendario del ciclo.
+  - `cuidado.js`: manual de uso y check-in semanal.
+  - `cuidado2.js`: registro `FEATURES` con gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
+- `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
+- `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
+- `supabase/schema.sql` → `schema6.sql`: se corren en orden en el SQL Editor y son idempotentes.
+  - El usuario confirmó que corrió hasta **schema5**.
+  - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Falta correr schema6.sql".
+
+## Reglas (no romper)
+- **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.
+- **Datos personales:** no mandar datos del usuario a servicios externos.
+- **Notificaciones:** siempre discretas; no muestran contenido privado en la pantalla bloqueada. Las del ciclo nunca dicen "periodo".
+- **Ciclo (dato de salud):**
+  - Solo la dueña escribe.
+  - La pareja solo lo ve si ella activa "Compartir".
+  - Ella puede borrar todo.
+  - La app dice que los cálculos son estimados y que no sirven como método anticonceptivo.
+- **SQL:** toda tabla nueva lleva RLS por pareja, tope `row_cap`, idempotencia y realtime. Las funciones que solo debe correr el servidor se otorgan únicamente a `service_role`.
+- **Si falta una tabla:** si falta una tabla o columna nueva, la app debe seguir funcionando; `load()` tolera el error.
+- **Animación:** solo `transform` y `opacity`, con la curva `cubic-bezier(0.23,1,0.32,1)`, respaldo para `prefers-reduced-motion`, y hover solo con `(hover:hover) and (pointer:fine)`.
+- **Git:**
+  - Mensajes de commit en español que terminen con las líneas de atribución que indique la sesión.
+  - No crear PRs si no los piden.
+  - Probar antes de hacer push a main.
+
+## Pruebas (`pruebas/`)
+- **UI con Supabase simulado:**
+  1. Sirve el repo con `python3 -m http.server 8766`.
+  2. Corre `node pruebas/shots6.js`. Usa Playwright en iPhone 13, iPhone SE y Pixel 7, guarda capturas en `pruebas/shots6/` e imprime los errores de consola por teléfono; debe salir `[]`.
+  3. Corre `node pruebas/writes6.js` para probar escrituras.
+  - `mock6.js` reemplaza `vendor/supabase.js` y acepta estos parámetros de URL: `m=home|empty|nota|answered`, `cy=me|her` y `d=<día del ciclo>`, `k=1` para datos de las funciones nuevas, y `e=1` para simular tablas faltantes.
+- **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs`. Los `ERROR` que salen son los rechazos esperados.
+- **Montos:** `node pruebas/money6.mjs`.
+- **Contra Supabase real (Node):** usa `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` y solo lecturas anónimas. No crear cuentas.
+
+## Tareas programadas existentes
+- **Revisión de seguridad semanal:** domingos a la 1:23 pm, hora de Monterrey. Actualiza `vendor/supabase.js` dentro de 2.x, hace chequeos anónimos de solo lectura y hace commit a main.
+- **"Widget: Tiempo juntos":** cada hora.
+
+## Pendiente / sin comprobar
+- El usuario debe correr `schema6.sql`.
+- Faltan pruebas en teléfonos reales:
+  - Grabar y escuchar voz en el iPhone (audio/mp4).
+  - Vibración en Android.
+  - Push de voz y push del ciclo.
+- Detalle menor: cualquiera de los dos puede borrar un audio en storage, aunque en la tabla `voices` solo lo borra quien lo grabó.
+- Ideas propuestas sin aplicar:
+  - Ocultar la pregunta del día cuando ambos ya respondieron.
+  - Unir Respaldo con Ajustes.
+  - Unir "Próxima vez" con "Fechas importantes".

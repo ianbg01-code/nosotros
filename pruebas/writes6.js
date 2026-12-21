@@ -1,0 +1,17 @@
+const { chromium, devices } = require('playwright'); const fs=require('fs');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({...devices['iPhone 13']});
+await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(__dirname+'/mock6.js','utf8') }));
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto('http://localhost:8766/?m=home&k=1');await p.waitForTimeout(1300);
+const open=async n=>{if(await p.evaluate(()=>!document.getElementById('overlay').hidden)){await p.tap('#closeSheet');await p.waitForTimeout(800)}await p.evaluate(()=>{window.__writes.length=0});await p.tap('#tabbar [data-view=more]');await p.tap('#v-more [data-open='+n+']');await p.waitForTimeout(600)};
+const close=async()=>{await p.tap('#sheet .close, #sheet [aria-label=Cerrar]').catch(()=>{});await p.evaluate(()=>document.getElementById('overlay').classList.remove('open'));await p.waitForTimeout(600)};
+const W=async()=>JSON.stringify(await p.evaluate(()=>window.__writes.map(w=>[w[0],w[1],Object.keys(w[2]).join(',')])));
+const out={};
+await open('manual');await p.fill('#mnl-calma','Música');await p.tap('#manualBody button[type=submit]');await p.waitForTimeout(500);out.manual=await W();
+await open('checkin');for(const k of ['semana','necesito','agradezco'])await p.fill('#chk-'+k,'x '+k);await p.tap('#checkinBody button[type=submit]');await p.waitForTimeout(500);out.checkin=await W();
+await open('frasco');await p.fill('#p-frasco input','Gracias por todo');await p.tap('#p-frasco button[type=submit]');await p.waitForTimeout(500);out.frasco=await W();
+await open('quiz');await p.fill('#p-quiz form input >> nth=0','¿Mi color?');await p.fill('#p-quiz form input >> nth=1','Verde');await p.tap('#p-quiz form button[type=submit] >> nth=0');await p.waitForTimeout(500);out.quiz=await W();
+await open('ahorro');await p.fill('#p-ahorro form input >> nth=0','Viaje');await p.fill('#p-ahorro form input >> nth=1','1,500.50');await p.tap('#p-ahorro form button[type=submit] >> nth=0');await p.waitForTimeout(500);out.meta=await W();
+await p.fill('#p-ahorro .box form input >> nth=0','1.500,00');await p.tap('#p-ahorro .box form button >> nth=0');await p.waitForTimeout(300);out.toastMalo=await p.textContent('#toast');
+await p.fill('#p-ahorro .box form input >> nth=0','250,50');await p.tap('#p-ahorro .box form button >> nth=0');await p.waitForTimeout(500);out.aporte=await W();
+console.log(out,errs);await b.close()})();
