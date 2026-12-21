@@ -11,3 +11,8 @@
 .estoRow .esto{width:100%}
 .estoRow .seg{margin:0}
 .estoRow small{display:block;color:var(--soft);font-size:13px;text-align:center;margin-top:6px}
+.bar{height:10px;border-radius:99px;background:rgba(0,0,0,.28);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.goalHead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px}
+.goalHead button{border:0;background:none;color:var(--soft);width:44px;height:44px;margin:-8px -8px -8px 0;display:grid;place-items:center;cursor:pointer;flex:none}
+.goalHead svg{width:18px;height:18px}

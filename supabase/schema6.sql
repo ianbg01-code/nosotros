@@ -242,3 +242,51 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- Meta de ahorro ----------
+create table if not exists public.goals (
+  id bigint generated always as identity primary key,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  title text not null check (char_length(title) between 1 and 60),
+  target numeric(10, 2) not null check (target > 0 and target < 10000000),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.goal_adds (
+  id bigint generated always as identity primary key,
+  goal_id bigint not null references public.goals on delete cascade,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  amount numeric(10, 2) not null check (amount > 0 and amount < 1000000),
+  created_at timestamptz not null default now()
+);
+create index if not exists goal_adds_goal on public.goal_adds (goal_id);
+alter table public.goals enable row level security;
+alter table public.goal_adds enable row level security;
+drop policy if exists goals_read on public.goals;
+drop policy if exists goals_add on public.goals;
+drop policy if exists goals_del on public.goals;
+create policy goals_read on public.goals for select to authenticated using (couple_id = public.my_couple());
+create policy goals_add on public.goals for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy goals_del on public.goals for delete to authenticated using (couple_id = public.my_couple());
+drop policy if exists goal_adds_read on public.goal_adds;
+drop policy if exists goal_adds_add on public.goal_adds;
+drop policy if exists goal_adds_del on public.goal_adds;
+create policy goal_adds_read on public.goal_adds for select to authenticated using (couple_id = public.my_couple());
+create policy goal_adds_add on public.goal_adds for insert to authenticated with check (
+  user_id = auth.uid() and couple_id = public.my_couple()
+  and exists (select 1 from public.goals g where g.id = goal_id and g.couple_id = public.my_couple()));
+create policy goal_adds_del on public.goal_adds for delete to authenticated using (user_id = auth.uid());
+drop trigger if exists cap_rows on public.goals;
+create trigger cap_rows before insert on public.goals for each row execute function public.row_cap('50');
+drop trigger if exists cap_rows on public.goal_adds;
+create trigger cap_rows before insert on public.goal_adds for each row execute function public.row_cap('5000');
+do $$
+declare t text;
+begin
+  foreach t in array array['goals', 'goal_adds'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

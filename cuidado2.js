@@ -355,4 +355,42 @@ FEATURES.push((() => {
   };
 })());
 
+// ---------- Meta de ahorro ----------
+FEATURES.push((() => {
+  let box;
+  const amt = v => { const n = Math.round(parseFloat(String(v).replace(/[$,\s]/g, '')) * 100) / 100; return n > 0 && n < 1e6 ? n : null; };
+  const numIn = ph => { const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true; return i; };
+  return {
+    id: 'ahorro', title: 'Meta de ahorro', icon: 'i-money', tables: ['goals', 'goal_adds'],
+    async load() {
+      const cid = S.me.couple_id, [g, a] = await Promise.all([sb.from('goals').select('*').eq('couple_id', cid).order('id'), sb.from('goal_adds').select('*').eq('couple_id', cid)]);
+      return g.error || a.error ? null : { g: g.data || [], a: a.data || [] };
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Una meta compartida: cada quien anota lo que aporta y los dos ven el avance.'));
+      const f = el('form'), n = el('input'), t = numIn('Cuánto quieren juntar ($)'); n.type = 'text'; n.maxLength = 60; n.placeholder = 'Viaje, regalo, fondo de emergencia…'; n.setAttribute('aria-label', 'Nombre de la meta'); n.required = true;
+      const b = el('button', 'primary', 'Crear meta'); b.type = 'submit'; f.append(n, t, b);
+      f.onsubmit = async e => {
+        e.preventDefault(); const target = Math.round(parseFloat(t.value.replace(/[$,\s]/g, '')) * 100) / 100;
+        if (!(target > 0 && target < 1e7)) { C.toast('Escribe un monto válido'); return; }
+        await C.busy(b, async () => { const { error } = await insertRow('goals', { title: n.value.trim(), target }); if (error) needs(error); else { n.value = t.value = ''; C.refreshSoon(); } });
+      };
+      box = el('div'); root.append(f, box);
+    },
+    render({ g, a }) {
+      box.replaceChildren(...g.map(x => {
+        const adds = a.filter(y => y.goal_id === x.id), got = adds.reduce((s, y) => s + +y.amount, 0), pct = Math.min(100, Math.round(got / x.target * 100));
+        const card = el('div', 'box'), bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; bar.append(fill); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', pct + '% de la meta');
+        const who = [S.me, C.partner()].filter(Boolean).map(m => (m.user_id === ME() ? 'Tú' : m.name) + ' ' + money(adds.filter(y => y.user_id === m.user_id).reduce((s, y) => s + +y.amount, 0))).join(' · ');
+        const head = el('div', 'goalHead'); head.append(el('b', null, x.title), xBtn('Quitar meta ' + x.title, async () => { if (!confirm('¿Quitar esta meta y sus aportes?')) return; const { error } = await sb.from('goals').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); }));
+        card.append(head, bar, el('p', 'hint', money(got) + ' de ' + money(x.target) + ' (' + pct + '%)' + (got >= x.target ? ' 🎉' : '')), el('p', 'hint', who));
+        const f = el('form', 'row'), i = numIn('Aportar $'), b = el('button', 'primary small', 'Aportar'); b.type = 'submit'; f.append(i, b);
+        f.onsubmit = async e => { e.preventDefault(); const v = amt(i.value); if (!v) { C.toast('Escribe un monto válido'); return; } await C.busy(b, async () => { const { error } = await insertRow('goal_adds', { goal_id: x.id, amount: v }); if (error) needs(error); else { C.toast('Aporte guardado'); C.refreshSoon(); } }); };
+        card.append(f); return card;
+      }));
+      if (!g.length) box.append(el('p', 'hint', 'Aún no hay metas.'));
+    },
+  };
+})());
+
 export const TABLES = FEATURES.flatMap(f => f.tables || []);
