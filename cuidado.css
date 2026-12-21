@@ -23,3 +23,15 @@
 .goalHead b{min-width:0;flex:1;overflow-wrap:anywhere}
 .goalHead button{flex:none}
 .seg.energy button{white-space:normal;line-height:1.15;font-size:13px;padding:6px 4px}
+
+/* ---------- pulido final ---------- */
+.mnl div{padding:12px 14px;border:1px solid rgba(255,255,255,.08)}
+.mnl small{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.cc-week{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.cdoHome .seg button{min-height:44px}
+.estoRow{padding:12px}
+.goalHead{font-weight:600}
+.goalHead b{font-size:17px;line-height:1.25}
+.voiceBox .row .primary{margin-top:0}
+.list .voicePlay{transition:transform 160ms var(--ease-out)}
+.list .voicePlay:active{transform:scale(.92)}

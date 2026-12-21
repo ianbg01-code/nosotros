@@ -439,3 +439,39 @@ input[type=checkbox]{accent-color:var(--accent)}
 /* estados vacíos con forma de tarjeta */
 .letters .none,.list li.none{padding:18px;border:1.5px dashed var(--line);border-radius:16px;text-align:center;line-height:1.4;justify-content:center;background:rgba(255,255,255,.04)}
 .letters .none{color:var(--soft)}
+
+/* ---------- pulido final ---------- */
+/* animación: CLAUDE.md pide solo transform y opacity; se quitan las transiciones de color y fondo */
+.mood{transition:transform 160ms var(--ease-out)}
+.ping{transition:transform 160ms var(--ease-out)}
+.tabbar button{transition:transform 160ms var(--ease-out)}
+.menu button{transition:transform 160ms var(--ease-out)}
+.env{transition:transform 160ms var(--ease-out)}
+.choice{transition:transform 160ms var(--ease-out)}
+.key{transition:transform 120ms var(--ease-out)}
+.dots i{transition:transform 160ms var(--ease-out)}
+.ck svg{transition:opacity 200ms var(--ease-out),stroke-dashoffset 240ms var(--ease-out)}
+.ck[aria-pressed=true] svg{background-color:var(--accent)}
+.key:active{background:rgba(255,255,255,.28)}
+.ping.sent{background:rgba(255,158,192,.28)}
+
+/* jerarquía: etiquetas de campo más legibles, títulos de hoja con más peso */
+label:not(.check){font-weight:600;color:rgba(255,255,255,.82)}
+.sheet h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.sheet .primary{margin-top:18px}
+.hint{line-height:1.45}
+.sub{color:rgba(255,255,255,.7)}
+
+/* ritmo: filas de lista y tarjetas con más aire, siempre ≥44px de alto */
+.list li{min-height:52px;padding:12px 14px}
+.list li.none{min-height:0}
+.feed li{min-height:52px}
+.cal li{min-height:52px;padding:12px 14px}
+
+/* pantallas chicas (iPhone SE / 320px): el nombre y la racha no se encimen */
+@media (max-width:360px){
+  .top h1{font-size:23px}
+  .chip{font-size:13px;padding:5px 10px 5px 8px}
+  .screen{padding-left:12px;padding-right:12px}
+  .tabbar button{font-size:11px}
+}
