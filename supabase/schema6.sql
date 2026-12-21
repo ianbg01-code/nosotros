@@ -290,3 +290,51 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- Mensajes de voz (hasta 30 s): bucket privado 'voz', una carpeta por pareja ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('voz', 'voz', false, 1048576, array['audio/mp4', 'audio/webm', 'audio/ogg'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function public.couple_voice_count() returns int
+language sql stable security definer set search_path = public, storage as $$
+  select count(*)::int from storage.objects
+  where bucket_id = 'voz' and (storage.foldername(name))[1] = public.my_couple()::text
+$$;
+revoke execute on function public.couple_voice_count() from public, anon;
+grant execute on function public.couple_voice_count() to authenticated;
+
+drop policy if exists nosotros_voz_read on storage.objects;
+drop policy if exists nosotros_voz_add on storage.objects;
+drop policy if exists nosotros_voz_del on storage.objects;
+create policy nosotros_voz_read on storage.objects for select to authenticated
+  using (bucket_id = 'voz' and (storage.foldername(name))[1] = public.my_couple()::text);
+create policy nosotros_voz_add on storage.objects for insert to authenticated
+  with check (bucket_id = 'voz' and (storage.foldername(name))[1] = public.my_couple()::text and public.couple_voice_count() < 300);
+create policy nosotros_voz_del on storage.objects for delete to authenticated
+  using (bucket_id = 'voz' and (storage.foldername(name))[1] = public.my_couple()::text);
+
+create table if not exists public.voices (
+  id bigint generated always as identity primary key,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  path text not null check (char_length(path) <= 200),
+  secs smallint not null check (secs between 1 and 31),
+  created_at timestamptz not null default now()
+);
+alter table public.voices enable row level security;
+drop policy if exists voices_read on public.voices;
+drop policy if exists voices_add on public.voices;
+drop policy if exists voices_del on public.voices;
+create policy voices_read on public.voices for select to authenticated using (couple_id = public.my_couple());
+create policy voices_add on public.voices for insert to authenticated with check (
+  user_id = auth.uid() and couple_id = public.my_couple() and split_part(path, '/', 1) = public.my_couple()::text);
+create policy voices_del on public.voices for delete to authenticated using (user_id = auth.uid());
+drop trigger if exists cap_rows on public.voices;
+create trigger cap_rows before insert on public.voices for each row execute function public.row_cap('300');
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'voices') then
+    alter publication supabase_realtime add table public.voices;
+  end if;
+end $$;

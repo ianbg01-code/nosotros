@@ -10,7 +10,7 @@ export const MISSING = 'Falta correr schema6.sql en Supabase.';
 const ME = () => S.user.id;
 const THEM = () => { const p = C.partner(); return p ? p.user_id : null; };
 const fail = e => C.toast(C.errText(e));
-const needs = e => /check constraint|kind_check|does not exist|schema cache|Could not find/i.test((e && e.message) || '') ? C.toast(MISSING) : fail(e);
+const needs = e => /check constraint|kind_check|does not exist|schema cache|Could not find|bucket/i.test((e && e.message) || '') ? C.toast(MISSING) : fail(e);
 const money = n => (+n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 const dstr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
@@ -389,6 +389,80 @@ FEATURES.push((() => {
         card.append(f); return card;
       }));
       if (!g.length) box.append(el('p', 'hint', 'Aún no hay metas.'));
+    },
+  };
+})());
+
+// ---------- Mensajes de voz (hasta 30 s) ----------
+FEATURES.push((() => {
+  const MAX = 30, MIMES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  let rec, chunks, stream, timer, t0, blob, mime, preview, recBtn, status, sendRow, list, player, prevUrl;
+  const canRec = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const stopTracks = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  const reset = () => { clearInterval(timer); blob = null; if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = null; preview.removeAttribute('src'); preview.hidden = true; sendRow.hidden = true; recBtn.textContent = '🎙️ Grabar'; recBtn.hidden = false; status.textContent = ''; };
+  const stop = () => { if (rec && rec.state === 'recording') rec.stop(); };
+  async function start() {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { C.toast('Permite el micrófono para grabar'); return; }
+    mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '';
+    chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      clearInterval(timer); stopTracks();
+      const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }); blob.secs = Math.min(secs, 31);
+      if (prevUrl) URL.revokeObjectURL(prevUrl);
+      prevUrl = URL.createObjectURL(blob); preview.src = prevUrl; preview.hidden = false; sendRow.hidden = false; recBtn.hidden = true; status.textContent = blob.secs + ' s';
+    };
+    t0 = Date.now(); rec.start(); recBtn.textContent = '⏹ Detener'; status.textContent = '0 s';
+    timer = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); status.textContent = s + ' s de ' + MAX; if (s >= MAX) stop(); }, 250);
+  }
+  async function send(btn) {
+    if (!blob) return;
+    const base = blob.type.split(';')[0], ext = base === 'audio/mp4' ? 'm4a' : base === 'audio/ogg' ? 'ogg' : 'webm';
+    if (blob.size > 1048576) { C.toast('El mensaje pesa demasiado, graba uno más corto'); return; }
+    const path = S.me.couple_id + '/' + ME() + '-' + Date.now() + '.' + ext;
+    const up = await sb.storage.from('voz').upload(path, blob, { contentType: base, cacheControl: '3600' });
+    if (up.error) { needs(up.error); return; }
+    const { error } = await insertRow('voices', { path, secs: blob.secs });
+    if (error) { await sb.storage.from('voz').remove([path]); needs(error); return; }
+    C.notify('Te dejó un mensaje de voz 🎙️', 'voz'); C.toast('Enviado 🎙️'); reset(); C.refreshSoon();
+  }
+  return {
+    id: 'voz', title: 'Mensajes de voz', icon: 'i-chat', tables: ['voices'],
+    async load() {
+      const r = await sb.from('voices').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: false }).limit(30);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Graba hasta 30 segundos. Solo ustedes dos pueden escucharlo.'));
+      const box = el('div', 'box voiceBox'); recBtn = el('button', 'primary', '🎙️ Grabar'); recBtn.type = 'button'; status = el('p', 'hint cdoLine');
+      preview = el('audio'); preview.controls = true; preview.hidden = true; preview.className = 'voiceAudio';
+      sendRow = el('div', 'row'); sendRow.hidden = true;
+      const ok = el('button', 'primary small', 'Enviar'), no = el('button', 'primary ghost small', 'Descartar'); ok.type = no.type = 'button';
+      ok.onclick = () => C.busy(ok, () => send(ok)); no.onclick = reset; sendRow.append(ok, no);
+      recBtn.onclick = () => { if (rec && rec.state === 'recording') stop(); else start(); };
+      if (!canRec()) { recBtn.hidden = true; status.textContent = 'Este navegador no puede grabar audio.'; }
+      box.append(recBtn, status, preview, sendRow);
+      player = el('audio'); player.className = 'voiceAudio'; player.controls = true; player.hidden = true;
+      list = el('ul', 'list voiceList'); root.append(box, sub('Mensajes'), player, list);
+    },
+    render(rows) {
+      list.replaceChildren(...rows.map(v => {
+        const play = el('button', 'voicePlay'); play.type = 'button'; play.textContent = '▶'; play.setAttribute('aria-label', 'Escuchar mensaje de ' + C.nameOf(v.user_id));
+        play.onclick = async () => {
+          const { data, error } = await sb.storage.from('voz').createSignedUrl(v.path, 300);
+          if (error || !data) { fail(error || 'No se pudo cargar'); return; }
+          player.src = data.signedUrl; player.hidden = false; player.play().catch(() => {});
+        };
+        const t = el('div', 't', (v.user_id === ME() ? 'Tú' : C.nameOf(v.user_id)) + ' · ' + v.secs + ' s'); t.append(el('small', null, C.ago(v.created_at)));
+        const l = li(play, t);
+        if (v.user_id === ME()) l.append(xBtn('Borrar mensaje', async () => {
+          await sb.storage.from('voz').remove([v.path]);
+          const { error } = await sb.from('voices').delete().eq('id', v.id); if (error) fail(error); else C.refreshSoon();
+        }));
+        return l;
+      }));
+      if (!rows.length) list.append(el('li', 'none', 'Aún no hay mensajes.'));
     },
   };
 })());
