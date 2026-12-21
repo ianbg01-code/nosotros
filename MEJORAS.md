@@ -33,3 +33,19 @@ Ya está bien (no repetir): safe-area, inputs de 16px, teclado con `interactive-
 - [ ] C7 (S, bajo) Nombres de fechas importantes en el cuerpo del aviso (`schema2.sql:245-278`): "cita médica" se vería en la pantalla bloqueada. Preguntar al usuario.
 - [ ] C8 (S, medio, hipótesis) Fila de accesos a un toque en Inicio (Lista, Cuentas, Vales), con el patrón `home()` de `cuidado2.js:40-46`.
 - [ ] C9 (S, bajo) `cuidado2.js:9` "Falta correr schema6.sql o schema7.sql" lo ve cualquiera; usar un aviso más neutro cuando ya estén corridos.
+
+## D. Pulir funciones existentes
+- [ ] D1 (S, medio) "Nuestro año" rota solo 4 frases (`cuidado2.js` FRASES, `total % FRASES.length`): agregar 6–8.
+- [ ] D2 (S, medio-alto) "Esto o aquello" dice "Coincidencias: 0 de 0 contestadas por los dos". Con 0: "Contesten algunos pares para ver sus coincidencias"; si todas coinciden: "¡Coinciden en todo lo que han contestado! 💞".
+- [ ] D3 (S, alto) Reto semanal sin racha: con `S.plans` (kind 'reto', title = weekKey) calcular semanas seguidas y mostrar "Llevan 3 semanas seguidas". Confeti sutil solo con transform/opacity.
+- [ ] D4 (S, medio) Rutina: al llegar a 7 días completos mostrar "¡Una semana completa! 💞".
+- [ ] D5 (M, alto, hipótesis) Vales no aparecen en Inicio: línea "Tienes 2 vales por canjear" con el patrón `home()` de `cuidado2.js`.
+- [ ] D6 (M, medio-alto) Lugares por probar no alimentan la ruleta de citas (`datePool()` en `extras.js` solo usa planes 'cita'): sumar lugares pendientes o botón "Usar para la próxima vez".
+- [ ] D7 (S, bajo) Preguntas casi repetidas en `ideas.js` (líneas ~4 vs 63, ~9 vs 81); suavizar la ~53 ("cómo nos reconciliamos" presupone pelea).
+- [ ] D8 (S, medio) Ampliar listas de `ideas.js`. Propuestas (español de México, tono de "ustedes"):
+  - QUESTIONS: ¿Qué detalle mío te hace sentir en casa? / ¿Qué canción te pone de buen humor sin importar nada? / ¿Qué te gustaría que aprendiera a cocinar? / ¿Qué día normal de esta semana te gustaría repetir? / ¿Qué lugar de la ciudad te gustaría que descubriéramos juntos? / ¿Cuál es tu recuerdo más tierno de los dos? / ¿Qué hábito mío te gustaría que se te pegara? / ¿Qué parte de tu rutina te gustaría compartir más conmigo? / ¿Qué es lo que más te gusta que haga cuando llego? / ¿Qué te gustaría que supiéramos hacer juntos dentro de diez años?
+  - DATE_IDEAS: Cenar en la azotea de un lugar con vista a la ciudad / Tour turístico por nuestra propia ciudad / Noche de tacos: cada quien elige un puesto nuevo / Ir a un tianguis o mercado de fin de semana / Clase de cerámica o de cocina por una tarde / Caminar a un mirador o cerro cercano al atardecer / Sesión de fotos instantáneas en un lugar bonito / Desayunar en un lugar que solo sirva un platillo / Cine de ciclo o de películas viejas / Menú de cinco tiempos en casa, uno cada quien
+  - RETOS: Escríbanse un "buenos días" durante cinco días seguidos. / Lean 10 páginas del mismo libro esta semana y platiquen de lo que leyeron. / Cada quien prepara una bebida nueva para el otro. / Escojan tres lugares que quieran visitar este mes. / Un día entero, que el otro decida todo. / Graben juntos un audio de 30 segundos con algo bonito. / Caminen 30 minutos sin hablar de trabajo. / Cada quien escribe un recuerdo del mes y lo lee en voz alta. / Aprendan un juego nuevo y jueguen una partida cada noche. / Cada quien escoge un ingrediente sorpresa para la cena del otro.
+
+## Orden sugerido para implementar
+1) D3, D2, D8, D1, D4 (solo JS/datos, sin SQL). 2) A1+B1 (service worker + versión). 3) C1, C2 (tarjetas en Inicio). 4) B2, B3, B6 (CSS). 5) A2, A3. 6) schema8: A5, A7, C3, C4, C5. 7) D5, D6, C8.
