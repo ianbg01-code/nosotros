@@ -273,7 +273,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); X.render(); T.render(); Y.render(); K.render(); }
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); }
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -444,10 +444,11 @@ async function renderPushState() {
   btn.textContent = sub ? 'Volver a activar' : 'Activar notificaciones';
 }
 function b64ToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
-$('pushBtn').onclick = async () => {
+// Activar avisos: lo usan Ajustes y la tarjeta de Inicio. Pide permiso dentro del toque, como exige iOS.
+async function enablePush() {
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { renderPushState(); return; }
+    if (perm !== 'granted') { renderPushState(); renderPushNudge(); return; }
     const { data, error } = await sb.functions.invoke('notify', { method: 'GET' });
     if (error || !data || !data.publicKey) throw new Error('Las notificaciones aún no están configuradas en el servidor.');
     let sub = await currentSub();
@@ -458,8 +459,43 @@ $('pushBtn').onclick = async () => {
     if (e2) throw e2;
     toast('Notificaciones activadas 🔔');
   } catch (err) { toast(errText(err)); }
-  renderPushState();
-};
+  renderPushState(); renderPushNudge();
+}
+$('pushBtn').onclick = enablePush;
+
+// ---------- Inicio: invitación, aviso de notificaciones (C1, C2) ----------
+// Con una sola persona, la invitación va arriba con el código. Compartir usa la hoja nativa; si no existe, copia.
+function renderInvite() {
+  const solo = !!S.couple && !!S.couple.code && S.members.length < 2;
+  $('inviteHome').hidden = !solo;
+  if (!solo) return;
+  const c = S.couple.code, h = Math.ceil(c.length / 2);
+  $('inviteCode').replaceChildren(document.createTextNode(c.slice(0, h)), el('i', null, '–'), document.createTextNode(c.slice(h)));
+  $('inviteShare').textContent = navigator.share ? 'Compartir código' : 'Copiar código';
+}
+async function shareCode() {
+  const c = S.couple && S.couple.code; if (!c) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Nosotros', text: 'Únete a Nosotros conmigo. Código: ' + c, url: location.origin + location.pathname }); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(c); toast('Código copiado 💞'); }
+  catch { toast('Tu código es ' + c); }
+}
+$('inviteShare').onclick = shareCode;
+// Descartable para siempre: se guarda en este teléfono.
+const PUSH_LATER = 'nosotros-push-ahora-no';
+function pushDismissed() { try { return localStorage.getItem(PUSH_LATER) === '1'; } catch { return false; } }
+async function renderPushNudge() {
+  const box = $('pushHome');
+  const posible = !!swReg && pushSupported && !(isIOS && !standalone) && Notification.permission !== 'denied';
+  if (!posible || S.members.length < 2 || pushDismissed()) { box.hidden = true; return; }
+  const sub = await currentSub();
+  box.hidden = !!sub;
+}
+$('pushHomeOn').onclick = enablePush;
+$('pushHomeLater').onclick = () => { try { localStorage.setItem(PUSH_LATER, '1'); } catch { /* sin almacenamiento, solo se oculta esta vez */ } renderPushNudge(); };
+function renderInicioNuevo() { renderInvite(); renderPushNudge(); }
 
 // ---------- arranque ----------
 async function boot() {
@@ -485,7 +521,7 @@ function intro() {
   setTimeout(() => items.forEach(n => n.classList.remove('rise')), 1000);
 }
 $('retry').onclick = () => boot();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; renderPushNudge(); }).catch(() => {});
 buildPicker(); renderPings();
 const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones };
 X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX);

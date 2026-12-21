@@ -86,3 +86,63 @@
 .list li.tradLi{flex-direction:column;align-items:stretch}
 .tradAcc{flex-wrap:wrap;margin-top:8px}
 .tradAcc .primary.small{white-space:normal;min-height:44px;text-align:center}
+
+/* inicio nuevo */
+.inicioNuevo{display:grid;gap:12px;margin-top:14px}
+.inicioNuevo>*{animation:nuevoIn .6s var(--ease-out) both}
+.inicioNuevo>:nth-child(2){animation-delay:.06s}
+.inicioNuevo>:nth-child(3){animation-delay:.12s}
+.inicioNuevo>:nth-child(4){animation-delay:.18s}
+@keyframes nuevoIn{from{opacity:0;transform:translateY(8px)}}
+
+/* Invitación: el código en grande, con guion ámbar en medio */
+.invite{position:relative;overflow:hidden;margin-top:12px;padding:20px 18px 18px;border-radius:26px;color:#fff;animation:nuevoIn .6s var(--ease-out) both;
+  background:radial-gradient(120% 90% at 100% 0,rgba(255,158,192,.32),transparent 60%),linear-gradient(160deg,rgba(255,255,255,.14),rgba(20,14,40,.38))}
+.inviteArt{position:absolute;right:10px;top:12px;width:92px;height:auto;color:#ffb3cd;pointer-events:none}
+.inviteKick{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#ffc4d8}
+.inviteTitle{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin-top:6px;max-width:13ch}
+.inviteCode{margin:16px 0 0;font-size:34px;font-weight:800;letter-spacing:.14em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(255,158,192,.45);overflow-wrap:anywhere}
+.inviteCode i{font-style:normal;color:#ffbd59;padding:0 .08em}
+.inviteHint{font-size:13px;line-height:1.4;color:var(--soft);max-width:30ch;margin-top:10px}
+.inviteBtn{width:100%;min-height:48px;margin-top:14px}
+
+/* Aviso de notificaciones: violeta, con campana que late despacio */
+.pushNudge{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;padding:16px;border-radius:22px;
+  background:linear-gradient(135deg,rgba(122,79,208,.34),rgba(255,255,255,.06))}
+.pushBell{width:46px;height:46px;color:#d9c7ff;overflow:visible}
+.pushBell circle{transform-box:fill-box;transform-origin:center;animation:pulsoPunto 2.6s ease-in-out infinite}
+@keyframes pulsoPunto{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+.pushKick{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cbb6ff}
+.pushTitle{font-size:17px;font-weight:700;line-height:1.25;margin-top:4px}
+.pushHint{font-size:13.5px;line-height:1.4;color:var(--soft);margin-top:6px}
+.pushActs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pushActs .primary{min-height:44px;flex:0 0 auto}
+.pushLater{min-height:44px;padding:0 12px;border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+
+/* Vales por canjear: boleto con perforación y número grande */
+.ticket{display:flex;align-items:stretch;width:100%;min-height:64px;padding:0;text-align:left;color:#fff;cursor:pointer;
+  border:1px solid rgba(255,189,89,.38);border-radius:18px;overflow:hidden;
+  background:linear-gradient(100deg,rgba(255,189,89,.28),rgba(255,189,89,.07) 72%);transition:transform 180ms var(--ease-out)}
+.tkNum{flex:0 0 auto;width:66px;display:grid;place-items:center;font-size:30px;font-weight:800;line-height:1;color:#ffd58a;font-variant-numeric:tabular-nums;border-right:1.5px dashed rgba(255,213,138,.6)}
+.tkTxt{flex:1;min-width:0;display:grid;gap:2px;align-content:center;padding:12px 12px}
+.tkTxt b{font-size:16px;font-weight:700}
+.tkTxt small{font-size:12.5px;color:var(--soft)}
+.ticket .chev{flex:none;align-self:center;width:18px;height:18px;margin-right:14px;color:#ffd58a}
+.ticket:active{transform:scale(.98)}
+
+/* Accesos a un toque: tres tarjetas con su propio color de acento (línea superior) */
+.accesos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.acc{--c:#ff9ec0;position:relative;display:grid;justify-items:start;align-content:start;gap:9px;min-height:84px;padding:14px 10px 11px;border:1px solid rgba(255,255,255,.12);border-radius:18px;
+  background:rgba(255,255,255,.06);color:#fff;text-align:left;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:.01em;cursor:pointer;transition:transform 180ms var(--ease-out),background-color 180ms var(--ease-out)}
+.acc::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 3px 3px;background:var(--c)}
+.acc svg{width:28px;height:28px;color:var(--c)}
+.acc-ambar{--c:#ffbd59}
+.acc-violeta{--c:#b79bff}
+.acc:active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){.acc:hover{background:rgba(255,255,255,.12)}}
+
+@media (prefers-reduced-motion: reduce){
+  .inicioNuevo>*,.invite{animation:none}
+  .pushBell circle{animation:none}
+  .ticket,.acc{transition:none}
+}
