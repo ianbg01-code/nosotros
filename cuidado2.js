@@ -6,7 +6,7 @@ import { RETOS, PARES } from './ideas.js';
 let C, sb, S, $, el;
 export const TITLES = {};
 export const FEATURES = [];
-export const MISSING = 'Falta correr schema6.sql en Supabase.';
+export const MISSING = 'Falta correr schema6.sql o schema7.sql en Supabase.';
 const ME = () => S.user.id;
 const THEM = () => { const p = C.partner(); return p ? p.user_id : null; };
 const fail = e => C.toast(C.errText(e));
@@ -59,7 +59,7 @@ function sheetFeature(f) {
 // Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
 const LUGAR_DEFAULT = ['nosotros', 'phrases'];
 const LUGAR = {
-  frasco: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
+  frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
   ahorro: ['dia', 'cycle'], reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
 };
 const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
@@ -485,6 +485,47 @@ FEATURES.push((() => {
         return l;
       }));
       if (!rows.length) list.append(el('li', 'none', 'Aún no hay mensajes.'));
+    },
+  };
+})());
+
+// ---------- Vales canjeables (schema7.sql) ----------
+FEATURES.push((() => {
+  let form, inp, btn, mine, theirs;
+  const ESTADO = { disponible: 'Disponible', canjeado: 'Canjeado: falta cumplirlo', cumplido: 'Cumplido 💞' };
+  return {
+    id: 'vales', title: 'Vales', icon: 'i-heart', tables: ['vouchers'],
+    async load() {
+      const r = await sb.from('vouchers').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(200);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Regálale a tu pareja un vale por algo: un masaje, elegir la película, una cena. Lo canjea con un toque y tú lo cumples.'));
+      form = formRow('Vale por…', 100, 'Regalar', async text => {
+        const p = C.partner(); if (!p) { C.toast('Falta tu pareja'); return false; }
+        const { error } = await insertRow('vouchers', { to_user: p.user_id, text });
+        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return false; }
+        C.notify('Te regaló algo 🎁', 'vale'); C.toast('Vale regalado 🎁'); return true;
+      });
+      mine = el('div'); theirs = el('div');
+      root.append(form, sub('Para ti'), mine, sub('Los que regalaste'), theirs);
+    },
+    render(rows) {
+      const pn = (C.partner() || {}).name || 'Tu pareja';
+      const upd = async (v, status) => { const { error } = await sb.from('vouchers').update({ status }).eq('id', v.id); if (error) fail(error); else { if (status === 'canjeado') C.notify('Canjeó un vale 🎁', 'vale'); C.refreshSoon(); } };
+      const row = (v, who) => {
+        const t = el('div', null, v.text); t.append(el('small', null, ESTADO[v.status] + (who ? ' · de ' + who : '')));
+        const l = li(t);
+        if (v.to_user === ME() && v.status === 'disponible') { const b = el('button', 'primary small', 'Canjear'); b.type = 'button'; b.onclick = () => C.busy(b, () => upd(v, 'canjeado')); l.append(b); }
+        else if (v.user_id === ME() && v.status === 'canjeado') { const b = el('button', 'primary small', 'Ya lo cumplí'); b.type = 'button'; b.onclick = () => C.busy(b, () => upd(v, 'cumplido')); l.append(b); }
+        if (v.user_id === ME()) l.append(xBtn('Borrar vale', async () => { if (!confirm('¿Borrar este vale?')) return; const { error } = await sb.from('vouchers').delete().eq('id', v.id); if (error) fail(error); else C.refreshSoon(); }));
+        return l;
+      };
+      const a = rows.filter(v => v.to_user === ME()), b = rows.filter(v => v.user_id === ME());
+      mine.replaceChildren(ul(...a.map(v => row(v, pn))));
+      theirs.replaceChildren(ul(...b.map(v => row(v))));
+      if (!a.length) mine.firstChild.append(el('li', 'none', 'Aún no tienes vales de ' + pn + '.'));
+      if (!b.length) theirs.firstChild.append(el('li', 'none', 'Aún no has regalado ninguno.'));
     },
   };
 })());

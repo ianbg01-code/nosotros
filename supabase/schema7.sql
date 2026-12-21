@@ -1,0 +1,61 @@
+-- schema7: Vales canjeables. Se corre en el SQL Editor después de schema6.sql. Es idempotente.
+
+create table if not exists public.vouchers (
+  id bigint generated always as identity primary key,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade, -- quien lo regala
+  to_user uuid not null references auth.users on delete cascade,
+  text text not null check (char_length(text) between 1 and 100),
+  status text not null default 'disponible' check (status in ('disponible', 'canjeado', 'cumplido')),
+  redeemed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists vouchers_couple on public.vouchers (couple_id);
+alter table public.vouchers enable row level security;
+
+-- Solo cambia el estado: quien lo recibe lo canjea (disponible -> canjeado) y quien lo regaló lo cumple (canjeado -> cumplido).
+create or replace function public.vouchers_guard() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.text is distinct from old.text or new.user_id is distinct from old.user_id
+     or new.to_user is distinct from old.to_user or new.couple_id is distinct from old.couple_id then
+    raise exception 'Solo se puede cambiar el estado del vale';
+  end if;
+  if new.status is not distinct from old.status then return new; end if;
+  if old.status = 'disponible' and new.status = 'canjeado' and auth.uid() = old.to_user then
+    new.redeemed_at := now();
+  elsif old.status = 'canjeado' and new.status = 'cumplido' and auth.uid() = old.user_id then
+    null;
+  else
+    raise exception 'Cambio de estado no permitido';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.vouchers_guard() from public, anon, authenticated;
+drop trigger if exists vouchers_guard on public.vouchers;
+create trigger vouchers_guard before update on public.vouchers for each row execute function public.vouchers_guard();
+
+drop policy if exists vouchers_read on public.vouchers;
+drop policy if exists vouchers_add on public.vouchers;
+drop policy if exists vouchers_edit on public.vouchers;
+drop policy if exists vouchers_del on public.vouchers;
+create policy vouchers_read on public.vouchers for select to authenticated using (couple_id = public.my_couple());
+create policy vouchers_add on public.vouchers for insert to authenticated with check (
+  user_id = auth.uid() and couple_id = public.my_couple() and status = 'disponible'
+  and exists (select 1 from public.members m where m.user_id = to_user and m.couple_id = public.my_couple() and m.user_id <> auth.uid()));
+create policy vouchers_edit on public.vouchers for update to authenticated
+  using (couple_id = public.my_couple() and (user_id = auth.uid() or to_user = auth.uid()))
+  with check (couple_id = public.my_couple());
+create policy vouchers_del on public.vouchers for delete to authenticated using (user_id = auth.uid());
+drop trigger if exists cap_rows on public.vouchers;
+create trigger cap_rows before insert on public.vouchers for each row execute function public.row_cap('500');
+
+do $$
+declare t text;
+begin
+  foreach t in array array['vouchers'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
