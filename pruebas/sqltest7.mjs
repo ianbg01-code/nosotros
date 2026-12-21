@@ -39,3 +39,9 @@ show('A cumple', await as(A, `update vouchers set status='cumplido' where id=1 r
 show('A no regresa a disponible (rechazo)', await as(A, `update vouchers set status='disponible' where id=1`));
 show('B no borra el vale (0 filas)', await as(B, `delete from vouchers where id=1 returning id`));
 show('A borra', await as(A, `delete from vouchers where id=1 returning id`));
+show('A anota un paseo', await as(A, `insert into walks(place,stars) values ('Café',5) returning id,day`));
+show('B ve el paseo de A', await as(B, `select place from walks`));
+show('D no ve paseos', await as(D, `select count(*) from walks`));
+show('B no edita el de A (0 filas)', await as(B, `update walks set place='x' returning id`));
+show('Estrellas 9 (rechazo)', await as(A, `insert into walks(place,stars) values ('X',9)`));
+show('B no borra el de A (0 filas)', await as(B, `delete from walks returning id`));

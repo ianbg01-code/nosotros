@@ -38,6 +38,7 @@
     quiz_a: params.get('k')?[{quiz_id:1,user_id:B,answer:'Flan napolitano'},{quiz_id:2,user_id:B,answer:'Junto al mar'},{quiz_id:4,user_id:A,answer:'Verde'}]:[],
     quiz_guess: params.get('k')?[{quiz_id:1,user_id:A,guess:'Pastel de chocolate',ok:null},{quiz_id:2,user_id:A,guess:'Junto al mar',ok:true},{quiz_id:4,user_id:B,guess:'Azul',ok:null}]:[],
     vouchers: params.get('k')?[{id:1,user_id:B,to_user:A,text:'Vale por un masaje de 20 minutos',status:'disponible'},{id:2,user_id:B,to_user:A,text:'Tú eliges la película',status:'cumplido'},{id:3,user_id:A,to_user:B,text:'Vale por una cena en tu lugar favorito',status:'canjeado'}]:[],
+    walks: params.get('k')?[{id:1,user_id:A,day:td,place:'Café del parque',note:'Se nos pasó el tiempo',stars:5},{id:2,user_id:B,day:'2026-12-10',place:'Tacos de la esquina',stars:4}]:[],
     goals: params.get('k')?[{id:1,user_id:A,title:'Viaje a Oaxaca',target:'12000.00'},{id:2,user_id:B,title:'Fondo de emergencia',target:'30000.00'}]:[],
     goal_adds: params.get('k')?[{id:1,goal_id:1,user_id:A,amount:'2500.00'},{id:2,goal_id:1,user_id:B,amount:'4000.00'},{id:3,goal_id:2,user_id:B,amount:'31000.00'}]:[],
     voices: params.get('k')?[{id:1,user_id:B,path:'c1/b-1.m4a',secs:14,created_at:iso(25)},{id:2,user_id:A,path:'c1/a-1.m4a',secs:6,created_at:iso(300)}]:[],
@@ -47,7 +48,7 @@
   if (mode==='empty') for (const k of ['expenses','photos','moments','letters','sealed','answers','plans','wishes','wish_bought','likes']) T[k]=[];
   const colors=['#f6a','#7af','#fc6','#6d9','#c8f','#f86','#5cd','#e7a','#aaa'];
   const img = i => 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors[i%9]}"/><stop offset="1" stop-color="#335"/></linearGradient></defs><rect width="1200" height="900" fill="url(#g)"/><circle cx="850" cy="300" r="140" fill="#fff8"/></svg>`);
-  const NEWT=new Set(['manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices','vouchers']);
+  const NEWT=new Set(['manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices','vouchers','walks']);
   window.__writes=[]; const w=(k,row)=>{ const r=Object.assign({id:Date.now()},row); window.__writes.push([k,window.__t,r]); const o={select(){return o},single(){return Promise.resolve({data:r,error:null})},then(f,g){return Promise.resolve({data:[r],error:null}).then(f,g)}}; return o; };
   const q = (table) => { let rows=(T[table]||[]).slice(); const api={select(c){api._c=c;return api},eq(c,v){rows=rows.filter(r=>r[c]===undefined||r[c]===v||c==='week');return api},gte(){return api},not(){return api},order(){return api},limit(){return api},neq(){return api},
     single(){return Promise.resolve({data:rows[0]||null})},maybeSingle(){return Promise.resolve({data:table==='members'?T.members.find(m=>m.user_id===A)||null:rows[0]||null})},

@@ -59,7 +59,7 @@ function sheetFeature(f) {
 // Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
 const LUGAR_DEFAULT = ['nosotros', 'phrases'];
 const LUGAR = {
-  frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
+  frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], paseos: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
   ahorro: ['dia', 'cycle'], reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
 };
 const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
@@ -526,6 +526,50 @@ FEATURES.push((() => {
       theirs.replaceChildren(ul(...b.map(v => row(v))));
       if (!a.length) mine.firstChild.append(el('li', 'none', 'Aún no tienes vales de ' + pn + '.'));
       if (!b.length) theirs.firstChild.append(el('li', 'none', 'Aún no has regalado ninguno.'));
+    },
+  };
+})());
+
+// ---------- Bitácora de paseos (schema7.sql) ----------
+FEATURES.push((() => {
+  let count, list, place, note, stars = 0, starBtns = [], btn, form;
+  const paint = () => starBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i < stars); b.textContent = i < stars ? '★' : '☆'; });
+  return {
+    id: 'paseos', title: 'Bitácora de paseos', icon: 'i-heart', tables: ['walks'],
+    async load() {
+      const r = await sb.from('walks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).order('id', { ascending: false }).limit(500);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Anoten a dónde salieron juntos: lugar, cómo les fue y una nota. Con el tiempo es su historia de citas.'));
+      count = el('p', 'q center');
+      form = el('form'); place = el('input'); place.type = 'text'; place.maxLength = 80; place.placeholder = 'Lugar (café, parque, restaurante…)'; place.setAttribute('aria-label', 'Lugar'); place.required = true;
+      note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Nota (opcional)'; note.setAttribute('aria-label', 'Nota');
+      const sr = el('div', 'row'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
+      for (let i = 1; i <= 5; i++) { const b = el('button', 'ghost', '☆'); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
+      btn = el('button', 'primary', 'Guardar paseo'); btn.type = 'submit';
+      form.append(place, note, sr, btn);
+      form.onsubmit = async e => {
+        e.preventDefault(); const p = place.value.trim(); if (!p) return;
+        await C.busy(btn, async () => {
+          const row = { day: today(), place: p }; if (note.value.trim()) row.note = note.value.trim(); if (stars) row.stars = stars;
+          const { error } = await insertRow('walks', row);
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          place.value = ''; note.value = ''; stars = 0; paint(); C.toast('Paseo guardado 🌿'); C.refreshSoon();
+        });
+      };
+      list = el('ul', 'list'); root.append(count, form, sub('Sus paseos'), list); paint();
+    },
+    render(rows) {
+      const y = today().slice(0, 4), n = rows.filter(r => r.day.slice(0, 4) === y).length;
+      count.textContent = n ? C.plural(n, 'paseo', 'paseos') + ' juntos en ' + y : 'Todavía no hay paseos este año';
+      list.replaceChildren(...rows.slice(0, 60).map(r => {
+        const t = el('div', null, r.place); t.append(el('small', null, nice(r.day) + (r.stars ? ' · ' + '★'.repeat(r.stars) : '') + (r.note ? ' · ' + r.note : '')));
+        const l = li(t);
+        if (r.user_id === ME()) l.append(xBtn('Borrar paseo', async () => { if (!confirm('¿Borrar este paseo?')) return; const { error } = await sb.from('walks').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); }));
+        return l;
+      }));
+      if (!rows.length) list.append(el('li', 'none', 'Aún no hay paseos. ¡Anoten el primero!'));
     },
   };
 })());

@@ -59,3 +59,33 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- Bitácora de paseos ----------
+create table if not exists public.walks (
+  id bigint generated always as identity primary key,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  day date not null default (now() at time zone 'America/Monterrey')::date,
+  place text not null check (char_length(place) between 1 and 80),
+  note text check (char_length(note) <= 200),
+  stars smallint check (stars between 1 and 5),
+  created_at timestamptz not null default now()
+);
+create index if not exists walks_couple_day on public.walks (couple_id, day desc);
+alter table public.walks enable row level security;
+drop policy if exists walks_read on public.walks;
+drop policy if exists walks_add on public.walks;
+drop policy if exists walks_edit on public.walks;
+drop policy if exists walks_del on public.walks;
+create policy walks_read on public.walks for select to authenticated using (couple_id = public.my_couple());
+create policy walks_add on public.walks for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy walks_edit on public.walks for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy walks_del on public.walks for delete to authenticated using (user_id = auth.uid());
+drop trigger if exists cap_rows on public.walks;
+create trigger cap_rows before insert on public.walks for each row execute function public.row_cap('3000');
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'walks') then
+    alter publication supabase_realtime add table public.walks;
+  end if;
+end $$;
