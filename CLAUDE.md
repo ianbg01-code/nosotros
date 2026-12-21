@@ -1,6 +1,6 @@
 # Nosotros: contexto para Claude Code
 
-PWA privada para una pareja a distancia (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
+PWA privada para una pareja de la misma ciudad (no es a distancia; se ven seguido) (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
 En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la rama `main`, así que hacer push a main es publicar.
 
 ## Stack
