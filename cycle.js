@@ -178,7 +178,7 @@ function intro(box, p) {
   box.append(el('p', 'q', 'Un calendario del ciclo, privado'));
   box.append(el('p', 'hint', 'Quien tiene el periodo lo registra desde su propio teléfono; la app calcula el próximo, los días fértiles y la fase de cada día.'));
   box.append(el('p', 'hint', 'Si ' + name + ' es quien lo lleva, aquí verás su calendario y consejos para acompañarla cuando ella lo comparta contigo. No tienes que hacer nada.'));
-  const b = el('button', 'primary', 'Soy yo: empezar a registrar mi ciclo'); b.type = 'button';
+  const b = el('button', 'primary', 'Soy yo: registrar mi ciclo'); b.type = 'button';
   b.onclick = async () => {
     const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, share: false, remind: true, tz: TZ });
     if (error) { fail(error); return; }
