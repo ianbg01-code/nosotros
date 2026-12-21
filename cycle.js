@@ -174,17 +174,18 @@ function renderSheet() {
   if (mine) settings(box);
 }
 function intro(box, p) {
+  const name = p ? p.name : 'Tu pareja';
   box.append(el('p', 'q', 'Un calendario del ciclo, privado'));
-  box.append(el('p', 'hint', 'Quien tiene el periodo registra el día que le bajó; la app calcula el próximo, los días fértiles y la fase de cada día.'));
-  box.append(el('p', 'hint', 'Solo tú puedes registrarlo. ' + (p ? p.name : 'Tu pareja') + ' lo ve únicamente si activas "Compartir", y lo puedes apagar o borrar cuando quieras.'));
-  const b = el('button', 'primary', 'Empezar a registrar mi ciclo'); b.type = 'button';
+  box.append(el('p', 'hint', 'Quien tiene el periodo lo registra desde su propio teléfono; la app calcula el próximo, los días fértiles y la fase de cada día.'));
+  box.append(el('p', 'hint', 'Si ' + name + ' es quien lo lleva, aquí verás su calendario y consejos para acompañarla cuando ella lo comparta contigo. No tienes que hacer nada.'));
+  const b = el('button', 'primary', 'Soy yo: empezar a registrar mi ciclo'); b.type = 'button';
   b.onclick = async () => {
     const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, share: false, remind: true, tz: TZ });
     if (error) { fail(error); return; }
     await load(); renderSheet(); render();
   };
   box.append(b);
-  box.append(el('p', 'hint', 'Si tu pareja es quien lo lleva, aquí verás su calendario y consejos cuando ella lo comparta contigo.'));
+  box.append(el('p', 'hint', 'Solo tú puedes registrarlo. ' + name + ' lo ve únicamente si activas "Compartir", y lo puedes apagar o borrar cuando quieras.'));
 }
 function controls(box, m) {
   const wrap = el('div', 'cctl');
