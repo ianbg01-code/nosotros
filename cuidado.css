@@ -22,3 +22,4 @@
 .voiceList .t{flex:1;min-width:0;text-align:left}
 .goalHead b{min-width:0;flex:1;overflow-wrap:anywhere}
 .goalHead button{flex:none}
+.seg.energy button{white-space:normal;line-height:1.15;font-size:13px;padding:6px 4px}

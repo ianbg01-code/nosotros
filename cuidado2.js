@@ -140,7 +140,7 @@ FEATURES.push((() => {
       return r.error ? null : r.data || [];
     },
     build(root) {
-      const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tu energía hoy');
+      const seg = el('div', 'seg energy'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tu energía hoy');
       for (const [k, t] of LV) {
         const b = el('button', null, t); b.type = 'button'; btns[k] = b;
         b.onclick = async () => {
