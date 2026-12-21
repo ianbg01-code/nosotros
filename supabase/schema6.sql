@@ -115,7 +115,7 @@ create policy thanks_add on public.thanks for insert to authenticated with check
 create policy thanks_edit on public.thanks for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and couple_id = public.my_couple());
 create policy thanks_del on public.thanks for delete to authenticated using (user_id = auth.uid());
 drop trigger if exists cap_rows on public.thanks;
-create trigger cap_rows before insert on public.thanks for each row execute function public.row_cap('4000');
+create trigger cap_rows before insert on public.thanks for each row execute function public.row_cap('20000');
 
 -- Publicación en tiempo real de todas las tablas de este archivo.
 do $$
@@ -141,6 +141,8 @@ alter table public.members add constraint members_tz_check check (tz is null or 
 -- ---------- Cuando nos veamos ('visita') y Reto semanal ('reto'): nuevos tipos en plans ----------
 alter table public.plans drop constraint if exists plans_kind_check;
 alter table public.plans add constraint plans_kind_check check (kind in ('plan', 'cita', 'compra', 'visita', 'reto'));
+-- Un solo reto por semana y pareja (el título es el lunes de la semana).
+create unique index if not exists plans_reto_week on public.plans (couple_id, title) where kind = 'reto';
 
 -- ---------- Esto o aquello: la elección de tu pareja se ve cuando tú ya elegiste ----------
 create table if not exists public.choices (
@@ -268,7 +270,7 @@ drop policy if exists goals_add on public.goals;
 drop policy if exists goals_del on public.goals;
 create policy goals_read on public.goals for select to authenticated using (couple_id = public.my_couple());
 create policy goals_add on public.goals for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
-create policy goals_del on public.goals for delete to authenticated using (couple_id = public.my_couple());
+create policy goals_del on public.goals for delete to authenticated using (user_id = auth.uid());
 drop policy if exists goal_adds_read on public.goal_adds;
 drop policy if exists goal_adds_add on public.goal_adds;
 drop policy if exists goal_adds_del on public.goal_adds;

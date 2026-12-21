@@ -20,3 +20,5 @@
 .voiceBox .row{margin-top:8px}
 .list .voicePlay{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#2a1f3a;font-size:16px;margin:-6px 0 -6px -8px}
 .voiceList .t{flex:1;min-width:0;text-align:left}
+.goalHead b{min-width:0;flex:1;overflow-wrap:anywhere}
+.goalHead button{flex:none}

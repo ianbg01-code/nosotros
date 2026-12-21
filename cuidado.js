@@ -36,7 +36,7 @@ let mIns, cIns, mThem, cThem, cHead, mGate, cGate;
 
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx); F.setup(ctx);
-  const mb = mGate = gate($('manualBody')), cb = cGate = gate($('checkinBody'));
+  const mb = mGate = gate($('manualBody')), cb = cGate = gate($('checkinBody')); mb.id = 'mnl'; cb.id = 'chk';
   mb.append(el('p', 'hint', 'Frases cortas para que tu pareja sepa cómo cuidarte. Solo tú editas la tuya.'));
   mIns = form(mb, FIELDS, 'input', 200, 'Guardar mi manual', async v => {
     const { error } = await sb.from('manuals').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, ...v }, { onConflict: 'user_id' });

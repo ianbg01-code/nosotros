@@ -17,6 +17,13 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).fo
 const nice = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 const insertRow = (table, row) => sb.from(table).insert({ couple_id: S.me.couple_id, user_id: ME(), ...row });
 
+// Monto: 1500, 1500.50, 1500,50 o 1,500.50. Cualquier otra forma se rechaza.
+export const MONEY_HELP = 'Escribe el monto como 1500 o 1500.50';
+export function parseMoney(v) {
+  const s = String(v).replace(/[$\s]/g, '');
+  const n = /^\d+([.,]\d{1,2})?$/.test(s) ? +s.replace(',', '.') : /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s) ? +s.replace(/,/g, '') : null;
+  return n > 0 ? n : null;
+}
 // Lunes de esta semana en America/Monterrey (clave de la semana).
 export function weekKey() {
   const t = today(), d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10));
@@ -173,15 +180,15 @@ FEATURES.push((() => {
 
 // ---------- Vibrar al recibir "Pensando en ti" o un abrazo (donde el navegador lo permite; iPhone no) ----------
 FEATURES.push((() => {
-  let seen = null;
+  let seen = null; // hora (ISO) desde la que se vibra
   return {
     id: 'vibra', quiet: true, mount: () => el('div'), tables: [],
     async load() { return true; },
     build() {},
     render() {
       const mine = S.activity.filter(a => a.kind === 'ping' && a.user_id !== ME()), last = mine.reduce((m, a) => a.created_at > m ? a.created_at : m, '');
-      if (seen !== null && !document.hidden && mine.some(a => a.created_at > seen && (a.value === 'pienso' || a.value === 'abrazoYa')) && navigator.vibrate) navigator.vibrate([180, 90, 180]);
-      seen = last || seen || '';
+      if (seen !== null && !document.hidden && mine.some(a => a.created_at > seen && Date.now() - new Date(a.created_at) < 12e4 && (a.value === 'pienso' || a.value === 'abrazoYa')) && navigator.vibrate) navigator.vibrate([180, 90, 180]);
+      seen = seen === null ? new Date().toISOString() : last > seen ? last : seen;
     },
   };
 })());
@@ -225,7 +232,7 @@ FEATURES.push((() => {
       q = el('p', 'q center'); btn = el('button', 'primary', '¡Lo hicimos!'); btn.type = 'button'; done = el('p', 'hint'); count = el('p', 'hint');
       btn.onclick = () => C.busy(btn, async () => {
         const { error } = await insertRow('plans', { title: weekKey(), kind: 'reto', done_on: today() });
-        if (error) needs(error); else { C.toast('¡Reto cumplido! 🎉'); C.refreshSoon(); }
+        if (error && error.code !== '23505') needs(error); else { if (!error) C.toast('¡Reto cumplido! 🎉'); C.refreshSoon(); }
       });
       root.append(el('p', 'hint', 'Uno distinto cada semana, para los dos.'), el('div', 'box', null), done, count);
       root.querySelector('.box').append(q, btn);
@@ -242,7 +249,12 @@ FEATURES.push((() => {
 // ---------- Cápsula del tiempo: una carta que se abre en su próximo aniversario ----------
 FEATURES.push((() => {
   let when, ta, btn;
-  const target = () => { const o = C.nextOcc(S.couple.start_date, true), t = C.today0(); if (o.getTime() === t.getTime()) o.setFullYear(o.getFullYear() + 1); return o; };
+  const target = () => {
+    const t = today(), sd = S.couple.start_date; let y = +t.slice(0, 4);
+    const at = yy => dstr(new Date(yy, +sd.slice(5, 7) - 1, +sd.slice(8, 10)));
+    if (at(y) <= t) y++;
+    const o = at(y); return new Date(+o.slice(0, 4), +o.slice(5, 7) - 1, +o.slice(8, 10));
+  };
   return {
     id: 'capsula', title: 'Cápsula del tiempo', icon: 'i-letter', tables: [],
     async load() { return true; },
@@ -358,7 +370,7 @@ FEATURES.push((() => {
 // ---------- Meta de ahorro ----------
 FEATURES.push((() => {
   let box;
-  const amt = v => { const n = Math.round(parseFloat(String(v).replace(/[$,\s]/g, '')) * 100) / 100; return n > 0 && n < 1e6 ? n : null; };
+  const amt = v => { const n = parseMoney(v); return n && n < 1e6 ? n : null; };
   const numIn = ph => { const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true; return i; };
   return {
     id: 'ahorro', title: 'Meta de ahorro', icon: 'i-money', tables: ['goals', 'goal_adds'],
@@ -371,8 +383,8 @@ FEATURES.push((() => {
       const f = el('form'), n = el('input'), t = numIn('Cuánto quieren juntar ($)'); n.type = 'text'; n.maxLength = 60; n.placeholder = 'Viaje, regalo, fondo de emergencia…'; n.setAttribute('aria-label', 'Nombre de la meta'); n.required = true;
       const b = el('button', 'primary', 'Crear meta'); b.type = 'submit'; f.append(n, t, b);
       f.onsubmit = async e => {
-        e.preventDefault(); const target = Math.round(parseFloat(t.value.replace(/[$,\s]/g, '')) * 100) / 100;
-        if (!(target > 0 && target < 1e7)) { C.toast('Escribe un monto válido'); return; }
+        e.preventDefault(); const target = parseMoney(t.value);
+        if (!target || target >= 1e7) { C.toast(MONEY_HELP); return; }
         await C.busy(b, async () => { const { error } = await insertRow('goals', { title: n.value.trim(), target }); if (error) needs(error); else { n.value = t.value = ''; C.refreshSoon(); } });
       };
       box = el('div'); root.append(f, box);
@@ -382,10 +394,10 @@ FEATURES.push((() => {
         const adds = a.filter(y => y.goal_id === x.id), got = adds.reduce((s, y) => s + +y.amount, 0), pct = Math.min(100, Math.round(got / x.target * 100));
         const card = el('div', 'box'), bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; bar.append(fill); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', pct + '% de la meta');
         const who = [S.me, C.partner()].filter(Boolean).map(m => (m.user_id === ME() ? 'Tú' : m.name) + ' ' + money(adds.filter(y => y.user_id === m.user_id).reduce((s, y) => s + +y.amount, 0))).join(' · ');
-        const head = el('div', 'goalHead'); head.append(el('b', null, x.title), xBtn('Quitar meta ' + x.title, async () => { if (!confirm('¿Quitar esta meta y sus aportes?')) return; const { error } = await sb.from('goals').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); }));
+        const head = el('div', 'goalHead'); head.append(el('b', null, x.title), xBtn('Quitar meta ' + x.title, async () => { if (!confirm('¿Quitar esta meta? También se borran todos sus aportes.')) return; const { error } = await sb.from('goals').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); }));
         card.append(head, bar, el('p', 'hint', money(got) + ' de ' + money(x.target) + ' (' + pct + '%)' + (got >= x.target ? ' 🎉' : '')), el('p', 'hint', who));
         const f = el('form', 'row'), i = numIn('Aportar $'), b = el('button', 'primary small', 'Aportar'); b.type = 'submit'; f.append(i, b);
-        f.onsubmit = async e => { e.preventDefault(); const v = amt(i.value); if (!v) { C.toast('Escribe un monto válido'); return; } await C.busy(b, async () => { const { error } = await insertRow('goal_adds', { goal_id: x.id, amount: v }); if (error) needs(error); else { C.toast('Aporte guardado'); C.refreshSoon(); } }); };
+        f.onsubmit = async e => { e.preventDefault(); const v = amt(i.value); if (!v) { C.toast(MONEY_HELP); return; } await C.busy(b, async () => { const { error } = await insertRow('goal_adds', { goal_id: x.id, amount: v }); if (error) needs(error); else { C.toast('Aporte guardado'); C.refreshSoon(); } }); };
         card.append(f); return card;
       }));
       if (!g.length) box.append(el('p', 'hint', 'Aún no hay metas.'));
