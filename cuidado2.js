@@ -261,4 +261,98 @@ FEATURES.push((() => {
   };
 })());
 
+// ---------- Esto o aquello ----------
+FEATURES.push((() => {
+  let list, score;
+  return {
+    id: 'esto', title: 'Esto o aquello', icon: 'i-mood', tables: ['choices'],
+    async load() {
+      const r = await sb.from('choices').select('user_id,idx,pick').eq('couple_id', S.me.couple_id);
+      return r.error ? null : r.data || [];
+    },
+    build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Elige una opción. Lo que eligió tu pareja se ve cuando tú ya elegiste.'), score, list); },
+    render(rows) {
+      const pn = (C.partner() || {}).name || 'Tu pareja', both = [];
+      list.replaceChildren(...PARES.map((pair, i) => {
+        const m = rows.find(r => r.user_id === ME() && r.idx === i), t = rows.find(r => r.user_id !== ME() && r.idx === i);
+        const row = el('div', 'box estoRow'), box = el('div', 'esto'), seg = el('div', 'seg');
+        pair.forEach((txt, k) => {
+          const b = el('button', null, txt); b.type = 'button'; b.disabled = !!m;
+          b.setAttribute('aria-selected', !!m && m.pick === k);
+          b.onclick = async () => { const { error } = await insertRow('choices', { idx: i, pick: k }); if (error) needs(error); else C.refreshSoon(); };
+          seg.append(b);
+        });
+        box.append(seg);
+        if (m && t) { const same = m.pick === t.pick; if (same) both.push(i); box.append(el('small', null, same ? '💞 Coinciden' : pn + ' eligió ' + pair[t.pick])); }
+        else if (m) box.append(el('small', null, 'Esperando a ' + pn));
+        row.append(box); return row;
+      }));
+      score.textContent = 'Coincidencias: ' + both.length + ' de ' + PARES.filter((_, i) => rows.some(r => r.user_id === ME() && r.idx === i) && rows.some(r => r.user_id !== ME() && r.idx === i)).length + ' contestadas por los dos';
+    },
+  };
+})());
+
+// ---------- ¿Cuánto me conoces? ----------
+FEATURES.push((() => {
+  let mineBox, guessBox, score, qIn, aIn;
+  return {
+    id: 'quiz', title: '¿Cuánto me conoces?', icon: 'i-clock', tables: ['quiz_q', 'quiz_a', 'quiz_guess'],
+    async load() {
+      const cid = S.me.couple_id;
+      const [q, a, g] = await Promise.all([sb.from('quiz_q').select('*').eq('couple_id', cid).order('id', { ascending: false }).limit(200),
+        sb.from('quiz_a').select('*').eq('couple_id', cid), sb.from('quiz_guess').select('*').eq('couple_id', cid)]);
+      return q.error || a.error || g.error ? null : { q: q.data || [], a: a.data || [], g: g.data || [] };
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Escribe preguntas sobre ti con su respuesta. Tu pareja intenta adivinar y luego ve la correcta.'));
+      const f = el('form'); qIn = el('input'); aIn = el('input');
+      for (const [i, ph, m] of [[qIn, 'Una pregunta sobre ti (¿Mi color favorito?)', 100], [aIn, 'La respuesta correcta', 100]]) { i.type = 'text'; i.maxLength = m; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true; }
+      const b = el('button', 'primary', 'Agregar pregunta'); b.type = 'submit'; f.append(qIn, aIn, b);
+      f.onsubmit = async e => {
+        e.preventDefault();
+        await C.busy(b, async () => {
+          const { data, error } = await insertRow('quiz_q', { question: qIn.value.trim() }).select('id').single();
+          if (error) { needs(error); return; }
+          const r = await insertRow('quiz_a', { quiz_id: data.id, answer: aIn.value.trim() });
+          if (r.error) { await sb.from('quiz_q').delete().eq('id', data.id); needs(r.error); return; }
+          qIn.value = aIn.value = ''; C.toast('Pregunta agregada'); C.refreshSoon();
+        });
+      };
+      score = el('p', 'hint'); guessBox = el('div'); mineBox = el('div');
+      root.append(f, sub('Para adivinar'), score, guessBox, sub('Mis preguntas'), mineBox);
+    },
+    render({ q, a, g }) {
+      const pn = (C.partner() || {}).name || 'Tu pareja';
+      const theirs = q.filter(x => x.user_id !== ME()), mine = q.filter(x => x.user_id === ME());
+      const myG = id => g.find(x => x.quiz_id === id && x.user_id === ME()), ans = id => (a.find(x => x.quiz_id === id) || {}).answer;
+      const ok = theirs.filter(x => (myG(x.id) || {}).ok === true).length, done = theirs.filter(x => (myG(x.id) || {}).ok != null).length;
+      score.textContent = done ? 'Aciertos: ' + ok + ' de ' + done : '';
+      guessBox.replaceChildren(...theirs.map(x => {
+        const row = el('div', 'box'), mg = myG(x.id); row.append(el('p', 'q', x.question));
+        if (!mg) {
+          const f = el('form', 'row'), i = el('input'); i.type = 'text'; i.maxLength = 100; i.placeholder = 'Tu respuesta'; i.setAttribute('aria-label', 'Tu respuesta'); i.required = true;
+          const b = el('button', 'primary small', 'Adivinar'); b.type = 'submit'; f.append(i, b);
+          f.onsubmit = async e => { e.preventDefault(); await C.busy(b, async () => { const { error } = await insertRow('quiz_guess', { quiz_id: x.id, guess: i.value.trim() }); if (error) needs(error); else C.refreshSoon(); }); };
+          row.append(f);
+        } else {
+          row.append(el('p', 'hint', 'Tú dijiste: ' + mg.guess), el('p', null, 'Respuesta: ' + (ans(x.id) || '…')));
+          if (mg.ok == null) {
+            const seg = el('div', 'seg');
+            for (const [v, t] of [[true, '✓ Acerté'], [false, '✗ No acerté']]) { const b = el('button', null, t); b.type = 'button'; b.onclick = async () => { const { error } = await sb.from('quiz_guess').update({ ok: v }).eq('quiz_id', x.id).eq('user_id', ME()); if (error) fail(error); else C.refreshSoon(); }; seg.append(b); }
+            row.append(seg);
+          } else row.append(el('p', 'hint', mg.ok ? '✓ ¡Acertaste!' : '✗ Esta vez no'));
+        }
+        return row;
+      }));
+      if (!theirs.length) guessBox.append(el('p', 'hint', pn + ' aún no escribe preguntas.'));
+      mineBox.replaceChildren(...mine.map(x => {
+        const gs = g.find(y => y.quiz_id === x.id && y.user_id !== ME());
+        const t = el('div', null, x.question); t.append(el('small', null, 'Respuesta: ' + (ans(x.id) || '') + (gs ? ' · ' + pn + ' dijo: ' + gs.guess + (gs.ok == null ? '' : gs.ok ? ' ✓' : ' ✗') : ' · sin adivinar')));
+        return ul(li(t, xBtn('Quitar pregunta', async () => { const { error } = await sb.from('quiz_q').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); })));
+      }));
+      if (!mine.length) mineBox.append(el('p', 'hint', 'Aún no escribes preguntas.'));
+    },
+  };
+})());
+
 export const TABLES = FEATURES.flatMap(f => f.tables || []);

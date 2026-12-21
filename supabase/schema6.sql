@@ -141,3 +141,104 @@ alter table public.members add constraint members_tz_check check (tz is null or 
 -- ---------- Cuando nos veamos ('visita') y Reto semanal ('reto'): nuevos tipos en plans ----------
 alter table public.plans drop constraint if exists plans_kind_check;
 alter table public.plans add constraint plans_kind_check check (kind in ('plan', 'cita', 'compra', 'visita', 'reto'));
+
+-- ---------- Esto o aquello: la elección de tu pareja se ve cuando tú ya elegiste ----------
+create table if not exists public.choices (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  idx smallint not null check (idx between 0 and 199),
+  pick smallint not null check (pick in (0, 1)),
+  created_at timestamptz not null default now(),
+  primary key (user_id, idx)
+);
+alter table public.choices enable row level security;
+create or replace function public.i_chose(i smallint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.choices where user_id = auth.uid() and idx = i)
+$$;
+revoke execute on function public.i_chose(smallint) from public, anon;
+grant execute on function public.i_chose(smallint) to authenticated;
+drop policy if exists choices_read on public.choices;
+drop policy if exists choices_add on public.choices;
+create policy choices_read on public.choices for select to authenticated using (
+  couple_id = public.my_couple() and (user_id = auth.uid() or public.i_chose(idx)));
+create policy choices_add on public.choices for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
+drop trigger if exists cap_rows on public.choices;
+create trigger cap_rows before insert on public.choices for each row execute function public.row_cap('400');
+
+-- ---------- ¿Cuánto me conoces? La respuesta correcta solo se lee después de adivinar ----------
+create table if not exists public.quiz_q (
+  id bigint generated always as identity primary key,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  question text not null check (char_length(question) between 3 and 100),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.quiz_a (
+  quiz_id bigint primary key references public.quiz_q on delete cascade,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  answer text not null check (char_length(answer) between 1 and 100)
+);
+create table if not exists public.quiz_guess (
+  quiz_id bigint not null references public.quiz_q on delete cascade,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  guess text not null check (char_length(guess) between 1 and 100),
+  ok boolean,
+  created_at timestamptz not null default now(),
+  primary key (quiz_id, user_id)
+);
+alter table public.quiz_q enable row level security;
+alter table public.quiz_a enable row level security;
+alter table public.quiz_guess enable row level security;
+create or replace function public.i_guessed(q bigint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.quiz_guess where user_id = auth.uid() and quiz_id = q)
+$$;
+revoke execute on function public.i_guessed(bigint) from public, anon;
+grant execute on function public.i_guessed(bigint) to authenticated;
+-- Una vez enviada la respuesta de quien adivina, no se puede cambiar (solo marcar si acertó).
+create or replace function public.quiz_guess_lock() returns trigger
+language plpgsql set search_path = public as $$
+begin new.quiz_id := old.quiz_id; new.guess := old.guess; new.user_id := old.user_id; return new; end $$;
+revoke execute on function public.quiz_guess_lock() from public, anon, authenticated;
+drop trigger if exists quiz_guess_lock on public.quiz_guess;
+create trigger quiz_guess_lock before update on public.quiz_guess for each row execute function public.quiz_guess_lock();
+
+drop policy if exists quiz_q_read on public.quiz_q;
+drop policy if exists quiz_q_add on public.quiz_q;
+drop policy if exists quiz_q_del on public.quiz_q;
+create policy quiz_q_read on public.quiz_q for select to authenticated using (couple_id = public.my_couple());
+create policy quiz_q_add on public.quiz_q for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy quiz_q_del on public.quiz_q for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists quiz_a_read on public.quiz_a;
+drop policy if exists quiz_a_add on public.quiz_a;
+create policy quiz_a_read on public.quiz_a for select to authenticated using (
+  couple_id = public.my_couple() and (user_id = auth.uid() or public.i_guessed(quiz_id)));
+create policy quiz_a_add on public.quiz_a for insert to authenticated with check (
+  user_id = auth.uid() and couple_id = public.my_couple()
+  and exists (select 1 from public.quiz_q q where q.id = quiz_id and q.user_id = auth.uid()));
+
+drop policy if exists quiz_guess_read on public.quiz_guess;
+drop policy if exists quiz_guess_add on public.quiz_guess;
+drop policy if exists quiz_guess_edit on public.quiz_guess;
+create policy quiz_guess_read on public.quiz_guess for select to authenticated using (couple_id = public.my_couple());
+create policy quiz_guess_add on public.quiz_guess for insert to authenticated with check (
+  user_id = auth.uid() and couple_id = public.my_couple()
+  and exists (select 1 from public.quiz_q q where q.id = quiz_id and q.couple_id = public.my_couple() and q.user_id <> auth.uid()));
+create policy quiz_guess_edit on public.quiz_guess for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and couple_id = public.my_couple());
+
+drop trigger if exists cap_rows on public.quiz_q;
+create trigger cap_rows before insert on public.quiz_q for each row execute function public.row_cap('500');
+
+do $$
+declare t text;
+begin
+  foreach t in array array['choices', 'quiz_q', 'quiz_a', 'quiz_guess'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
