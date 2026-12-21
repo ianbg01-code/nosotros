@@ -216,5 +216,6 @@ export const PINGS = {
   extrano: ['🥺', 'Te extraño', 'Te extraña 🥺'],
   llegue: ['🏠', 'Ya llegué', 'Ya llegó bien 🏠'],
   camino: ['🚗', 'Voy en camino', 'Va en camino 🚗'],
-  llamame: ['📞', 'Llámame', 'Quiere que le llames 📞']
+  llamame: ['📞', 'Llámame', 'Quiere que le llames 📞'],
+  abrazoYa: ['🫂', 'Necesito un abrazo ya', 'Necesita un abrazo ya 🫂 Escríbele o llámale']
 };

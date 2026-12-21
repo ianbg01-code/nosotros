@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ajyohongsrouioigvurr.supabase.co; connect-src 'self' https://ajyohongsrouioigvurr.supabase.co wss://ajyohongsrouioigvurr.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ajyohongsrouioigvurr.supabase.co; media-src 'self' blob: https://ajyohongsrouioigvurr.supabase.co; connect-src 'self' https://ajyohongsrouioigvurr.supabase.co wss://ajyohongsrouioigvurr.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Nosotros</title>
@@ -15,6 +15,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="cuidado.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -253,6 +254,8 @@
     <button type="button" data-open="shop"><svg aria-hidden="true"><use href="#i-cart"/></svg><span>Lista compartida</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="money"><svg aria-hidden="true"><use href="#i-money"/></svg><span>Cuentas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="cycle"><svg aria-hidden="true"><use href="#i-flower"/></svg><span>Ciclo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="manual"><svg aria-hidden="true"><use href="#i-list"/></svg><span>Mi manual de uso</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="checkin"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Check-in semanal</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="phrases"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Sus frases</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="events"><svg aria-hidden="true"><use href="#i-heart"/></svg><span>Fechas importantes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="backup"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Respaldo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -419,6 +422,9 @@
       <ul class="list checks" id="shopList"></ul>
       <button class="link" type="button" id="shopClear" hidden>Quitar lo ya comprado</button>
     </div>
+
+    <div class="panel" id="p-manual"><div id="manualBody"></div></div>
+    <div class="panel" id="p-checkin"><div id="checkinBody"></div></div>
 
     <div class="panel" id="p-cycle"><div id="cycleBody"></div></div>
 
