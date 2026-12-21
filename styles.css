@@ -404,3 +404,38 @@ button.card:active{transform:scale(.98)}
 .tips{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:15px;line-height:1.4}
 .hint.warn{color:#ffd9a8}
 .box .check{margin-top:12px}
+
+/* ---------- revisión de diseño ---------- */
+/* campos: fecha/hora/número se veían sin estilo y en monoespaciada */
+input[type=datetime-local],input[type=time],input[type=number]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:#fff;font-size:16px;min-height:46px}
+input,textarea,select{font-family:inherit}
+input[type=date],input[type=datetime-local],input[type=time]{display:block;text-align:left;-webkit-appearance:none;appearance:none}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.62);opacity:1}
+input[type=text],input[type=email],input[type=password],input[type=url]{text-overflow:ellipsis}
+input[type=checkbox]{accent-color:var(--accent)}
+
+/* la cabecera mide igual con y sin botón "+" (el contenido ya no salta al cambiar de pestaña) */
+.top{min-height:44px}
+
+/* segmentos: área táctil ≥44px y sin saltos de línea */
+.seg button{min-height:44px;white-space:nowrap}
+.seg4 button,.seg3 button{padding:10px 2px}
+@media (max-width:360px){.seg4 button,.seg3 button{font-size:13px}}
+.big{font-size:clamp(23px,8.2vw,31px)}
+@media (max-width:340px){.big{font-size:23px}}
+
+/* contraste: texto blanco sobre el color de ánimo ≥4.5:1 (oscurece solo la parte baja, donde va el texto) */
+.mood,.pick{background-image:linear-gradient(180deg,rgba(255,255,255,.2) 0,rgba(0,0,0,0) 35%,rgba(0,0,0,.36) 100%)}
+.mood .nm,.mood .ago{opacity:.95}
+
+/* áreas táctiles pequeñas */
+.link{min-height:44px}
+.privTop .primary{min-height:44px}
+.mom .x{width:44px;height:44px}
+.buy,.lnk{position:relative}
+.buy::after,.lnk::after{content:"";position:absolute;inset:-6px -4px}
+
+/* estados vacíos con forma de tarjeta */
+.letters .none,.list li.none{padding:18px;border:1.5px dashed var(--line);border-radius:16px;text-align:center;line-height:1.4;justify-content:center;background:rgba(255,255,255,.04)}
+.letters .none{color:var(--soft)}
