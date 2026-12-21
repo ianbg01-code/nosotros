@@ -22,3 +22,14 @@ Ya está bien (no repetir): safe-area, inputs de 16px, teclado con `interactive-
 - [ ] B5 (S, bajo) `index.html:339` visor de foto con `alt=""`: poner alt genérico actualizado por JS.
 - [ ] B6 (S, bajo) Revisar que `.beat` (`styles.css:17`) y `#s-loading` queden cubiertos por `prefers-reduced-motion`.
 - [ ] B7 (S, bajo, hipótesis) `aria-current` de la barra inferior quizá no se actualiza al cambiar de pestaña (`index.html:283`, `app.js`).
+
+## C. Uso diario y notificaciones
+- [ ] C1 (S, alto) Invitación con un toque: con una sola persona, Inicio dice "Esperando a tu pareja" sin acción (`app.js:199`); el código solo está en Más → Ajustes (`index.html:485`, `app.js:273`). Tarjeta en Inicio con el código y botón "Compartir" (`navigator.share`, copiar como respaldo).
+- [ ] C2 (S, alto) Pedir permiso de notificaciones desde Inicio: hoy solo en Ajustes (`app.js:447-458`, `270-276`). Tarjeta descartable cuando hay pareja y este teléfono no tiene suscripción.
+- [ ] C3 (S, alto) Las tradiciones no mandan ningún aviso. Agregar a `due_reminders_base` (`schema2.sql:236-281`, patrón del evento `ev`) un union con la próxima fecha de `traditions` (month/day), clave `'trad'||id||año`, texto discreto "Mañana: <título> 🎉". Requiere schema8.
+- [ ] C4 (S, medio) Vales sin canjear: aviso semanal a quien los recibe, opcional (hipótesis: puede sentirse como presión). Requiere schema8.
+- [ ] C5 (M, medio) Recordatorio de rutina a las 9 am a quien tenga pasos sin marcar. Requiere schema8.
+- [ ] C6 (S, medio, criterio) `app.js:313`: el aviso de "Entre tú y yo" dice eso en la pantalla bloqueada, lo que revela que existe esa sección. Usar texto genérico. Además "Ahora: Molesto/Triste" muestra el ánimo en pantalla bloqueada (decisión del usuario pendiente).
+- [ ] C7 (S, bajo) Nombres de fechas importantes en el cuerpo del aviso (`schema2.sql:245-278`): "cita médica" se vería en la pantalla bloqueada. Preguntar al usuario.
+- [ ] C8 (S, medio, hipótesis) Fila de accesos a un toque en Inicio (Lista, Cuentas, Vales), con el patrón `home()` de `cuidado2.js:40-46`.
+- [ ] C9 (S, bajo) `cuidado2.js:9` "Falta correr schema6.sql o schema7.sql" lo ve cualquiera; usar un aviso más neutro cuando ya estén corridos.
