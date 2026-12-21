@@ -89,3 +89,28 @@ begin
     alter publication supabase_realtime add table public.walks;
   end if;
 end $$;
+
+-- ---------- Caja de consuelo: cosas que animan a cada quien en un mal día (la pareja las ve para saber cómo ayudar) ----------
+create table if not exists public.comfort_items (
+  id bigint generated always as identity primary key,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  text text not null check (char_length(text) between 1 and 200),
+  created_at timestamptz not null default now()
+);
+create index if not exists comfort_items_couple on public.comfort_items (couple_id);
+alter table public.comfort_items enable row level security;
+drop policy if exists comfort_read on public.comfort_items;
+drop policy if exists comfort_add on public.comfort_items;
+drop policy if exists comfort_del on public.comfort_items;
+create policy comfort_read on public.comfort_items for select to authenticated using (couple_id = public.my_couple());
+create policy comfort_add on public.comfort_items for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy comfort_del on public.comfort_items for delete to authenticated using (user_id = auth.uid());
+drop trigger if exists cap_rows on public.comfort_items;
+create trigger cap_rows before insert on public.comfort_items for each row execute function public.row_cap('300');
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'comfort_items') then
+    alter publication supabase_realtime add table public.comfort_items;
+  end if;
+end $$;

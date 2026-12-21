@@ -59,7 +59,7 @@ function sheetFeature(f) {
 // Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
 const LUGAR_DEFAULT = ['nosotros', 'phrases'];
 const LUGAR = {
-  frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], paseos: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
+  frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], paseos: ['nosotros', 'checkin'], consuelo: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
   ahorro: ['dia', 'cycle'], reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
 };
 const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
@@ -533,7 +533,7 @@ FEATURES.push((() => {
 
 // ---------- Bitácora de paseos (schema7.sql) ----------
 FEATURES.push((() => {
-  let count, list, place, note, stars = 0, starBtns = [], btn, form;
+  let count, list, place, note, when, stars = 0, starBtns = [], btn, form;
   const paint = () => starBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i < stars); b.textContent = i < stars ? '★' : '☆'; });
   return {
     id: 'paseos', title: 'Bitácora de paseos', icon: 'i-heart', tables: ['walks'],
@@ -546,17 +546,18 @@ FEATURES.push((() => {
       count = el('p', 'q center');
       form = el('form'); place = el('input'); place.type = 'text'; place.maxLength = 80; place.placeholder = 'Lugar (café, parque, restaurante…)'; place.setAttribute('aria-label', 'Lugar'); place.required = true;
       note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Nota (opcional)'; note.setAttribute('aria-label', 'Nota');
+      when = el('input'); when.type = 'date'; when.max = today(); when.setAttribute('aria-label', 'Fecha del paseo');
       const sr = el('div', 'row'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
       for (let i = 1; i <= 5; i++) { const b = el('button', 'ghost', '☆'); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
       btn = el('button', 'primary', 'Guardar paseo'); btn.type = 'submit';
-      form.append(place, note, sr, btn);
+      form.append(place, note, when, sr, btn);
       form.onsubmit = async e => {
         e.preventDefault(); const p = place.value.trim(); if (!p) return;
         await C.busy(btn, async () => {
-          const row = { day: today(), place: p }; if (note.value.trim()) row.note = note.value.trim(); if (stars) row.stars = stars;
+          const t = today(), row = { day: when.value && when.value <= t ? when.value : t, place: p }; if (note.value.trim()) row.note = note.value.trim(); if (stars) row.stars = stars;
           const { error } = await insertRow('walks', row);
           if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
-          place.value = ''; note.value = ''; stars = 0; paint(); C.toast('Paseo guardado 🌿'); C.refreshSoon();
+          place.value = ''; note.value = ''; when.value = ''; stars = 0; paint(); C.toast('Paseo guardado 🌿'); C.refreshSoon();
         });
       };
       list = el('ul', 'list'); root.append(count, form, sub('Sus paseos'), list); paint();
@@ -571,6 +572,39 @@ FEATURES.push((() => {
         return l;
       }));
       if (!rows.length) list.append(el('li', 'none', 'Aún no hay paseos. ¡Anoten el primero!'));
+    },
+  };
+})());
+
+// ---------- Caja de consuelo (schema7.sql) ----------
+FEATURES.push((() => {
+  let pick, mine, theirs, need;
+  return {
+    id: 'consuelo', title: 'Caja de consuelo', icon: 'i-heart', tables: ['comfort_items'],
+    async load() {
+      const r = await sb.from('comfort_items').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(300);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Anota lo que te anima en un mal día: una canción, una comida, un plan. Tu pareja lo ve y sabe cómo ayudarte.'));
+      const form = formRow('Me anima…', 200, 'Guardar', async text => {
+        const { error } = await insertRow('comfort_items', { text });
+        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return false; }
+        C.toast('Guardado en tu caja 💛'); return true;
+      });
+      need = el('button', 'primary ghost', 'Lo necesito'); need.type = 'button'; pick = el('p', 'q center');
+      mine = el('div'); theirs = el('div');
+      root.append(form, need, pick, sub('Tu caja'), mine, theirs);
+    },
+    render(rows) {
+      const pn = (C.partner() || {}).name || 'Tu pareja', a = rows.filter(r => r.user_id === ME()), b = rows.filter(r => r.user_id !== ME());
+      need.disabled = !a.length;
+      need.onclick = () => { pick.textContent = '💛 ' + a[Math.floor(Math.random() * a.length)].text; };
+      const none = t => el('li', 'none', t);
+      mine.replaceChildren(ul(...a.map(r => { const l = li(el('div', null, r.text)); l.append(xBtn('Quitar de la caja', async () => { const { error } = await sb.from('comfort_items').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); })); return l; })));
+      if (!a.length) mine.firstChild.append(none('Tu caja está vacía. Agrega lo primero que te anima.'));
+      theirs.replaceChildren(sub('Lo que anima a ' + pn), ul(...b.map(r => li(el('div', null, r.text)))));
+      if (!b.length) theirs.lastChild.append(none(pn + ' aún no ha guardado nada.'));
     },
   };
 })());

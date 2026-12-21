@@ -1,6 +1,8 @@
 // Funciones útiles: próxima vez que se ven, lista compartida, cuentas, guardar fotos y respaldo.
 import { TIME_ZONE } from './config.js';
 import { parseMoney, MONEY_HELP } from './cuidado2.js';
+// Fecha elegida (YYYY-MM-DD): vacía o futura = hoy.
+const pickDay = v => { const t = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date()); return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= t ? v : t; };
 
 export const TABLES = ['expenses'];
 let C, sb, S, $, el;
@@ -140,10 +142,10 @@ function bindMoney() {
     const p = C.partner();
     if (paid() === 'them' && !p) { C.toast('Primero conecta a tu pareja'); return; }
     const title = $('mTitle').value.trim();
-    const row = { couple_id: S.me.couple_id, user_id: ME(), paid_by: paid() === 'me' ? ME() : p.user_id, title, amount, split: split(), spent_on: today() };
+    const row = { couple_id: S.me.couple_id, user_id: ME(), paid_by: paid() === 'me' ? ME() : p.user_id, title, amount, split: split(), spent_on: pickDay($('mDate').value) };
     const { error } = await C.busy($('moneyForm').querySelector('button[type=submit]'), () => sb.from('expenses').insert(row));
     if (error) { fail(error); return; }
-    $('mTitle').value = ''; $('mAmount').value = ''; C.toast('Gasto agregado'); C.refreshSoon();
+    $('mTitle').value = ''; $('mAmount').value = ''; $('mDate').value = ''; C.toast('Gasto agregado'); C.refreshSoon();
     C.notify('Agregó un gasto: ' + title + ' ' + money(amount), 'cuentas');
   };
   $('settleBtn').onclick = async () => {

@@ -45,3 +45,8 @@ show('D no ve paseos', await as(D, `select count(*) from walks`));
 show('B no edita el de A (0 filas)', await as(B, `update walks set place='x' returning id`));
 show('Estrellas 9 (rechazo)', await as(A, `insert into walks(place,stars) values ('X',9)`));
 show('B no borra el de A (0 filas)', await as(B, `delete from walks returning id`));
+show('A guarda en su caja', await as(A, `insert into comfort_items(text) values ('Chocolate') returning id`));
+show('B ve la caja de A', await as(B, `select text from comfort_items`));
+show('D no ve cajas', await as(D, `select count(*) from comfort_items`));
+show('B no la borra (0 filas)', await as(B, `delete from comfort_items returning id`));
+show('B no guarda a nombre de A (rechazo)', await as(B, `insert into comfort_items(user_id,text) values ('${A}','x')`));

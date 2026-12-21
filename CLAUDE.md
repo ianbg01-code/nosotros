@@ -23,13 +23,13 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `tools.js`: "nos vemos en", la lista de compras, cuentas y respaldo.
   - `cycle.js`: calendario del ciclo.
   - `cuidado.js`: manual de uso y check-in semanal.
-  - `cuidado2.js`: registro `FEATURES` con vales, paseos, gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
+  - `cuidado2.js`: registro `FEATURES` con vales, paseos, consuelo, gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
 - `supabase/schema.sql` → `schema7.sql`: se corren en orden en el SQL Editor y son idempotentes.
   - El usuario confirmó que corrió hasta **schema5**.
   - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Falta correr schema6.sql o schema7.sql".
-  - **schema7.sql** (Vales canjeables y Bitácora de paseos) también está pendiente; se corre después de schema6.
+  - **schema7.sql** (Vales, Bitácora de paseos y Caja de consuelo) también está pendiente; se corre después de schema6.
 
 ## Reglas (no romper)
 - **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.
@@ -63,8 +63,8 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - **"Widget: Tiempo juntos":** cada hora.
 
 ## Ideas aprobadas por el usuario (orden sugerido)
-- Hecho: Vales canjeables y Bitácora de paseos (ambos en schema7.sql, sin foto por ahora). Descartadas por ya existir: Una línea al día (≈ Frasco de gratitud) y Ruleta de cariño (≈ frase del día).
-- Siguientes, de la lista de ideas: Nuestro año, Recetas juntos, Canción de la semana, Lugares por probar, Caja de consuelo, Rutina compartida, Tradiciones anuales.
+- Hecho: Vales canjeables y Bitácora de paseos y Caja de consuelo (los tres en schema7.sql, paseos sin foto por ahora). Descartadas por ya existir: Una línea al día (≈ Frasco de gratitud) y Ruleta de cariño (≈ frase del día).
+- Siguientes, de la lista de ideas: Nuestro año, Recetas juntos, Canción de la semana, Lugares por probar, Rutina compartida, Tradiciones anuales.
 - Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
 
 ## Pendiente / sin comprobar

@@ -258,7 +258,7 @@ function bindMemories() {
   prepPhoto.observe($('p-photoAdd'), { attributes: true }); prepPhoto.observe($('p-moment'), { attributes: true });
   $('photoForm').onsubmit = async e => {
     e.preventDefault();
-    const f = $('photoFile').files[0]; if (!f) return;
+    const f = $('photoFile').files[0]; if (!f) { C.toast('Elige una foto primero'); return; }
     try {
       await C.busy($('photoSave'), () => uploadPhoto(f, { caption: $('photoCap').value.trim() || null, taken_on: $('photoDate').value, priv: photoPriv }));
     } catch (err) { fail(err); return; }
@@ -272,6 +272,8 @@ function bindMemories() {
     try {
       await C.busy(btn, async () => {
         const f = $('momFile').files[0], date = $('momDate').value, title = $('momTitle').value.trim();
+        if (!title) throw new Error('Ponle un título al momento');
+        if (!date) throw new Error('Elige la fecha del momento');
         const ph = f ? await uploadPhoto(f, { caption: title, taken_on: date }) : null;
         const { error } = await sb.from('moments').insert({ couple_id: S.me.couple_id, user_id: ME(), title, date, note: $('momNote').value.trim() || null, photo_id: ph ? ph.id : null });
         if (error) throw error;
