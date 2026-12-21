@@ -28,8 +28,9 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
 - `supabase/schema.sql` → `schema7.sql`: se corren en orden en el SQL Editor y son idempotentes.
   - El usuario confirmó que corrió hasta **schema5**.
-  - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Falta correr schema6.sql o schema7.sql".
+  - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Esta parte aún se está preparando".
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
+  - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
 
 ## Reglas (no romper)
@@ -79,3 +80,8 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - Ocultar la pregunta del día cuando ambos ya respondieron.
   - Unir Respaldo con Ajustes.
   - Unir "Próxima vez" con "Fechas importantes".
+
+## Ola 2 (hecha en la rama, sin publicar)
+- `identidad.css` (capa visual propia, va en el caché de `sw.js`), tarjetas de Inicio (invitación, avisos, accesos, vales), reintentos de red, preguntas nuevas con corte por fecha (`CUTOFF` en `ideas.js`), lugares en la ruleta de citas.
+- Pruebas nuevas: `inicio-ui.js`, `robustez-ui.js`, `preguntas.mjs`, `sqltest8.mjs`.
+- Falta: interruptor de C4 en la app; C7 (nombres de fechas en pantalla bloqueada) sigue como decisión del usuario.
