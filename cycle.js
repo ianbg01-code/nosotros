@@ -12,6 +12,7 @@ const toStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
 const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return toStr(d); };
 const between = (a, b) => Math.round((toDate(b) - toDate(a)) / DAY);
 const nice = s => toDate(s).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const fail = e => C.toast(C.errText(e));
 
 export function setup(ctx) { C = ctx; ({ sb, S, $, el } = ctx); $('cycleCard').onclick = () => C.openSheet('cycle'); }
@@ -178,7 +179,7 @@ function intro(box, p) {
   box.append(el('p', 'hint', 'Solo tú puedes registrarlo. ' + (p ? p.name : 'Tu pareja') + ' lo ve únicamente si activas "Compartir", y lo puedes apagar o borrar cuando quieras.'));
   const b = el('button', 'primary', 'Empezar a registrar mi ciclo'); b.type = 'button';
   b.onclick = async () => {
-    const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, share: false, remind: true });
+    const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, share: false, remind: true, tz: TZ });
     if (error) { fail(error); return; }
     await load(); renderSheet(); render();
   };
@@ -237,7 +238,7 @@ function settings(box) {
   const toggle = (label, key, help) => {
     const lab = el('label', 'check'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!st[key];
     inp.onchange = async () => {
-      const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, share: key === 'share' ? inp.checked : st.share, remind: key === 'remind' ? inp.checked : st.remind });
+      const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, [key]: inp.checked, tz: TZ });
       if (error) { inp.checked = !inp.checked; fail(error); return; }
       C.toast(inp.checked ? 'Activado' : 'Desactivado'); C.refreshSoon();
       if (key === 'share' && inp.checked) C.notify('Te compartió algo nuevo en Más 💗', 'ciclo');
@@ -245,6 +246,7 @@ function settings(box) {
     lab.append(inp, document.createTextNode(label)); b.append(lab, el('p', 'hint', help));
   };
   toggle('Compartir con ' + (p ? p.name : 'mi pareja'), 'share', 'Verá la fase, las fechas calculadas y consejos para acompañarte. Le llega un aviso discreto un día antes de tu periodo.');
+  toggle('Avisarle cuando empiecen tus días fértiles', 'notify_fertile', 'Solo si compartes. El aviso dice "Hay una fase nueva en el calendario".');
   toggle('Avisarme 2 días antes', 'remind', 'El aviso dice "tu próximo ciclo", sin más detalles.');
   const wipe = el('button', 'link danger', 'Borrar todo mi calendario'); wipe.type = 'button';
   wipe.onclick = async () => {
