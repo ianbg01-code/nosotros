@@ -97,7 +97,12 @@ async function uploadPhoto(file, { caption = null, taken_on, priv = false }) {
   const up2 = await sb.storage.from('fotos').upload(tPath(path), small.blob, opts);
   const { data, error } = await sb.from('photos').insert({ couple_id: S.me.couple_id, user_id: ME(), path, caption, taken_on, private: priv, width: big.w, height: big.h }).select().single();
   if (error) { await sb.storage.from('fotos').remove([path, tPath(path)]); throw error; }
-  if (up2.error) console.warn('miniatura', up2.error.message);
+  // Si la miniatura no se guardó, la foto grande hace de respaldo (la app ya cae a ella al mostrar el álbum).
+  if (up2.error) {
+    const again = await sb.storage.from('fotos').upload(tPath(path), big.blob, opts);
+    if (again.error) console.warn('miniatura', again.error.message);
+    setTimeout(() => C.toast('Miniatura en respaldo: usamos la foto grande 📷'), 2800);
+  }
   return data;
 }
 function bindPick(inputId, prevId, textId, label) {
@@ -134,8 +139,8 @@ export function showView(v) {
   if (view === 'memories' && v !== 'memories') lockPrivate();
   view = v;
   document.querySelectorAll('.view').forEach(x => { x.hidden = x.id !== 'v-' + v; });
-  const tab = v;
-  document.querySelectorAll('#tabbar button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === tab));
+  // aria-current="page" solo en la pestaña activa; toggleAttribute dejaba aria-current="" (no se anuncia).
+  document.querySelectorAll('#tabbar button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   window.scrollTo(0, scrolls[v] || 0);
   const cur = $('v-' + v); cur.classList.remove('enter'); void cur.offsetWidth; cur.classList.add('enter');
   placePill();
@@ -298,7 +303,7 @@ function renderAlbum() {
 let viewing = null;
 function openPhoto(p) {
   viewing = p;
-  const img = $('viewImg'); img.src = photoUrl(p); img.alt = p.caption || 'Foto';
+  const img = $('viewImg'); img.src = photoUrl(p); img.alt = p.caption || 'Foto del ' + fmt(p.taken_on);
   if (p.width) { img.width = p.width; img.height = p.height; }
   $('viewCap').textContent = p.caption || '';
   $('viewMeta').textContent = fmt(p.taken_on) + ' · la subió ' + (p.user_id === ME() ? 'tú' : C.nameOf(p.user_id));

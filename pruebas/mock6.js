@@ -1,5 +1,10 @@
 (function(){
   const params = new URLSearchParams(location.search), mode = params.get('m') || 'home';
+  window.__netFail = +(params.get('net') || 0); window.__rtFail = params.get('rt') === '1'; window.__tf = +(params.get('tf') || 0);
+  window.__subs = 0; window.__rt = []; window.__stFail = false; window.__uploads = []; window.__notify = [];
+  // Falla de red simulada: N consultas seguidas, o cualquiera mientras navigator.onLine sea false.
+  const netDown = () => { if (window.__netFail > 0) { window.__netFail--; return true; } return navigator.onLine === false; };
+  const netErr = { data: null, error: { message: 'TypeError: Failed to fetch' } };
   const A='u-a', B='u-b', now=Date.now(), iso=m=>new Date(now-m*60000).toISOString();
   const td = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date());
   const ya = (y)=> (+td.slice(0,4)-y)+td.slice(4);
@@ -57,13 +62,13 @@
   const NEWT=new Set(['manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices','vouchers','walks','comfort_items','recipes','recipe_cooks','songs','todo_places','routine_items','routine_checks','traditions','tradition_done']);
   window.__writes=[]; const w=(k,row)=>{ const r=Object.assign({id:Date.now()},row); window.__writes.push([k,window.__t,r]); const o={select(){return o},single(){return Promise.resolve({data:r,error:null})},then(f,g){return Promise.resolve({data:[r],error:null}).then(f,g)}}; return o; };
   const q = (table) => { let rows=(T[table]||[]).slice(); const api={select(c){api._c=c;return api},eq(c,v){rows=rows.filter(r=>r[c]===undefined||r[c]===v||c==='week');return api},gte(){return api},not(){return api},order(){return api},limit(){return api},neq(){return api},
-    single(){return Promise.resolve({data:rows[0]||null})},maybeSingle(){return Promise.resolve({data:table==='members'?T.members.find(m=>m.user_id===A)||null:rows[0]||null})},
-    then(r){return Promise.resolve(params.get('e')&&(NEWT.has(table)||(table==='moods'||table==='members')&&api._c&&api._c!=='*')?{data:null,error:{message:'relation does not exist'}}:{data:rows}).then(r)},upsert(row){return w('upsert',row)},insert(row){return w('insert',row)},update(){return api},delete(){return api}}; return api; };
+    single(){return Promise.resolve({data:rows[0]||null})},maybeSingle(){if(netDown())return Promise.resolve(netErr);return Promise.resolve({data:table==='members'?T.members.find(m=>m.user_id===A)||null:rows[0]||null})},
+    then(r){if(netDown())return Promise.resolve(netErr).then(r);return Promise.resolve(params.get('e')&&(NEWT.has(table)||(table==='moods'||table==='members')&&api._c&&api._c!=='*')?{data:null,error:{message:'relation does not exist'}}:{data:rows}).then(r)},upsert(row){return w('upsert',row)},insert(row){return w('insert',row)},update(){return api},delete(){return api}}; return api; };
   window.supabase={createClient(){return {
     auth:{getSession:()=>Promise.resolve({data:{session:{user:{id:A}}}}),onAuthStateChange(){},signOut(){}},
-    from:t=>{window.__t=t;return q(t)}, rpc:(n)=>Promise.resolve({data:n==='streak'?5:n==='sealed_letters'?T.sealed:null}),
-    storage:{from:()=>({createSignedUrls:(ps)=>Promise.resolve({data:ps.map(p=>p.includes('_t')?{path:p,error:'not found'}:{path:p,signedUrl:img(+p.match(/\d+/g).pop())})})})},
-    realtime:{setAuth(){}},channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},
-    functions:{invoke:()=>Promise.resolve({data:{}})}
+    from:t=>{window.__t=t;return q(t)}, rpc:(n)=>{if(n==='streak'&&window.__stFail)return Promise.resolve({data:null,error:{message:'boom'}});if(netDown())return Promise.resolve(netErr);return Promise.resolve({data:n==='streak'?5:n==='sealed_letters'?T.sealed:null})},
+    storage:{from:()=>({upload:(p)=>{window.__uploads.push(p);if(p.endsWith('_t.jpg')&&window.__tf>0){window.__tf--;return Promise.resolve({data:null,error:{message:'thumb failed'}})}return Promise.resolve({data:{path:p},error:null})},remove:()=>Promise.resolve({error:null}),createSignedUrls:(ps)=>Promise.resolve({data:ps.map(p=>p.includes('_t')?{path:p,error:'not found'}:{path:p,signedUrl:img(+p.match(/\d+/g).pop())})})})},
+    realtime:{setAuth(){}},channel(){window.__subs++;const c={on(_e,_o,h){if(h)window.__rt.push(h);return c},subscribe(cb){if(cb)setTimeout(()=>cb(window.__rtFail?'CHANNEL_ERROR':'SUBSCRIBED'),0);return c}};return c},removeChannel(){},
+    functions:{invoke:(_n,o)=>{if(o&&o.body)window.__notify.push(o.body.body);return Promise.resolve({data:{}})}}
   }}};
 })();
