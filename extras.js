@@ -332,7 +332,9 @@ function renderTimeline() {
     }
     li.append(card); ol.append(li);
   }
-  if (items.length < 2) { const li = el('li', 'mom'); li.append(emptyState('Agreguen momentos: su primer beso, un viaje, el día que se mudaron…', 'Agregar momento', () => C.openSheet('moment'))); ol.append(li); }
+  const pane = ol.parentElement;
+  pane.querySelector('.tlEmpty')?.remove();
+  if (items.length < 2) { const d = emptyState('Agreguen momentos: su primer beso, un viaje, el día que se mudaron…', 'Agregar momento', () => C.openSheet('moment')); d.classList.add('tlEmpty'); pane.append(d); }
 }
 
 // ---------- cartas ----------
