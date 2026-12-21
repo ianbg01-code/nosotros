@@ -1,5 +1,6 @@
 // Funciones útiles: próxima vez que se ven, lista compartida, cuentas, guardar fotos y respaldo.
 import { TIME_ZONE } from './config.js';
+import { parseMoney, MONEY_HELP } from './cuidado2.js';
 
 export const TABLES = ['expenses'];
 let C, sb, S, $, el;
@@ -134,8 +135,8 @@ function bindMoney() {
   $('moneyForm').onsubmit = async e => {
     e.preventDefault();
     if (S.expenses === null) { needs4(); return; }
-    const amount = Math.round(parseFloat($('mAmount').value.replace(/[$,\s]/g, '')) * 100) / 100;
-    if (!(amount > 0) || amount >= 1e6) { C.toast('Escribe un monto válido'); return; }
+    const amount = parseMoney($('mAmount').value);
+    if (!(amount > 0) || amount >= 1e6) { C.toast(MONEY_HELP); return; }
     const p = C.partner();
     if (paid() === 'them' && !p) { C.toast('Primero conecta a tu pareja'); return; }
     const title = $('mTitle').value.trim();

@@ -6,7 +6,7 @@
   const fut = d => new Date(now+d*864e5).toISOString();
   const T = {
     members:[{user_id:A,couple_id:'c1',name:'Bolillo',tz:'America/Monterrey'},{user_id:B,couple_id:'c1',name:'Concha',tz:'Europe/Madrid'}],
-    couples:[{id:'c1',code:'15B3C41D',start_date:'2025-10-24',meet_at:new Date(now+2*864e5+5*3600e3).toISOString(),meet_note:'Te recojo en el aeropuerto'}],
+    couples:[{id:'c1',code:'15B3C41D',start_date:params.get('ns')?null:'2025-10-24',meet_at:new Date(now+2*864e5+5*3600e3).toISOString(),meet_note:'Te recojo en el aeropuerto'}],
     expenses:[{id:1,paid_by:A,title:'Cena italiana',amount:'860.00',split:'mitad',spent_on:'2026-12-19',settled:false},{id:2,paid_by:B,title:'Boletos del cine',amount:'240.00',split:'todo',spent_on:'2026-12-18',settled:false},{id:3,paid_by:B,title:'Súper',amount:'1200.00',split:'mitad',spent_on:'2026-12-01',settled:true}],
     moods:[{user_id:A,mood:'cansado',updated_at:iso(12),energy:params.get('k')?'media':undefined},{user_id:B,mood:'abrazo',updated_at:iso(3),energy:params.get('k')?'baja':undefined}],
     activity:[{user_id:B,kind:'ping',value:'beso',created_at:iso(1)},{user_id:B,kind:'mood',value:'abrazo',created_at:iso(3)}],

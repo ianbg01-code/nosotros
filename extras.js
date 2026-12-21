@@ -624,7 +624,7 @@ function renderCalendar() {
 }
 
 // ---------- privado (candado en este teléfono) ----------
-let unlocked = false, pinMode = null, pinBuf = '', pinFirst = '', pinFails = 0, pinWait = 0, afterUnlock = null;
+let unlocked = false, pinMode = null, pinBuf = '', pinFirst = '', pinFails = +localStorage.getItem('pinFails') || 0, pinWait = +localStorage.getItem('pinWait') || 0, afterUnlock = null;
 const lockKey = () => 'nosotros-candado-' + S.user.id;
 const getLock = () => { try { return JSON.parse(localStorage.getItem(lockKey()) || 'null'); } catch { return null; } };
 const setLock = v => v ? localStorage.setItem(lockKey(), JSON.stringify(v)) : localStorage.removeItem(lockKey());
@@ -676,9 +676,9 @@ async function pinDigit(k) {
     return;
   }
   const lock = getLock();
-  if (lock && await hashPin(pin, lock.salt) === lock.hash) { pinFails = 0; unlocked = true; finishUnlock(); return; }
-  pinFails++; shake(); drawDots();
-  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; $('pinMsg').textContent = 'Demasiados intentos. Espera 30 s.'; }
+  if (lock && await hashPin(pin, lock.salt) === lock.hash) { pinFails = 0; pinWait = 0; localStorage.removeItem('pinFails'); localStorage.removeItem('pinWait'); unlocked = true; finishUnlock(); return; }
+  pinFails++; localStorage.setItem('pinFails', pinFails); shake(); drawDots();
+  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; localStorage.setItem('pinWait', pinWait); localStorage.removeItem('pinFails'); $('pinMsg').textContent = 'Demasiados intentos. Espera 30 s.'; }
   else $('pinMsg').textContent = 'PIN incorrecto';
 }
 function finishUnlock() {

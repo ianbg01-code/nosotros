@@ -2,7 +2,7 @@
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 (async () => {
   const b = await chromium.launch(); const out = {};
-  for (const q of ['m=home&k=1', 'm=home&k=1&e=1']) {
+  for (const q of ['m=home&k=1&ns=1', 'm=home&k=1']) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1 });
     await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(__dirname + '/mock6.js', 'utf8') }));
     const p = await ctx.newPage(); const errs = [];

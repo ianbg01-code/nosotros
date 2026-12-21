@@ -87,7 +87,7 @@ export async function load() {
 }
 export function render() {
   if (!S.members.length) return;
-  for (const f of FEATURES) { f.inner.gate(!!f.s); if (f.s) f.render(f.s); }
+  for (const f of FEATURES) { f.inner.gate(!!f.s); if (f.s) { try { f.render(f.s); } catch (e) { console.warn(f.id, e); } } }
 }
 
 // ---------- Frasco de gratitud ----------
@@ -273,13 +273,14 @@ FEATURES.push((() => {
       btn = el('button', 'primary', 'Guardar cápsula'); btn.type = 'button';
       btn.onclick = () => C.busy(btn, async () => {
         const body = ta.value.trim(), p = C.partner(); if (!body || !p) { C.toast(p ? 'Escribe algo primero' : 'Falta tu pareja'); return; }
+        if (!S.couple.start_date) { C.toast('Pon su fecha en Ajustes primero'); return; }
         const d = target(), open_at = dstr(d) + 'T09:00:00-06:00';
         const { error } = await insertRow('letters', { to_user: p.user_id, kind: 'carta', title: 'Cápsula del tiempo 🕰️', body, open_at });
         if (error) fail(error); else { ta.value = ''; C.toast('Cápsula guardada 🕰️'); C.refreshSoon(); }
       });
       root.append(when, ta, btn, el('p', 'hint', 'Va a Cartas como una carta cerrada para tu pareja.'));
     },
-    render() { when.textContent = 'Se abrirá el ' + C.fmtDay(target()) + ', su próximo aniversario.'; },
+    render() { if (!S.couple.start_date) { when.textContent = 'Pon su fecha en Ajustes para saber cuándo se abre.'; return; } when.textContent = 'Se abrirá el ' + C.fmtDay(target()) + ', su próximo aniversario.'; },
   };
 })());
 
