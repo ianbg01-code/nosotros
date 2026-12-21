@@ -139,7 +139,7 @@ function strip(m) {
 function tipsBox(title, list) { const b = el('div', 'box'); b.append(el('b', null, title)); const ul = el('ul', 'tips'); list.forEach(t => ul.append(el('li', null, t))); b.append(ul); return b; }
 function renderSheet() {
   const box = $('cycleBody'); box.replaceChildren();
-  if (!S.cycle) { box.append(el('p', 'hint notice', 'Falta correr schema5.sql en Supabase para activar el calendario del ciclo.')); return; }
+  if (!S.cycle) { box.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
   const owner = ownerId(), p = C.partner();
   if (!owner) { intro(box, p); return; }
   const mine = owner === ME(), m = model(owner), name = C.nameOf(owner);

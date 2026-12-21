@@ -307,6 +307,7 @@ function openPhoto(p) {
   if (p.width) { img.width = p.width; img.height = p.height; }
   $('viewCap').textContent = p.caption || '';
   $('viewMeta').textContent = fmt(p.taken_on) + ' · la subió ' + (p.user_id === ME() ? 'tú' : C.nameOf(p.user_id));
+  $('viewDel').hidden = p.user_id !== ME();
   C.openSheet('photo', p.private ? 'Foto privada' : 'Foto');
 }
 function bindDel() {

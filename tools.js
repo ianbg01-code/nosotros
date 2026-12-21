@@ -23,7 +23,7 @@ export async function load() {
   S.expenses = r.data || [];
 }
 export function render() { renderMeet(); renderShop(); renderMoney(); }
-const needs4 = () => { C.toast('Falta correr schema4.sql en Supabase'); };
+const needs4 = () => { C.toast('Esta parte aún se está preparando'); };
 
 // ---------- próxima vez que se ven ----------
 function renderMeet() {
@@ -102,7 +102,7 @@ function bindShop() {
 function owed(x) { const part = x.split === 'mitad' ? x.amount / 2 : +x.amount; return x.paid_by === ME() ? part : -part; }
 function renderMoney() {
   const box = $('balance'), list = $('moneyList'), old = $('moneyOld'); box.replaceChildren(); list.replaceChildren(); old.replaceChildren();
-  if (S.expenses === null) { box.append(el('p', 'hint notice', 'Falta correr schema4.sql en Supabase para activar las cuentas.')); return; }
+  if (S.expenses === null) { box.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
   const p = C.partner(), pn = p ? p.name : 'tu pareja';
   $('mPaidThem').textContent = p ? p.name : 'Mi pareja';
   const open = S.expenses.filter(x => !x.settled), net = Math.round(open.reduce((a, x) => a + owed(x), 0) * 100) / 100;
