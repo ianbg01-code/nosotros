@@ -127,3 +127,13 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- Semáforo de energía (junto al ánimo) ----------
+alter table public.moods add column if not exists energy text;
+alter table public.moods drop constraint if exists moods_energy_check;
+alter table public.moods add constraint moods_energy_check check (energy is null or energy in ('alta', 'media', 'baja'));
+
+-- ---------- Dos relojes: zona horaria de cada quien ----------
+alter table public.members add column if not exists tz text;
+alter table public.members drop constraint if exists members_tz_check;
+alter table public.members add constraint members_tz_check check (tz is null or char_length(tz) <= 64);

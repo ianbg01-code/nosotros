@@ -111,4 +111,78 @@ FEATURES.push((() => {
   };
 })());
 
+// ---------- Semáforo de energía (junto al ánimo, en Inicio) ----------
+FEATURES.push((() => {
+  const LV = [['alta', '🔋 Con batería'], ['media', '🌗 A medias'], ['baja', '🫥 Necesito espacio']];
+  let line, btns = {};
+  return {
+    id: 'energia', quiet: true, mount: home, tables: [],
+    async load() {
+      const r = await sb.from('moods').select('user_id,energy').eq('couple_id', S.me.couple_id);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tu energía hoy');
+      for (const [k, t] of LV) {
+        const b = el('button', null, t); b.type = 'button'; btns[k] = b;
+        b.onclick = async () => {
+          const cur = btns[k].getAttribute('aria-pressed') === 'true';
+          const { data, error } = await sb.from('moods').update({ energy: cur ? null : k }).eq('user_id', ME()).select();
+          if (error) fail(error); else if (!data || !data.length) C.toast('Primero elige tu ánimo ☝️'); else C.refreshSoon();
+        };
+        seg.append(b);
+      }
+      line = el('p', 'hint cdoLine');
+      root.append(seg, line);
+    },
+    render(rows) {
+      const mine = (rows.find(r => r.user_id === ME()) || {}).energy, p = C.partner(), theirs = p && (rows.find(r => r.user_id === p.user_id) || {}).energy;
+      for (const [k] of LV) { btns[k].setAttribute('aria-pressed', mine === k); btns[k].setAttribute('aria-selected', mine === k); }
+      const t = LV.find(x => x[0] === theirs);
+      line.textContent = p ? (t ? p.name + ': ' + t[1] : p.name + ' no ha marcado su energía') : '';
+    },
+  };
+})());
+
+// ---------- Dos relojes: la hora de cada quien ----------
+FEATURES.push((() => {
+  let line, rows = null, saved = false, timer;
+  const MYTZ = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } };
+  const hhmm = tz => { try { return new Intl.DateTimeFormat('es-MX', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date()); } catch { return null; } };
+  const draw = () => {
+    if (!rows) return;
+    const p = C.partner(), mt = (rows.find(r => r.user_id === ME()) || {}).tz || MYTZ(), pt = p && (rows.find(r => r.user_id === p.user_id) || {}).tz;
+    const a = hhmm(mt), b = pt && hhmm(pt);
+    line.parentNode.hidden = !(a && b);
+    if (a && b) line.textContent = '🕐 Tú ' + a + ' · ' + p.name + ' ' + b;
+  };
+  return {
+    id: 'relojes', quiet: true, mount: home, tables: [],
+    async load() {
+      const r = await sb.from('members').select('user_id,tz').eq('couple_id', S.me.couple_id);
+      if (r.error) return null;
+      const tz = MYTZ(), me = r.data.find(m => m.user_id === ME());
+      if (!saved && tz && me && me.tz !== tz) { saved = true; const u = await sb.from('members').update({ tz }).eq('user_id', ME()); if (!u.error) me.tz = tz; }
+      return r.data;
+    },
+    build(root) { line = el('p', 'hint cdoLine'); root.append(line); timer = setInterval(draw, 30000); },
+    render(r) { rows = r; draw(); },
+  };
+})());
+
+// ---------- Vibrar al recibir "Pensando en ti" o un abrazo (donde el navegador lo permite; iPhone no) ----------
+FEATURES.push((() => {
+  let seen = null;
+  return {
+    id: 'vibra', quiet: true, mount: () => el('div'), tables: [],
+    async load() { return true; },
+    build() {},
+    render() {
+      const mine = S.activity.filter(a => a.kind === 'ping' && a.user_id !== ME()), last = mine.reduce((m, a) => a.created_at > m ? a.created_at : m, '');
+      if (seen !== null && !document.hidden && mine.some(a => a.created_at > seen && (a.value === 'pienso' || a.value === 'abrazoYa')) && navigator.vibrate) navigator.vibrate([180, 90, 180]);
+      seen = last || seen || '';
+    },
+  };
+})());
+
 export const TABLES = FEATURES.flatMap(f => f.tables || []);

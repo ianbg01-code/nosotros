@@ -4,3 +4,6 @@
 .mnl .none{color:var(--soft)}
 .cc-week{font-size:13px;color:var(--soft);margin-bottom:4px}
 .cdoHome{display:grid;gap:8px;margin-top:10px}
+.cdoHome .seg{margin-bottom:6px}
+.cdoHome .seg button{font-size:13px;padding:10px 2px}
+.cdoLine{margin:0 4px;text-align:center}
