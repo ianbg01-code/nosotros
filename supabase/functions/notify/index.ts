@@ -2,7 +2,8 @@
 // Manda la notificación al teléfono de la otra persona.
 // GET  → devuelve la llave pública para suscribirse.
 // POST → { body, tag } con la sesión de quien la manda.
-// Necesita los secretos VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY (Edge Functions → Secrets).
+// POST con el encabezado x-cron-secret → manda los recordatorios del día (lo llama pg_cron).
+// Necesita los secretos VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY y CRON_SECRET (Edge Functions → Secrets).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -23,6 +24,13 @@ Deno.serve(async (req) => {
   if (req.method === "GET") return json({ publicKey: pub ?? null });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!pub || !priv) return json({ error: "Faltan las llaves VAPID en Secrets" }, 500);
+
+  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
+  const given = req.headers.get("x-cron-secret") ?? "";
+  if (given) {
+    if (!cronSecret || given.length !== cronSecret.length || given !== cronSecret) return json({ error: "No" }, 401);
+    return json(await reminders(pub, priv));
+  }
 
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
@@ -62,3 +70,34 @@ Deno.serve(async (req) => {
   }
   return json({ sent });
 });
+
+// Recordatorios: la base decide qué toca hoy y a quién, y anota lo enviado para no repetir.
+function serviceKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    return keys.default ?? Object.values(keys)[0] ?? "";
+  } catch { return ""; }
+}
+
+async function reminders(pub: string, priv: string) {
+  const key = serviceKey();
+  if (!key) return { error: "Sin llave de servicio" };
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, key, { auth: { persistSession: false } });
+  const { data: rows, error } = await admin.rpc("due_reminders");
+  if (error) return { error: error.message };
+  webpush.setVapidDetails("mailto:nosotros@example.invalid", pub, priv);
+  let sent = 0;
+  for (const r of rows ?? []) {
+    try {
+      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },
+        JSON.stringify({ title: r.title, body: r.body, tag: r.tag }), { TTL: 12 * 3600, urgency: "normal" });
+      sent++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("endpoint", r.endpoint);
+    }
+  }
+  return { sent };
+}

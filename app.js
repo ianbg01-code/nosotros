@@ -1,5 +1,6 @@
 import { SUPABASE_URL, SUPABASE_KEY, TIME_ZONE } from './config.js';
 import { QUOTES, MOODS, ORDER, PRIVATE, PINGS, moodIcon } from './data.js';
+import * as X from './extras.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -7,7 +8,8 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-const S = { user: null, me: null, couple: null, members: [], moods: [], activity: [], phrases: [], events: [], streak: 0, channel: null };
+const S = { user: null, me: null, couple: null, members: [], moods: [], activity: [], phrases: [], events: [], streak: 0, channel: null,
+  photos: [], moments: [], letters: [], sealed: [], answers: [], plans: [], wishes: [], bought: [], likes: [], v2: true };
 
 // ---------- utilidades ----------
 let toastTimer;
@@ -97,6 +99,7 @@ async function loadAll() {
   S.couple = c.data; S.members = mem.data || []; S.moods = mo.data || []; S.activity = act.data || [];
   S.phrases = ph.data || []; S.events = ev.data || []; S.streak = st.data || 0;
   S.me = S.members.find(m => m.user_id === S.user.id) || S.me;
+  await X.load();
 }
 let refreshTimer;
 function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderAll(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
@@ -106,7 +109,7 @@ async function subscribe() {
   if (session) sb.realtime.setAuth(session.access_token);
   const f = 'couple_id=eq.' + S.me.couple_id;
   S.channel = sb.channel('pareja-' + S.me.couple_id);
-  for (const t of ['moods', 'activity', 'phrases', 'events', 'members']) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
+  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES]) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   S.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
   S.channel.subscribe(status => {
     // Si la conexión en vivo se cae (señal, teléfono dormido), se vuelve a conectar y se recargan los datos.
@@ -128,17 +131,21 @@ function nextOcc(str, yearly) {
   if (c < t) c = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate());
   return c;
 }
-function nextEvent() {
+// Aniversario y días especiales que vienen (para el inicio y el calendario).
+function milestones() {
   const c = [];
+  if (!S.couple || !S.couple.start_date) return c;
+  const start = parseDay(S.couple.start_date), a = nextOcc(S.couple.start_date, true);
+  const n = a.getFullYear() - start.getFullYear();
+  if (n > 0) c.push({ name: n === 1 ? 'Primer aniversario' : 'Aniversario n.º ' + n, date: a, rank: 1 });
+  const td = Math.round((today0() - start) / 864e5);
+  for (const m of [100, 200, 300, 500, 730, 1000, 1500, 2000, 2500, 3000, 3650, 5000, 7500, 10000].filter(m => m >= td).slice(0, 2))
+    c.push({ name: m.toLocaleString('es-MX') + ' días juntos', date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + m), rank: 2 });
+  return c;
+}
+function nextEvent() {
+  const c = milestones();
   for (const e of S.events) { const o = nextOcc(e.date, e.yearly); if (o) c.push({ name: e.name, date: o, rank: 0 }); }
-  if (S.couple && S.couple.start_date) {
-    const start = parseDay(S.couple.start_date), a = nextOcc(S.couple.start_date, true);
-    const n = a.getFullYear() - start.getFullYear();
-    if (n > 0) c.push({ name: n === 1 ? 'Primer aniversario' : 'Aniversario n.º ' + n, date: a, rank: 1 });
-    const td = Math.round((today0() - start) / 864e5);
-    const nx = [100, 200, 300, 500, 730, 1000, 1500, 2000, 2500, 3000, 3650, 5000, 7500, 10000].find(m => m >= td);
-    if (nx) c.push({ name: nx.toLocaleString('es-MX') + ' días juntos', date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + nx), rank: 2 });
-  }
   c.sort((x, y) => (x.date - y.date) || (x.rank - y.rank));
   return c[0] || null;
 }
@@ -232,7 +239,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); }
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); X.render(); }
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -307,12 +314,15 @@ $('setForm').onsubmit = async e => {
 };
 
 // ---------- hojas ----------
-const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fechas importantes', settings: 'Ajustes' };
+const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fechas importantes', settings: 'Ajustes',
+  memAdd: 'Agregar recuerdo', photoAdd: 'Nueva foto', photo: 'Foto', moment: 'Nuevo momento', write: 'Escribir carta', read: 'Carta',
+  done: '¡Lo hicieron!', wish: 'Nuevo deseo', calendar: 'Calendario', pin: 'Privado' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
 let lastFocus = null, closeTimer = null;
-function openSheet(name) {
-  $('sheetTitle').textContent = TITLES[name];
+function openSheet(name, title) {
+  if (name === 'private') { X.openPrivate(); return; }
+  $('sheetTitle').textContent = title || TITLES[name];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
   if (name === 'settings') renderSettings();
   clearTimeout(closeTimer);
@@ -327,7 +337,7 @@ function closeSheet() {
   ov.classList.remove('open', 'dragging');
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
   clearTimeout(closeTimer);
-  closeTimer = setTimeout(() => { ov.hidden = true; }, 520);
+  closeTimer = setTimeout(() => { ov.hidden = true; X.sheetClosed(); }, 520);
   if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
 // Arrastre: mientras el dedo está abajo, la hoja sigue al dedo 1:1; al soltar se cierra por distancia o por velocidad.
@@ -358,7 +368,8 @@ function closeSheet() {
   grab.addEventListener('pointerup', end);
   grab.addEventListener('pointercancel', end);
 })();
-document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
+document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => X.showView(b.dataset.view));
+document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
 $('closeSheet').onclick = closeSheet;
 ov.addEventListener('click', e => { if (e.target === ov) closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
@@ -408,12 +419,13 @@ async function boot() {
   if (!me) { show('s-setup'); return; }
   S.me = me;
   try { await loadAll(); } catch { show('s-error'); return; }
-  renderAll(); show('s-home'); subscribe();
+  renderAll(); show('s-home'); subscribe(); X.afterBoot();
 }
 $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 buildPicker(); renderPings();
+X.setup({ sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones });
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
 boot();
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) refreshSoon(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) X.lockPrivate(); else if (S.me) { refreshSoon(); X.afterBoot(); } });
