@@ -4,7 +4,7 @@ Orden: dentro de cada área, de mayor a menor prioridad. Estado: [ ] pendiente, 
 Esfuerzo S/M/L. "Confirmado" = verificado leyendo el código; "hipótesis" = sin ejecutar.
 
 ## A. Bugs y robustez
-- [ ] A1 (S, alto, confirmado) `sw.js:28`: el fetch handler está vacío, sin caché offline. Cachear el shell con **network-first** (para que tras publicar se vea la versión nueva) y sin cachear llamadas a supabase.co.
+- [x] A1 (S, alto, confirmado) `sw.js:28`: el fetch handler está vacío, sin caché offline. Cachear el shell con **network-first** (para que tras publicar se vea la versión nueva) y sin cachear llamadas a supabase.co.
 - [ ] A2 (S, medio, hipótesis) `app.js` ~123 `subscribe()`: reintento realtime cada 3 s fijos con `loadAll`. Poner backoff exponencial y no reintentar si `navigator.onLine === false` (escuchar `online`).
 - [ ] A3 (S, medio, hipótesis) `app.js` `boot()`: error de red al abrir = pantalla de error sin reintento. Reintento automático corto y confirmar que el botón de `s-error` vuelve a llamar `boot()`.
 - [ ] A4 (M, medio, hipótesis) `refreshSoon()` llama `renderAll()` con hoja abierta y puede pisar lo que se escribe. Diferir el render si hay hoja abierta.
@@ -15,7 +15,7 @@ Esfuerzo S/M/L. "Confirmado" = verificado leyendo el código; "hipótesis" = sin
 
 ## B. Accesibilidad, estética y rendimiento PWA
 Ya está bien (no repetir): safe-area, inputs de 16px, teclado con `interactive-widget`, aria en sheet/toast, Escape, movimiento reducido y hover con `(hover:hover)`.
-- [ ] B1 (S, alto, hipótesis) Versión nueva tras publicar: `index.html` carga `styles.css`, `cuidado.css` y `app.js` sin `?v=`. Pages puede cachear ~10 min y la PWA en iPhone puede quedarse con la vieja. Agregar `?v=<versión>` a esos enlaces (los módulos importados se versionan desde `app.js`) o un `APP_VERSION`. Va junto con A1 (service worker network-first).
+- [x] B1 (resuelto en el service worker: revalida con `cache: no-cache`) (S, alto, hipótesis) Versión nueva tras publicar: `index.html` carga `styles.css`, `cuidado.css` y `app.js` sin `?v=`. Pages puede cachear ~10 min y la PWA en iPhone puede quedarse con la vieja. Agregar `?v=<versión>` a esos enlaces (los módulos importados se versionan desde `app.js`) o un `APP_VERSION`. Va junto con A1 (service worker network-first).
 - [ ] B2 (S, medio, confirmado) `.buy` mide 36px (`styles.css`): subir a 44px.
 - [ ] B3 (S, medio) Barra inferior 12px y 11px en ≤360px: subir a 12–13px.
 - [ ] B4 (S, medio) Iconos PNG pesados: `icon-512.png` ~180 KB, `icon-maskable-512.png` ~189 KB. Comprimir (no es código).

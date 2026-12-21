@@ -1,6 +1,19 @@
 // Recibe las notificaciones aunque la app esté cerrada.
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Caché del "shell" (la app): se pide primero a la red y, si no hay señal, se usa la copia guardada.
+// Sube el número cuando cambie esta lógica; los archivos de la app se actualizan solos.
+const CACHE = 'nosotros-shell-v1';
+const SHELL = ['./', 'index.html', 'styles.css', 'cuidado.css', 'app.js', 'extras.js', 'tools.js', 'cycle.js', 'cuidado.js', 'cuidado2.js', 'data.js', 'ideas.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('nosotros-shell-') && k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
 
 self.addEventListener('push', e => {
   let d = {};
@@ -24,5 +37,19 @@ self.addEventListener('notificationclick', e => {
   })());
 });
 
-// Sin conexión: al menos abre la app (los datos se cargan al volver la señal).
-self.addEventListener('fetch', () => {});
+// Sin conexión: abre la app con la última copia guardada (los datos se cargan al volver la señal).
+// Solo archivos propios (GET). Supabase y demás orígenes ni se tocan ni se guardan.
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    try {
+      const res = await fetch(r, { cache: 'no-cache' }); // revalida: tras publicar se ve la versión nueva
+      if (res.ok && res.type === 'basic') c.put(r, res.clone());
+      return res;
+    } catch {
+      return (await c.match(r, { ignoreSearch: true })) || (r.mode === 'navigate' ? await c.match('index.html') : undefined) || Response.error();
+    }
+  })());
+});
