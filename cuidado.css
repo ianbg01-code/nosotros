@@ -146,3 +146,9 @@
   .pushBell circle{animation:none}
   .ticket,.acc{transition:none}
 }
+/* lugares-cita: botón para mandar un lugar a la ruleta de citas */
+.lugaresPend{flex-wrap:wrap}
+.lugaresPend>div:first-child{flex:1 1 100%}
+.list .lugaresPend>.lugaresAct{margin-left:auto}
+.list .lugaresCita{display:inline-flex;align-items:center;width:auto;height:auto;min-height:44px;margin-top:6px;padding:0 14px;border-radius:999px;font-size:13px;letter-spacing:.02em;white-space:normal;text-align:left}
+.list .lugaresCita:disabled{opacity:.6}
