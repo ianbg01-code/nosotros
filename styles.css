@@ -382,3 +382,25 @@ button.card:active{transform:scale(.98)}
   .toast{transform:translate(-50%,0)}
 }
 @keyframes fade{from{opacity:0}}
+
+/* ciclo */
+.cycleCard{border-left:3px solid var(--ph,#ff7a9c)}
+.cycleCard .phase{font-size:20px;font-weight:700;margin:2px 0 4px}
+.chero{padding:16px;border-radius:18px;background:color-mix(in srgb,var(--ph) 22%,transparent);border:1px solid color-mix(in srgb,var(--ph) 45%,transparent)}
+.chero small{font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.chero b{display:block;font-size:24px;margin:4px 0}
+.chero p{font-size:15px;margin:0}
+.cstrip{margin:14px 0 4px}
+.cbar{display:flex;gap:2px;height:14px;align-items:stretch}
+.cbar i{flex:1;border-radius:3px;opacity:.55}
+.cbar i.ov{opacity:.85}
+.cbar i.now{opacity:1;transform:scaleY(1.6);box-shadow:0 0 0 2px #fff}
+.clegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--soft)}
+.clegend span{display:inline-flex;align-items:center;gap:5px}
+.clegend i,.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.cdates{margin-top:12px}
+.cdates small{color:#fff}
+.cctl{margin-top:14px;display:grid;gap:8px}
+.tips{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:15px;line-height:1.4}
+.hint.warn{color:#ffd9a8}
+.box .check{margin-top:12px}
