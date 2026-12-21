@@ -6,7 +6,7 @@ import { RETOS, PARES } from './ideas.js';
 let C, sb, S, $, el;
 export const TITLES = {};
 export const FEATURES = [];
-export const MISSING = 'Falta correr schema6.sql o schema7.sql en Supabase.';
+export const MISSING = 'Esta parte aún se está preparando. Vuelve en un ratito.';
 const ME = () => S.user.id;
 const THEM = () => { const p = C.partner(); return p ? p.user_id : null; };
 const fail = e => C.toast(C.errText(e));
@@ -84,11 +84,28 @@ export function setup(ctx) {
   }
 }
 export async function load() {
-  await Promise.all(FEATURES.map(async f => { try { f.s = await f.load(); } catch { f.s = null; } }));
+  await Promise.all(FEATURES.map(async f => {
+    try { f.s = await f.load(); } catch (e) { f.s = null; console.warn('[cuidado]', f.id, e); }
+    // El detalle técnico va a la consola; la pantalla solo dice que la parte se está preparando.
+    if (!f.s && f.tables && f.tables.length) console.warn('[cuidado] sin datos de', f.id, '· tablas:', f.tables.join(', '), '· revisar schema6.sql / schema7.sql');
+  }));
 }
 export function render() {
   if (!S.members.length) return;
   for (const f of FEATURES) { f.inner.gate(!!f.s); if (f.s) { try { f.render(f.s); } catch (e) { console.warn(f.id, e); } } }
+  renderValesHome();
+}
+
+// ---------- Inicio: vales por canjear (D5) ----------
+// Línea tipo boleto que aparece en Inicio solo si hay vales disponibles para mí.
+function renderValesHome() {
+  const box = $('valesHome'); if (!box) return;
+  const v = FEATURES.find(f => f.id === 'vales'), n = v && v.s ? v.s.filter(x => x.to_user === ME() && x.status === 'disponible').length : 0;
+  box.hidden = !n;
+  if (!n) return;
+  $('valesN').textContent = n;
+  $('valesW').textContent = n === 1 ? 'vale por canjear' : 'vales por canjear';
+  box.setAttribute('aria-label', 'Tienes ' + C.plural(n, 'vale', 'vales') + ' por canjear');
 }
 
 // ---------- Frasco de gratitud ----------
@@ -510,7 +527,7 @@ FEATURES.push((() => {
       form = formRow('Vale por…', 100, 'Regalar', async text => {
         const p = C.partner(); if (!p) { C.toast('Falta tu pareja'); return false; }
         const { error } = await insertRow('vouchers', { to_user: p.user_id, text });
-        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return false; }
+        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return false; }
         C.notify('Te regaló algo 🎁', 'vale'); C.toast('Vale regalado 🎁'); return true;
       });
       mine = el('div'); theirs = el('div');
@@ -561,7 +578,7 @@ FEATURES.push((() => {
         await C.busy(btn, async () => {
           const t = today(), row = { day: when.value && when.value <= t ? when.value : t, place: p }; if (note.value.trim()) row.note = note.value.trim(); if (stars) row.stars = stars;
           const { error } = await insertRow('walks', row);
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
           place.value = ''; note.value = ''; when.value = ''; stars = 0; paint(); C.toast('Paseo guardado 🌿'); C.refreshSoon();
         });
       };
@@ -594,7 +611,7 @@ FEATURES.push((() => {
       root.append(el('p', 'hint', 'Anota lo que te anima en un mal día: una canción, una comida, un plan. Tu pareja lo ve y sabe cómo ayudarte.'));
       const form = formRow('Me anima…', 200, 'Guardar', async text => {
         const { error } = await insertRow('comfort_items', { text });
-        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return false; }
+        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return false; }
         C.toast('Guardado en tu caja 💛'); return true;
       });
       need = el('button', 'primary ghost', 'Lo necesito'); need.type = 'button'; pick = el('p', 'q center');
@@ -786,7 +803,7 @@ FEATURES.push((() => {
         const row = { couple_id: S.me.couple_id, user_id: ME(), week: weekKey(), title: t, artist: artist.value.trim() || null, url: u || null, note: note.value.trim() || null };
         await C.busy(btn, async () => {
           const { error } = await sb.from('songs').upsert(row, { onConflict: 'user_id,week' });
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
           dirty = false; C.toast('Canción guardada 🎶'); C.refreshSoon();
         });
       };
@@ -870,7 +887,7 @@ FEATURES.push((() => {
         await C.busy(addBtn, async () => {
           const row = { name, kind: kindSel }; if (noteIn.value.trim()) row.note = noteIn.value.trim();
           const { error } = await insertRow('todo_places', row);
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
           nameIn.value = noteIn.value = ''; C.toast('Lugar agregado 📍'); C.refreshSoon();
         });
       };
@@ -917,7 +934,7 @@ FEATURES.push((() => {
       ? await insertRow('routine_checks', { item_id: it.id })
       : await sb.from('routine_checks').delete().eq('user_id', ME()).eq('item_id', it.id).eq('day', t);
     // 23505: ya estaba marcado (doble toque); no es un error para la persona.
-    if (error && error.code !== '23505') { miss(error) ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+    if (error && error.code !== '23505') { miss(error) ? C.toast(MISSING) : fail(error); return; }
     C.refreshSoon();
   }
   const itemRow = (it, t) => {
@@ -960,7 +977,7 @@ FEATURES.push((() => {
           const slot = slotIn.value;
           if (cur && cur.items.filter(it => it.slot === slot).length >= MAX_SLOT) { C.toast('Ya hay 5 pasos en esa parte del día'); return; }
           const { error } = await insertRow('routine_items', { label: text, slot });
-          if (error) { miss(error) ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          if (error) { miss(error) ? C.toast(MISSING) : fail(error); return; }
           label.value = ''; C.toast('Paso agregado'); C.refreshSoon();
         });
       };
@@ -1027,7 +1044,7 @@ FEATURES.push((() => {
         await C.busy(btn, async () => {
           const row = { title, month: m, day: d }; if (nota.value.trim()) row.note = nota.value.trim();
           const { error } = await insertRow('traditions', row);
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
           tit.value = ''; nota.value = ''; dia.value = ''; C.toast('Tradición agregada 🗓️'); C.refreshSoon();
         });
       };
@@ -1052,7 +1069,7 @@ FEATURES.push((() => {
           const { error } = await insertRow('tradition_done', { tradition_id: t.id, year: anio });
           if (error) {
             if (error.code === '23505' || /duplicate key/i.test(error.message || '')) C.refreshSoon(); // ya la marcó tu pareja
-            else /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error);
+            else /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error);
             return;
           }
           C.toast('¡Qué bonito! 💞'); C.refreshSoon();

@@ -55,6 +55,7 @@
     voices: params.get('k')?[{id:1,user_id:B,path:'c1/b-1.m4a',secs:14,created_at:iso(25)},{id:2,user_id:A,path:'c1/a-1.m4a',secs:6,created_at:iso(300)}]:[],
     likes:[{id:1,user_id:B,text:'Cómo te ríes cuando algo te da mucha risa'},{id:2,user_id:A,text:'Su manera de cuidar a todos'}],
   };
+  if (params.get('p')) T.members=T.members.slice(0,1); // p=1: pareja sola (solo yo en members)
   if (mode==='nota') T.letters.push({id:20,user_id:B,to_user:A,kind:'nota',body:'Eres lo mejor que me ha pasado. Que tengas un día bonito 🌷',open_at:null,opened_at:iso(0),created_at:iso(1)});
   if (mode==='empty') for (const k of ['expenses','photos','moments','letters','sealed','answers','plans','wishes','wish_bought','likes']) T[k]=[];
   const colors=['#f6a','#7af','#fc6','#6d9','#c8f','#f86','#5cd','#e7a','#aaa'];

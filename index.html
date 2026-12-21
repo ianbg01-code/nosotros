@@ -114,7 +114,65 @@
 
   <div class="moods" id="moods"></div>
 
+  <!-- Invitación: arriba cuando todavía está sola la pareja -->
+  <article class="invite glass" id="inviteHome" aria-labelledby="inviteTitle" hidden>
+    <svg class="inviteArt" viewBox="0 0 96 64" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="34" cy="32" r="19"/>
+        <circle cx="62" cy="32" r="19" stroke-dasharray="2.4 5"/>
+      </g>
+      <path d="M48 38.5l-5.8-5.6a3.3 3.3 0 0 1 5.8-4.4 3.3 3.3 0 0 1 5.8 4.4z" fill="currentColor"/>
+    </svg>
+    <p class="inviteKick">Falta una persona</p>
+    <h2 class="inviteTitle" id="inviteTitle">Aún no llega tu pareja</h2>
+    <p class="inviteCode" id="inviteCode"></p>
+    <p class="inviteHint">Que cree su cuenta y toque “Tengo un código”. Así quedan conectados.</p>
+    <button class="primary inviteBtn" type="button" id="inviteShare">Compartir código</button>
+  </article>
+
   <div class="pings" id="pings" aria-label="Mandar un toque"></div>
+
+  <section class="inicioNuevo" id="inicioNuevo" aria-label="Para hoy">
+    <article class="pushNudge glass" id="pushHome" aria-labelledby="pushHomeTitle" hidden>
+      <svg class="pushBell" viewBox="0 0 48 48" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 33V22a10 10 0 0 1 20 0v11l3 4H11z"/>
+          <path d="M20.5 40.5a3.5 3.5 0 0 0 7 0"/>
+        </g>
+        <circle cx="35" cy="13" r="3.2" fill="currentColor"/>
+      </svg>
+      <div class="pushBody">
+        <p class="pushKick">Avisos discretos</p>
+        <h2 class="pushTitle" id="pushHomeTitle">¿Te avisamos cuando te escriba?</h2>
+        <p class="pushHint">Solo cuando cambie su ánimo o te mande un toque. Avisos cortos, nada más.</p>
+        <div class="pushActs">
+          <button class="primary small" type="button" id="pushHomeOn">Activar</button>
+          <button class="pushLater" type="button" id="pushHomeLater">Ahora no</button>
+        </div>
+      </div>
+    </article>
+
+    <button class="ticket" type="button" id="valesHome" data-open="vales" aria-label="Vales por canjear" hidden>
+      <span class="tkNum" id="valesN">0</span>
+      <span class="tkTxt"><b id="valesW">vales por canjear</b><small>Toca para verlos</small></span>
+      <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+    </button>
+
+    <nav class="accesos" aria-label="Accesos rápidos">
+      <button class="acc acc-rosa" type="button" data-open="shop">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5h20l-2.2 12H8.2z"/><path d="M11.5 12.5c0-4 1.9-6.5 4.5-6.5s4.5 2.5 4.5 6.5"/></g></svg>
+        <span>Lista compartida</span>
+      </button>
+      <button class="acc acc-ambar" type="button" data-open="money">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="13" cy="9" rx="7" ry="2.6"/><path d="M6 9v4.5c0 1.4 3 2.6 7 2.6s7-1.2 7-2.6V9"/><path d="M6 17.5V22c0 1.4 3 2.6 7 2.6s7-1.2 7-2.6v-4.5"/></g></svg>
+        <span>Cuentas</span>
+      </button>
+      <button class="acc acc-violeta" type="button" data-open="vales">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5a2.5 2.5 0 0 0 0 5v6h23v-6a2.5 2.5 0 0 1 0-5v-6h-23z"/><path d="M21 8.5v3M21 20.5v3" stroke-dasharray="1.5 2.5"/></g></svg>
+        <span>Vales</span>
+      </button>
+    </nav>
+  </section>
 
   <article class="glass card" id="qCard">
     <p class="kicker">Pregunta del día</p>
