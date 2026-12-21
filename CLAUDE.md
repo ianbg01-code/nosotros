@@ -29,6 +29,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - `supabase/schema.sql` → `schema7.sql`: se corren en orden en el SQL Editor y son idempotentes.
   - El usuario confirmó que corrió hasta **schema5**.
   - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Falta correr schema6.sql o schema7.sql".
+  - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
 
 ## Reglas (no romper)
