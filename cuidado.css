@@ -35,3 +35,54 @@
 .voiceBox .row .primary{margin-top:0}
 .list .voicePlay{transition:transform 160ms var(--ease-out)}
 .list .voicePlay:active{transform:scale(.92)}
+
+/* Nuestro año */
+.anoCard{margin-top:12px;padding:18px 16px;border-radius:20px;background:linear-gradient(160deg,rgba(255,158,192,.22),rgba(122,79,208,.18)),rgba(255,255,255,.06);border:1px solid var(--line)}
+.anoKicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);text-align:center}
+.anoGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.anoTile{display:grid;gap:2px;padding:12px 10px;border-radius:14px;background:rgba(0,0,0,.2);text-align:center;min-width:0}
+.anoNum{font-size:30px;line-height:1.1;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.anoLabel{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.anoFrase{margin-top:14px;font-size:16px;line-height:1.4;text-align:center;font-style:italic}
+.anoCard .hint{margin-top:10px;text-align:center}
+.anoNoPrint{width:100%;min-height:44px;margin-top:12px}
+@media print{
+  body *{visibility:hidden!important}
+  .anoPrint,.anoPrint *{visibility:visible!important}
+  .anoPrint{position:absolute;left:0;top:0;width:100%;margin:0;background:#fff!important;color:#111!important;border:0;box-shadow:none}
+  .anoPrint .anoTile{background:#f3f3f3!important}
+  .anoPrint .anoNum{color:#c2185b!important}
+  .anoPrint .anoLabel,.anoPrint .anoKicker{color:#444!important}
+  .anoNoPrint{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){.anoCard{transition:none}}
+
+/* Recetas juntos */
+.recipeItem{flex-wrap:wrap}
+.recipeItem>div:first-child{flex:1 1 100%;min-width:0}
+.recipeItem .cookBtn{background:var(--accent);color:#2a1f3a;width:auto;height:auto;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px}
+.recipeNotes { margin: 6px 0 0; white-space: pre-line; font-size: .92em; opacity: .85; }
+
+/* Lugares por probar: botones de tipo y filtro (4-5 por fila) en pantallas angostas */
+.lugaresFiltro button,.lugaresKind button{font-size:13px;padding:10px 2px;white-space:nowrap}
+
+.lugaresCard>div:first-child{flex:1 1 auto;min-width:0}
+.list .lugaresAct{width:auto;height:44px;padding:0 14px;border-radius:999px;white-space:nowrap;font-size:14px}
+
+/* Rutina compartida */
+.routineBox .q{margin:0}
+.routineDone{color:var(--accent);margin:6px 0 0}
+.routineAdd{margin-top:14px;flex-wrap:wrap}
+.routineAdd input{flex:1 1 100%;min-width:0}
+.routineAdd select,.routineAdd button{flex:1 1 0}
+.list li .routineTxt{flex:1;min-width:0}
+.routineAdd select{min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:inherit;font:inherit;padding:0 10px}
+.list .routineChk{width:44px;height:44px;border-radius:50%;border:2px solid var(--accent);background:none;color:var(--accent);font-size:18px;font-weight:700;display:grid;place-items:center;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.list .routineChk[aria-pressed="true"]{background:var(--accent);color:#2a1f3a}
+.list .routineChk:active{transform:scale(.92)}
+@media (prefers-reduced-motion: reduce){ .list .routineChk{transition:none} }
+
+/* Tradiciones anuales: en pantallas angostas la tarjeta se apila y los botones bajan a otra línea */
+.list li.tradLi{flex-direction:column;align-items:stretch}
+.tradAcc{flex-wrap:wrap;margin-top:8px}
+.tradAcc .primary.small{white-space:normal;min-height:44px;text-align:center}

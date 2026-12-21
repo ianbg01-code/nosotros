@@ -59,6 +59,7 @@ function sheetFeature(f) {
 // Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
 const LUGAR_DEFAULT = ['nosotros', 'phrases'];
 const LUGAR = {
+  ano: ['nosotros', 'manual'], recetas: ['nosotros', 'manual'], cancion: ['nosotros', 'manual'], lugares: ['fechas', ''], rutina: ['dia', 'cycle'], tradiciones: ['fechas', ''],
   frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], paseos: ['nosotros', 'checkin'], consuelo: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
   ahorro: ['dia', 'cycle'], reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
 };
@@ -605,6 +606,454 @@ FEATURES.push((() => {
       if (!a.length) mine.firstChild.append(none('Tu caja está vacía. Agrega lo primero que te anima.'));
       theirs.replaceChildren(sub('Lo que anima a ' + pn), ul(...b.map(r => li(el('div', null, r.text)))));
       if (!b.length) theirs.lastChild.append(none(pn + ' aún no ha guardado nada.'));
+    },
+  };
+})());
+
+// ---------- Nuestro año (solo lectura; usa tablas que ya existen) ----------
+FEATURES.push((() => {
+  let card, btn;
+  const FRASES = [
+    'Cada día contigo deja huella. Gracias por este año.',
+    'Llenamos el año de pequeños momentos que valen oro.',
+    'Lo que vivimos juntos se queda, y seguimos escribiéndolo.',
+    'Gracias por estar, por reír y por elegirnos otra vez.',
+  ];
+  // Pide una tabla de la pareja; si falta o falla devuelve null (la tarjeta omite ese número).
+  const pull = async (table, cols, cid) => {
+    try { const r = await sb.from(table).select(cols).eq('couple_id', cid).limit(2000); return r.error ? null : r.data || []; }
+    catch { return null; }
+  };
+  const ymd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
+  return {
+    id: 'ano', title: 'Nuestro año', icon: 'i-cal', tables: [],
+    async load() {
+      const cid = S.me && S.me.couple_id, t = today(), y = +t.slice(0, 4), yy = String(y);
+      const inY = s => String(s || '').slice(0, 4) === yy;
+      const [walks, moments, photos, letters, thanks, vouchers, racha] = await Promise.all([
+        pull('walks', 'day', cid), pull('moments', 'date', cid), pull('photos', 'taken_on,private', cid),
+        pull('letters', 'created_at,kind', cid), pull('thanks', 'day', cid), pull('vouchers', 'status,created_at', cid),
+        (async () => { try { const r = await sb.rpc('streak', { tz: TIME_ZONE }); return r.error ? null : +r.data || 0; } catch { return null; } })(),
+      ]);
+      const cnt = (arr, f) => (arr === null ? null : arr.filter(f).length);
+      // Tiempo juntos desde couples.start_date; vacío o futuro → null (se omite).
+      let meses = null, dias = null;
+      const st = ymd(S.couple && S.couple.start_date), now = ymd(t);
+      if (st && now) {
+        const a = Date.UTC(st[0], st[1] - 1, st[2]), b = Date.UTC(now[0], now[1] - 1, now[2]);
+        if (b >= a) { dias = Math.floor((b - a) / 864e5); meses = Math.max(0, (now[0] - st[0]) * 12 + (now[1] - st[1]) - (now[2] < st[2] ? 1 : 0)); }
+      }
+      return {
+        y,
+        items: [
+          [cnt(walks, r => inY(r.day)), 'paseos juntos'],
+          [cnt(moments, r => inY(r.date)), 'momentos'],
+          [cnt(photos, r => inY(r.taken_on) && r.private !== true), 'fotos'],
+          [cnt(letters, r => inY(r.created_at) && r.kind !== 'privada'), 'cartas'],
+          [cnt(thanks, r => inY(r.day)), 'gratitudes'],
+          [cnt(vouchers, r => r.status === 'cumplido' && inY(r.created_at)), 'vales cumplidos'],
+        ],
+        meses, dias, racha,
+      };
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Un resumen de este año con lo que ya han vivido juntos. Puedes imprimirlo o guardarlo como PDF.'));
+      card = el('div', 'anoCard anoPrint');
+      btn = el('button', 'primary ghost anoNoPrint', 'Imprimir / guardar PDF'); btn.type = 'button';
+      btn.onclick = () => window.print();
+      root.append(card, btn);
+    },
+    render(s) {
+      const tiles = [];
+      for (const [n, label] of s.items) if (n !== null) tiles.push([n, label]);
+      if (s.dias !== null) { tiles.push([s.dias, 'días juntos'], [s.meses, 'meses juntos']); }
+      if (s.racha !== null) tiles.push([s.racha, 'días de racha']);
+      const total = s.items.reduce((a, [n]) => a + (n || 0), 0);
+      const frase = total ? FRASES[total % FRASES.length] : 'Este año apenas empieza. Cada paso cuenta.';
+      const grid = el('div', 'anoGrid');
+      for (const [n, label] of tiles) { const d = el('div', 'anoTile'); d.append(el('strong', 'anoNum', String(n)), el('span', 'anoLabel', label)); grid.append(d); }
+      const kick = el('p', 'anoKicker', 'Nuestro ' + s.y);
+      const pie = el('p', 'anoFrase', frase);
+      const aviso = s.dias === null ? el('p', 'hint anoNoPrint', 'Pon su fecha de inicio en Ajustes para ver cuántos días llevan juntos.') : null;
+      card.replaceChildren(kick, grid, pie);
+      if (aviso) card.append(aviso);
+    },
+  };
+})());
+
+// ---------- Recetas juntos (schema7.sql) ----------
+FEATURES.push((() => {
+  let list, form, inp, notes, btn;
+  return {
+    id: 'recetas', title: 'Recetas juntos', icon: 'i-home', tables: ['recipes', 'recipe_cooks'],
+    async load() {
+      const [r, c] = await Promise.all([
+        sb.from('recipes').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(300),
+        sb.from('recipe_cooks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).limit(3000),
+      ]);
+      return r.error || c.error ? null : { recipes: r.data || [], cooks: c.data || [] };
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Guarden las recetas que les gustan. Cada vez que cocinen una, márquenla y verán cuántas veces la han hecho.'));
+      form = el('form', 'recipeForm');
+      inp = el('input'); inp.type = 'text'; inp.maxLength = 80; inp.placeholder = 'Nombre de la receta'; inp.setAttribute('aria-label', 'Nombre de la receta'); inp.required = true;
+      notes = el('textarea'); notes.maxLength = 600; notes.rows = 4; notes.placeholder = 'Ingredientes y pasos (opcional)'; notes.setAttribute('aria-label', 'Ingredientes y pasos');
+      btn = el('button', 'primary', 'Guardar receta'); btn.type = 'submit';
+      form.append(inp, notes, btn);
+      form.onsubmit = async e => {
+        e.preventDefault(); const title = inp.value.trim(); if (!title) return;
+        await C.busy(btn, async () => {
+          const row = { title }; const body = notes.value.trim(); if (body) row.notes = body;
+          const { error } = await insertRow('recipes', row);
+          if (error) { needs(error); return; }
+          inp.value = ''; notes.value = ''; C.notify('Agregó una receta nueva 🍲', 'receta'); C.toast('Receta guardada 🍲'); C.refreshSoon();
+        });
+      };
+      list = el('ul', 'list'); root.append(form, sub('Nuestras recetas'), list);
+    },
+    render({ recipes, cooks }) {
+      // Orden: la cocinada más recientemente primero; las que aún no cocinan al final, las nuevas primero.
+      const info = recipes.map(r => {
+        const mine = cooks.filter(c => c.recipe_id === r.id);
+        return { r, n: mine.length, last: mine.reduce((m, c) => (!m || c.day > m ? c.day : m), null) };
+      });
+      const key = x => x.last || '';
+      info.sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0));
+      list.replaceChildren(...info.slice(0, 100).map(({ r, n, last }) => {
+        const t = el('div', null, r.title);
+        t.append(el('small', null, n ? 'Cocinada ' + C.plural(n, 'vez', 'veces') + ' · última vez ' + nice(last) : 'Todavía no la cocinan'));
+        if (r.notes) t.append(el('p', 'recipeNotes', r.notes));
+        const l = li(t); l.classList.add('recipeItem');
+        const cook = el('button', 'primary small cookBtn', '🍳 La cocinamos hoy'); cook.type = 'button';
+        cook.onclick = () => C.busy(cook, async () => {
+          const { error } = await insertRow('recipe_cooks', { recipe_id: r.id, day: today() });
+          if (error) needs(error); else { C.toast('¡Qué rico! 🍽️'); C.refreshSoon(); }
+        });
+        l.append(cook);
+        if (r.user_id === ME()) l.append(xBtn('Borrar receta', async () => {
+          if (!confirm('¿Borrar esta receta? También se borra su historial de cocinadas.')) return;
+          const { error } = await sb.from('recipes').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon();
+        }));
+        return l;
+      }));
+      if (!recipes.length) list.append(el('li', 'none', 'Aún no hay recetas. ¡Agreguen la primera!'));
+    },
+  };
+})());
+
+FEATURES.push((() => {
+  let dirty = false, form, title, artist, url, note, btn, mineBox, theirBox, histBox;
+  const isUrl = v => !v || /^https:\/\/\S+$/.test(v);
+  // Tarjeta de una canción: título, artista, nota y enlace (solo https, en pestaña nueva).
+  const card = (r, who) => {
+    const box = el('div', 'song-card'); box.append(el('small', null, who), el('div', null, r.title + (r.artist ? ' — ' + r.artist : '')));
+    if (r.note) box.append(el('small', null, r.note));
+    if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Abrir enlace'; box.append(a); }
+    return box;
+  };
+  const fill = m => { title.value = m ? m.title : ''; artist.value = (m && m.artist) || ''; url.value = (m && m.url) || ''; note.value = (m && m.note) || ''; };
+  return {
+    id: 'cancion', title: 'Canción de la semana', icon: 'i-mood', tables: ['songs'],
+    async load() {
+      const r = await sb.from('songs').select('*').eq('couple_id', S.me.couple_id).order('week', { ascending: false }).order('id', { ascending: false }).limit(300);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Una canción por semana para cada quien. Tu pareja la escucha y así se arma su lista de las dos.'));
+      form = el('form', 'song-form');
+      title = el('input'); title.type = 'text'; title.maxLength = 80; title.placeholder = 'Canción'; title.setAttribute('aria-label', 'Canción'); title.required = true;
+      artist = el('input'); artist.type = 'text'; artist.maxLength = 60; artist.placeholder = 'Artista (opcional)'; artist.setAttribute('aria-label', 'Artista');
+      url = el('input'); url.type = 'url'; url.maxLength = 300; url.placeholder = 'Enlace https:// (opcional)'; url.setAttribute('aria-label', 'Enlace de la canción');
+      note = el('input'); note.type = 'text'; note.maxLength = 140; note.placeholder = 'Por qué esta semana (opcional)'; note.setAttribute('aria-label', 'Nota');
+      btn = el('button', 'primary', 'Guardar mi canción'); btn.type = 'submit';
+      form.append(title, artist, url, note, btn);
+      form.oninput = () => { dirty = true; };
+      form.onsubmit = async e => {
+        e.preventDefault(); const t = title.value.trim(); if (!t) return;
+        const u = url.value.trim();
+        if (!isUrl(u)) { C.toast('El enlace debe empezar con https://'); return; }
+        // Upsert por (user_id, week): cada quien tiene una canción por semana y la puede cambiar.
+        const row = { couple_id: S.me.couple_id, user_id: ME(), week: weekKey(), title: t, artist: artist.value.trim() || null, url: u || null, note: note.value.trim() || null };
+        await C.busy(btn, async () => {
+          const { error } = await sb.from('songs').upsert(row, { onConflict: 'user_id,week' });
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          dirty = false; C.toast('Canción guardada 🎶'); C.refreshSoon();
+        });
+      };
+      mineBox = el('div'); theirBox = el('div'); histBox = el('div');
+      root.append(form, mineBox, theirBox, histBox);
+    },
+    render(rows) {
+      const w = weekKey(), pn = (C.partner() || {}).name || 'Tu pareja';
+      const mine = rows.find(r => r.user_id === ME() && r.week === w), theirs = rows.find(r => r.user_id === THEM() && r.week === w);
+      if (!dirty && ![title, artist, url, note].includes(document.activeElement)) fill(mine);
+      btn.textContent = mine ? 'Cambiar mi canción' : 'Guardar mi canción';
+      const quitar = mine ? xBtn('Quitar mi canción de esta semana', async () => { if (!confirm('¿Quitar tu canción de esta semana?')) return; const { error } = await sb.from('songs').delete().eq('id', mine.id); if (error) fail(error); else C.refreshSoon(); }) : null;
+      mineBox.replaceChildren(sub('Tu canción de esta semana'));
+      if (mine) { const l = li(card(mine, 'Tú')); l.append(quitar); mineBox.append(ul(l)); }
+      else mineBox.append(el('p', 'hint', 'Aún no eliges tu canción esta semana.'));
+      theirBox.replaceChildren(sub('La de ' + pn + ' esta semana'));
+      theirBox.append(theirs ? ul(li(card(theirs, pn))) : el('p', 'hint', pn + ' aún no ha elegido su canción esta semana.'));
+      const weeks = [...new Set(rows.filter(r => r.week !== w).map(r => r.week))].slice(0, 60);
+      histBox.replaceChildren(sub('Semanas anteriores'));
+      if (!weeks.length) histBox.append(el('p', 'hint', 'Aquí va a quedar la historia de sus canciones, semana a semana.'));
+      for (const wk of weeks) {
+        const box = el('div', 'song-week'); box.append(el('small', 'song-day', 'Semana del ' + nice(wk)));
+        box.append(ul(...rows.filter(r => r.week === wk).map(r => li(card(r, r.user_id === ME() ? 'Tú' : pn)))));
+        histBox.append(box);
+      }
+    },
+  };
+})());
+
+// ---------- Lugares por probar (schema7.sql) ----------
+FEATURES.push((() => {
+  const KINDS = [['comer', 'Comer'], ['cafe', 'Café'], ['paseo', 'Paseo'], ['otro', 'Otro']];
+  const LBL = Object.fromEntries(KINDS);
+  const paintSeg = (box, val) => [...box.children].forEach(b => { const on = b.dataset.v === val; b.setAttribute('aria-pressed', on); b.setAttribute('aria-selected', on); });
+  let last = [], filt = 'todos', kindSel = 'comer', form, nameIn, noteIn, kseg, filterBox, count, surprise, pick, pendBox, visBox;
+  const filtered = () => last.filter(p => filt === 'todos' || p.kind === filt);
+  const mark = async (p, on) => { const { error } = await sb.from('todo_places').update({ done_on: on ? today() : null }).eq('id', p.id); if (error) fail(error); else C.refreshSoon(); };
+  const card = (p) => {
+    const t = el('div', null, p.name), meta = [LBL[p.kind] || LBL.otro, p.user_id === ME() ? 'lo agregaste tú' : 'lo agregó ' + C.nameOf(p.user_id)];
+    if (p.note) meta.push(p.note);
+    t.append(el('small', null, meta.join(' · ')));
+    return t;
+  };
+  const draw = () => {
+    const all = filtered(), pend = all.filter(p => !p.done_on), vis = all.filter(p => p.done_on).sort((a, b) => b.done_on.localeCompare(a.done_on));
+    const totalPend = last.filter(p => !p.done_on).length, totalVis = last.length - totalPend;
+    count.textContent = C.plural(totalPend, 'lugar por probar', 'lugares por probar') + ' · ' + C.plural(totalVis, 'visitado', 'visitados');
+    surprise.disabled = !pend.length;
+    pendBox.replaceChildren(...pend.map(p => {
+      const b = el('button', 'primary small lugaresAct', 'Ya fuimos'); b.type = 'button'; b.onclick = () => C.busy(b, () => mark(p, true));
+      const l = li(card(p), b); l.className = 'lugaresCard';
+      if (p.user_id === ME()) l.append(xBtn('Quitar ' + p.name, async () => { if (!confirm('¿Quitar este lugar?')) return; const { error } = await sb.from('todo_places').delete().eq('id', p.id); if (error) fail(error); else C.refreshSoon(); }));
+      return l;
+    }));
+    if (!pend.length) pendBox.append(el('li', 'none', filt === 'todos' && !totalPend ? 'Aún no hay lugares. ¡Agreguen el primero!' : 'No hay lugares pendientes de este tipo.'));
+    visBox.replaceChildren(...vis.map(p => {
+      const b = el('button', 'primary ghost small lugaresAct', 'Volver a pendiente'); b.type = 'button'; b.onclick = () => C.busy(b, () => mark(p, false));
+      const c = card(p); c.append(el('small', null, 'Fuimos el ' + nice(p.done_on)));
+      const l = li(c, b); l.className = 'lugaresCard'; return l;
+    }));
+    if (!vis.length) visBox.append(el('li', 'none', 'Todavía no marcan ninguno como visitado.'));
+  };
+  return {
+    id: 'lugares', title: 'Lugares por probar', icon: 'i-flower', tables: ['todo_places'],
+    async load() {
+      const r = await sb.from('todo_places').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(500);
+      return r.error ? null : r.data || [];
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Restaurantes, cafés y paseos de su ciudad que todavía no visitan. Cuando vayan, márquenlo y pasa a Visitados.'));
+      count = el('p', 'hint');
+      form = el('form'); nameIn = el('input'); nameIn.type = 'text'; nameIn.maxLength = 80; nameIn.required = true; nameIn.placeholder = 'Tacos al pastor, café con terraza…'; nameIn.setAttribute('aria-label', 'Nombre del lugar');
+      noteIn = el('input'); noteIn.type = 'text'; noteIn.maxLength = 200; noteIn.placeholder = 'Nota (opcional)'; noteIn.setAttribute('aria-label', 'Nota del lugar');
+      kseg = el('div', 'seg lugaresKind'); kseg.setAttribute('role', 'group'); kseg.setAttribute('aria-label', 'Tipo de lugar');
+      for (const [k, t] of KINDS) { const b = el('button', null, t); b.type = 'button'; b.dataset.v = k; b.onclick = () => { kindSel = k; paintSeg(kseg, k); }; kseg.append(b); }
+      paintSeg(kseg, kindSel);
+      const addBtn = el('button', 'primary', 'Agregar lugar'); addBtn.type = 'submit';
+      form.append(nameIn, kseg, noteIn, addBtn);
+      form.onsubmit = async e => {
+        e.preventDefault(); const name = nameIn.value.trim(); if (!name) return;
+        await C.busy(addBtn, async () => {
+          const row = { name, kind: kindSel }; if (noteIn.value.trim()) row.note = noteIn.value.trim();
+          const { error } = await insertRow('todo_places', row);
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          nameIn.value = noteIn.value = ''; C.toast('Lugar agregado 📍'); C.refreshSoon();
+        });
+      };
+      filterBox = el('div', 'seg lugaresFiltro'); filterBox.setAttribute('role', 'group'); filterBox.setAttribute('aria-label', 'Filtrar por tipo');
+      for (const [v, t] of [['todos', 'Todos'], ...KINDS]) { const b = el('button', null, t); b.type = 'button'; b.dataset.v = v; b.onclick = () => { filt = v; paintSeg(filterBox, v); pick.textContent = ''; draw(); }; filterBox.append(b); }
+      paintSeg(filterBox, filt);
+      surprise = el('button', 'primary ghost', 'Sorpréndenos'); surprise.type = 'button'; pick = el('p', 'q center');
+      surprise.onclick = () => { const pend = filtered().filter(p => !p.done_on); if (!pend.length) { C.toast('No hay lugares pendientes con ese filtro'); return; } const p = pend[Math.floor(Math.random() * pend.length)]; pick.textContent = '📍 ' + p.name + ' · ' + (LBL[p.kind] || LBL.otro); };
+      pendBox = el('ul', 'list'); visBox = el('ul', 'list');
+      root.append(count, form, filterBox, surprise, pick, sub('Por probar'), pendBox, sub('Visitados'), visBox);
+    },
+    render(rows) { last = rows; draw(); },
+  };
+})());
+
+// ---------- Rutina compartida (schema7.sql) ----------
+FEATURES.push((() => {
+  const SLOTS = { manana: 'Mañana', noche: 'Noche' }, MAX_SLOT = 5, MAX_DAYS = 400;
+  const miss = e => /schema cache|does not exist|Could not find/i.test((e && e.message) || '');
+  const dayOf = iso => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date(iso));
+  const addDays = (s, n) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) + n * 864e5).toISOString().slice(0, 10);
+  const key = (u, id, day) => u + '|' + id + '|' + day;
+  // Pasos que aplican a un día: los creados ese día o antes.
+  const aplica = (items, day) => items.filter(it => dayOf(it.created_at) <= day);
+  // true si los dos completaron todos los pasos que aplicaban ese día; null si no había pasos.
+  function completo(s, day) {
+    const act = aplica(s.items, day);
+    if (!act.length) return null;
+    return [ME(), THEM()].every(u => u && act.every(it => s.set.has(key(u, it.id, day))));
+  }
+  // Días completos seguidos hacia atrás. Si hoy aún no está completo, la racha no se rompe: cuenta desde ayer.
+  function racha(s) {
+    const t = today(), limite = addDays(t, -MAX_DAYS);
+    let day = completo(s, t) ? t : addDays(t, -1), n = 0;
+    while (day >= limite && completo(s, day)) { n++; day = addDays(day, -1); }
+    return n;
+  }
+  let cur = null, box, prog, done, streakLine, form, label, slotIn, addBtn;
+  const lists = {};
+
+  async function toggle(it, on) {
+    const t = today();
+    const { error } = on
+      ? await insertRow('routine_checks', { item_id: it.id })
+      : await sb.from('routine_checks').delete().eq('user_id', ME()).eq('item_id', it.id).eq('day', t);
+    // 23505: ya estaba marcado (doble toque); no es un error para la persona.
+    if (error && error.code !== '23505') { miss(error) ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+    C.refreshSoon();
+  }
+  const itemRow = (it, t) => {
+    const hecho = cur.set.has(key(ME(), it.id, t));
+    const b = el('button'); b.type = 'button'; b.className = 'routineChk'; b.textContent = hecho ? '✓' : '○';
+    b.setAttribute('aria-pressed', String(hecho)); b.setAttribute('aria-label', (hecho ? 'Desmarcar: ' : 'Marcar: ') + it.label);
+    b.onclick = () => C.busy(b, () => toggle(it, !hecho));
+    const l = li(b, el('div', 'routineTxt', it.label));
+    if (it.user_id === ME()) l.append(xBtn('Quitar paso', async () => {
+      if (!confirm('¿Quitar este paso? Se borran sus marcas.')) return;
+      const { error } = await sb.from('routine_items').delete().eq('id', it.id); if (error) fail(error); else C.refreshSoon();
+    }));
+    return l;
+  };
+
+  return {
+    id: 'rutina', title: 'Rutina compartida', icon: 'i-check', tables: ['routine_items', 'routine_checks'],
+    async load() {
+      const [a, b] = await Promise.all([
+        sb.from('routine_items').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: true }).limit(20),
+        sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).limit(20000),
+      ]);
+      if (a.error || b.error) return null;
+      const checks = b.data || [];
+      return { items: a.data || [], checks, set: new Set(checks.map(c => key(c.user_id, c.item_id, c.day))) };
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Pasos pequeños que cada quien hace cada día. Tu pareja ve cuántos llevas, no cuáles.'));
+      box = el('div', 'box routineBox'); prog = el('p', 'q center'); done = el('p', 'q center routineDone'); done.hidden = true; streakLine = el('p', 'hint cdoLine');
+      box.append(prog, done, streakLine);
+      form = el('form', 'row routineAdd');
+      label = el('input'); label.type = 'text'; label.maxLength = 60; label.placeholder = 'Nuevo paso, ej. tomar agua'; label.setAttribute('aria-label', 'Nuevo paso'); label.required = true;
+      slotIn = el('select'); slotIn.setAttribute('aria-label', 'Parte del día');
+      for (const [v, t] of Object.entries(SLOTS)) { const o = el('option', null, t); o.value = v; slotIn.append(o); }
+      addBtn = el('button', 'primary small', 'Agregar'); addBtn.type = 'submit';
+      form.append(label, slotIn, addBtn);
+      form.onsubmit = async e => {
+        e.preventDefault(); const text = label.value.trim(); if (!text) return;
+        await C.busy(addBtn, async () => {
+          const slot = slotIn.value;
+          if (cur && cur.items.filter(it => it.slot === slot).length >= MAX_SLOT) { C.toast('Ya hay 5 pasos en esa parte del día'); return; }
+          const { error } = await insertRow('routine_items', { label: text, slot });
+          if (error) { miss(error) ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          label.value = ''; C.toast('Paso agregado'); C.refreshSoon();
+        });
+      };
+      for (const s of Object.keys(SLOTS)) lists[s] = el('ul', 'list');
+      root.append(box, form, sub('Mañana'), lists.manana, sub('Noche'), lists.noche);
+    },
+    render(s) {
+      cur = s;
+      const t = today(), act = aplica(s.items, t), pn = (C.partner() || {}).name || 'Tu pareja';
+      const mine = act.filter(it => s.set.has(key(ME(), it.id, t))).length;
+      const theirs = THEM() ? act.filter(it => s.set.has(key(THEM(), it.id, t))).length : 0;
+      prog.textContent = s.items.length ? 'Tú: ' + mine + ' de ' + act.length + ' · ' + pn + ': ' + theirs + ' de ' + act.length : 'Agreguen sus primeros pasos abajo.';
+      const hoy = completo(s, t);
+      done.textContent = 'Día completo 💞'; done.hidden = !hoy;
+      const r = racha(s);
+      streakLine.textContent = r ? 'Racha: ' + C.plural(r, 'día completo', 'días completos') : 'Cuando los dos completen todo, empieza la racha.';
+      for (const slot of Object.keys(SLOTS)) {
+        const its = s.items.filter(it => it.slot === slot);
+        lists[slot].replaceChildren(...its.map(it => itemRow(it, t)));
+        if (!its.length) lists[slot].append(el('li', 'none', 'Sin pasos en esta parte del día.'));
+      }
+    },
+  };
+})());
+
+// ---------- Tradiciones anuales (schema7.sql: traditions y tradition_done) ----------
+FEATURES.push((() => {
+  let form, tit, mes, dia, nota, btn, list;
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const DIAS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // febrero admite 29 (se valida el año en la base y aquí solo el máximo)
+  const bisiesto = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  // Fecha de una tradición en un año. El 29 de febrero cae el 28 en los años que no son bisiestos.
+  const fechaEn = (y, m, d) => new Date(y, m - 1, m === 2 && d === 29 && !bisiesto(y) ? 28 : d);
+  // Hoy según Monterrey, a medianoche local (solo se usan año, mes y día).
+  const hoyDate = () => { const t = today(); return new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)); };
+  // Próxima vez a partir de hoy (si ya pasó este año, el siguiente).
+  const proxima = (t, hoy) => { const f = fechaEn(hoy.getFullYear(), t.month, t.day); return f < hoy ? fechaEn(hoy.getFullYear() + 1, t.month, t.day) : f; };
+  return {
+    id: 'tradiciones', title: 'Tradiciones anuales', icon: 'i-cal', tables: ['traditions', 'tradition_done'],
+    async load() {
+      const [t, d] = await Promise.all([
+        sb.from('traditions').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: true }).limit(100),
+        sb.from('tradition_done').select('tradition_id,year,user_id').eq('couple_id', S.me.couple_id).limit(2000),
+      ]);
+      return t.error || d.error ? null : { t: t.data || [], d: d.data || [] };
+    },
+    build(root) {
+      root.append(el('p', 'hint', 'Los rituales que repiten cada año: el primer café, ir a la playa, su aniversario. Les decimos cuánto falta y cuántas veces lo han hecho.'));
+      form = el('form'); tit = el('input'); tit.type = 'text'; tit.maxLength = 80; tit.placeholder = 'Ej. Primer café del año'; tit.setAttribute('aria-label', 'Nombre de la tradición'); tit.required = true;
+      const fecha = el('div', 'row');
+      mes = el('select'); mes.setAttribute('aria-label', 'Mes');
+      MESES.forEach((m, i) => { const o = el('option', null, m); o.value = String(i + 1); mes.append(o); });
+      mes.value = String(+today().slice(5, 7));
+      dia = el('input'); dia.type = 'number'; dia.min = '1'; dia.max = '31'; dia.inputMode = 'numeric'; dia.placeholder = 'Día'; dia.setAttribute('aria-label', 'Día'); dia.required = true;
+      fecha.append(mes, dia);
+      nota = el('input'); nota.type = 'text'; nota.maxLength = 200; nota.placeholder = 'Nota (opcional)'; nota.setAttribute('aria-label', 'Nota');
+      btn = el('button', 'primary', 'Agregar tradición'); btn.type = 'submit';
+      form.append(tit, fecha, nota, btn);
+      form.onsubmit = async e => {
+        e.preventDefault();
+        const title = tit.value.trim(), m = +mes.value, d = Math.floor(+dia.value);
+        if (!title) return;
+        if (!(d >= 1 && d <= DIAS[m - 1])) { C.toast('Ese día no existe en ' + MESES[m - 1] + '. Revisa el día.'); return; }
+        await C.busy(btn, async () => {
+          const row = { title, month: m, day: d }; if (nota.value.trim()) row.note = nota.value.trim();
+          const { error } = await insertRow('traditions', row);
+          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error); return; }
+          tit.value = ''; nota.value = ''; dia.value = ''; C.toast('Tradición agregada 🗓️'); C.refreshSoon();
+        });
+      };
+      list = el('ul', 'list');
+      root.append(form, sub('Nuestras tradiciones'), list);
+    },
+    render(s) {
+      const hoy = hoyDate(), anio = +today().slice(0, 4);
+      const items = s.t.map(t => { const f = proxima(t, hoy); return { t, f, dias: Math.round((f - hoy) / 864e5) }; })
+        .sort((a, b) => a.f - b.f || a.t.id - b.t.id);
+      const filas = items.map(({ t, f, dias }) => {
+        const hechas = s.d.filter(x => x.tradition_id === t.id), ya = hechas.some(x => x.year === anio);
+        const cuando = dias === 0 ? '¡Hoy!' : dias === 1 ? 'Mañana' : 'Faltan ' + C.plural(dias, 'día', 'días');
+        const cuerpo = el('div', null, t.title);
+        cuerpo.append(el('small', null, f.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) + ' · ' + cuando));
+        if (t.note) cuerpo.append(el('small', null, t.note));
+        cuerpo.append(el('small', null, hechas.length ? 'La hicimos ' + C.plural(hechas.length, 'vez', 'veces') : 'Todavía no la hemos hecho'));
+        const l = li(cuerpo), acc = el('div', 'row tradAcc');
+        l.classList.add('tradLi');
+        const b = el('button', 'primary small', ya ? '✔ Hecha este año' : 'La hicimos este año'); b.type = 'button'; b.disabled = ya;
+        if (!ya) b.onclick = () => C.busy(b, async () => {
+          const { error } = await insertRow('tradition_done', { tradition_id: t.id, year: anio });
+          if (error) {
+            if (error.code === '23505' || /duplicate key/i.test(error.message || '')) C.refreshSoon(); // ya la marcó tu pareja
+            else /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast('Falta correr schema7.sql en Supabase.') : fail(error);
+            return;
+          }
+          C.toast('¡Qué bonito! 💞'); C.refreshSoon();
+        });
+        acc.append(b);
+        if (t.user_id === ME()) acc.append(xBtn('Borrar tradición', async () => { if (!confirm('¿Borrar esta tradición? También se borran sus marcas.')) return; const { error } = await sb.from('traditions').delete().eq('id', t.id); if (error) fail(error); else C.refreshSoon(); }));
+        l.append(acc);
+        return l;
+      });
+      list.replaceChildren(...filas);
+      if (!items.length) list.append(el('li', 'none', 'Aún no hay tradiciones. Agrega la primera, como el primer café del año.'));
     },
   };
 })());
