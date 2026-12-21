@@ -61,7 +61,11 @@ $('authForm').onsubmit = async e => {
     $('authMsg').textContent = /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /already registered/i.test(m) ? 'Ese correo ya tiene cuenta: usa "Entrar".' : m;
   } finally { $('authBtn').disabled = false; }
 };
-async function logout() { if (S.channel) sb.removeChannel(S.channel); await sb.auth.signOut(); location.reload(); }
+async function logout() {
+  if (S.channel) sb.removeChannel(S.channel);
+  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-')).forEach(k => localStorage.removeItem(k));
+  await sb.auth.signOut(); location.reload();
+}
 $('logout').onclick = logout; $('setupOut').onclick = logout;
 
 // ---------- crear / unirse ----------
@@ -149,6 +153,17 @@ function nextEvent() {
   c.sort((x, y) => (x.date - y.date) || (x.rank - y.rank));
   return c[0] || null;
 }
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let counted = false;
+// Los días en total cuentan hacia arriba solo la primera vez que se abre la app.
+function countDays(n) {
+  const out = $('total'), text = v => v.toLocaleString('es-MX') + ' días en total';
+  if (counted || reduceMotion.matches || n < 2) { counted = true; out.textContent = text(n); return; }
+  counted = true;
+  const t0 = performance.now(), dur = 1100;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); out.textContent = text(Math.round(n * e)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 function renderHero() {
   const p = partner();
   $('names').textContent = p ? S.me.name + ' & ' + p.name : S.me.name;
@@ -163,10 +178,11 @@ function renderHero() {
     if (r.mo) parts.push(plural(r.mo, 'mes', 'meses'));
     parts.push(plural(r.d, 'día', 'días'));
     $('elapsed').textContent = parts.join(', ');
-    $('total').textContent = Math.round((today0() - start) / 864e5).toLocaleString('es-MX') + ' días en total';
+    countDays(Math.round((today0() - start) / 864e5));
   } else { $('since').textContent = 'Pon su fecha en Ajustes'; $('elapsed').textContent = '—'; $('total').textContent = ''; }
   $('quote').textContent = '“' + quoteOfDay() + '”';
   const ev = nextEvent();
+  $('evLine').hidden = !ev;
   if (ev) { const n = daysTo(ev.date); $('evName').textContent = ev.name; $('evWhen').textContent = n === 0 ? 'hoy 🎉' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
   else { $('evName').textContent = ''; $('evWhen').textContent = ''; }
 }
@@ -186,7 +202,17 @@ function moodTile(member, mine) {
   if (mine) t.setAttribute('aria-label', 'Tu ánimo: ' + def[0] + '. Cambiar');
   return t;
 }
-function renderMoods() { $('moods').replaceChildren(moodTile(S.me, true), moodTile(partner(), false)); }
+const lastMood = {};
+function renderMoods() {
+  const tiles = [moodTile(S.me, true), moodTile(partner(), false)];
+  [S.me, partner()].forEach((m, i) => {
+    if (!m) return;
+    const rec = S.moods.find(x => x.user_id === m.user_id), k = rec ? rec.mood + rec.updated_at : '';
+    if (m.user_id in lastMood && lastMood[m.user_id] !== k) tiles[i].classList.add('changed');
+    lastMood[m.user_id] = k;
+  });
+  $('moods').replaceChildren(...tiles);
+}
 function renderPings() {
   const box = $('pings'); box.replaceChildren();
   for (const [k, [emo, label]] of Object.entries(PINGS)) {
@@ -196,6 +222,8 @@ function renderPings() {
     box.append(b);
   }
 }
+const seenAct = new Set();
+let feedReady = false;
 function renderFeed() {
   const ul = $('feed'); ul.replaceChildren();
   const items = S.activity.slice(0, 15);
@@ -207,8 +235,11 @@ function renderFeed() {
     else if (a.kind === 'ping' && PINGS[a.value]) { dot.textContent = PINGS[a.value][0]; text = who + ': ' + PINGS[a.value][1]; }
     else continue;
     li.append(dot, el('span', 't', text), el('small', null, ago(a.created_at)));
+    if (feedReady && !seenAct.has(a.id)) li.classList.add('new');
+    seenAct.add(a.id);
     ul.append(li);
   }
+  feedReady = true;
 }
 function renderPhrases() {
   const ul = $('phraseList'); ul.replaceChildren();
@@ -278,6 +309,21 @@ async function setMood(k) {
   closeSheet(); toast('Ánimo: ' + MOODS[k][0]); refreshSoon();
   notify(PRIVATE.has(k) ? 'Te mandó algo de "Entre tú y yo" 🔥' : 'Ahora: ' + MOODS[k][0], 'mood');
 }
+// Tres emojis suben desde el botón: confirma que el toque salió.
+function burst(btn, emoji) {
+  if (reduceMotion.matches) return;
+  const r = btn.getBoundingClientRect();
+  [[-18, 0, .8], [0, 70, 1.1], [18, 140, .9]].forEach(([dx, delay, sc]) => {
+    const s = el('span', 'fly', emoji);
+    s.style.left = (r.left + r.width / 2) + 'px'; s.style.top = (r.top + 8) + 'px';
+    document.body.append(s);
+    s.animate([
+      { transform: 'translate(-50%, 0) scale(.6)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${dx * .4}px), -28px) scale(${sc})`, opacity: 1, offset: .25 },
+      { transform: `translate(calc(-50% + ${dx}px), -110px) scale(${sc * .9})`, opacity: 0 }
+    ], { duration: 950, delay, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }).onfinish = () => s.remove();
+  });
+}
 let lastPing = 0;
 async function sendPing(k, btn) {
   if (Date.now() - lastPing < 3000) { toast('Espera un momento 🙂'); return; }
@@ -286,6 +332,7 @@ async function sendPing(k, btn) {
   btn.disabled = false;
   if (error) { toast(errText(error)); return; }
   btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 900);
+  burst(btn, PINGS[k][0]);
   toast(PINGS[k][0] + ' Enviado'); refreshSoon();
   notify(PINGS[k][2], 'ping-' + k);
 }
@@ -419,7 +466,17 @@ async function boot() {
   if (!me) { show('s-setup'); return; }
   S.me = me;
   try { await loadAll(); } catch { show('s-error'); return; }
-  renderAll(); show('s-home'); subscribe(); X.afterBoot();
+  renderAll(); show('s-home'); intro(); subscribe(); X.afterBoot();
+}
+// Al abrir la app, las tarjetas del inicio entran una tras otra.
+let introDone = false;
+function intro() {
+  X.placePill();
+  if (introDone || reduceMotion.matches) return;
+  introDone = true;
+  const items = [...$('v-home').children].filter(n => !n.hidden).slice(0, 6);
+  items.forEach((n, i) => { n.style.setProperty('--i', i); n.classList.add('rise'); });
+  setTimeout(() => items.forEach(n => n.classList.remove('rise')), 1000);
 }
 $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});

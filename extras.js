@@ -45,37 +45,59 @@ export async function load() {
   await signPhotos();
 }
 
-// Las fotos están en una carpeta privada: se piden enlaces temporales.
-const signed = new Map();
-async function signPhotos() {
-  const now = Date.now(), need = S.photos.map(p => p.path).filter(p => !(signed.get(p) > '') || signed.get(p + '#exp') < now);
-  for (let i = 0; i < need.length; i += 100) {
-    const { data } = await sb.storage.from('fotos').createSignedUrls(need.slice(i, i + 100), 6 * 3600);
-    for (const d of data || []) if (d.signedUrl) { signed.set(d.path, d.signedUrl); signed.set(d.path + '#exp', now + 5 * 3600e3); }
-  }
+// Las fotos están en una carpeta privada: se piden enlaces temporales (7 días).
+// Se guardan en el teléfono para que el navegador reutilice las fotos ya descargadas.
+const WEEK = 7 * 864e5;
+const tPath = p => p.replace(/\.jpg$/, '_t.jpg');
+let signed = null;
+const cacheKey = () => 'nosotros-fotos-' + S.user.id;
+function loadCache() {
+  if (signed) return;
+  try { signed = new Map(Object.entries(JSON.parse(localStorage.getItem(cacheKey()) || '{}'))); } catch { signed = new Map(); }
 }
-const photoUrl = p => signed.get(p.path) || '';
+function saveCache() {
+  const keep = new Set(S.photos.flatMap(p => [p.path, tPath(p.path)]));
+  for (const k of signed.keys()) if (!keep.has(k)) signed.delete(k);
+  try { localStorage.setItem(cacheKey(), JSON.stringify(Object.fromEntries(signed))); } catch { /* sin espacio: solo en memoria */ }
+}
+async function signPhotos() {
+  loadCache();
+  const now = Date.now(), fresh = k => { const v = signed.get(k); return v && v[1] - now > 864e5; };
+  const need = S.photos.flatMap(p => [p.path, tPath(p.path)]).filter(k => !fresh(k));
+  for (let i = 0; i < need.length; i += 100) {
+    const { data } = await sb.storage.from('fotos').createSignedUrls(need.slice(i, i + 100), WEEK / 1000);
+    for (const d of data || []) if (d.signedUrl && !d.error) signed.set(d.path, [d.signedUrl, now + WEEK]);
+  }
+  saveCache();
+}
+const urlOf = k => (signed && signed.get(k) || [''])[0];
+const photoUrl = p => urlOf(p.path);
+const thumbUrl = p => urlOf(tPath(p.path)) || photoUrl(p);
 const photoById = id => S.photos.find(p => p.id === id);
 
-async function compress(file) {
-  let src;
-  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch { src = new Image(); src.src = URL.createObjectURL(file); await src.decode(); }
-  const sc = Math.min(1, 1600 / Math.max(src.width, src.height));
+async function compress(src, max, quality) {
+  const sc = Math.min(1, max / Math.max(src.width, src.height));
   const w = Math.round(src.width * sc), h = Math.round(src.height * sc);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   cv.getContext('2d').drawImage(src, 0, 0, w, h);
-  const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
+  const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
   if (!blob) throw new Error('No se pudo leer la foto');
   return { blob, w, h };
 }
+// Guarda la foto grande (1600 px) y una miniatura (480 px) para el álbum.
 async function uploadPhoto(file, { caption = null, taken_on, priv = false }) {
-  const { blob, w, h } = await compress(file);
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { src = new Image(); src.src = URL.createObjectURL(file); await src.decode(); }
+  const big = await compress(src, 1600, 0.82), small = await compress(src, 480, 0.74);
   const path = S.me.couple_id + '/' + crypto.randomUUID() + '.jpg';
-  const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
-  if (up.error) throw up.error;
-  const { data, error } = await sb.from('photos').insert({ couple_id: S.me.couple_id, user_id: ME(), path, caption, taken_on, private: priv, width: w, height: h }).select().single();
-  if (error) { await sb.storage.from('fotos').remove([path]); throw error; }
+  const opts = { contentType: 'image/jpeg', cacheControl: '31536000' };
+  const up = await sb.storage.from('fotos').upload(path, big.blob, opts);
+  if (up.error) throw new Error(/limit|exceed|size/i.test(up.error.message) ? 'La foto es muy pesada' : up.error.message);
+  const up2 = await sb.storage.from('fotos').upload(tPath(path), small.blob, opts);
+  const { data, error } = await sb.from('photos').insert({ couple_id: S.me.couple_id, user_id: ME(), path, caption, taken_on, private: priv, width: big.w, height: big.h }).select().single();
+  if (error) { await sb.storage.from('fotos').remove([path, tPath(path)]); throw error; }
+  if (up2.error) console.warn('miniatura', up2.error.message);
   return data;
 }
 function bindPick(inputId, prevId, textId, label) {
@@ -91,7 +113,7 @@ function bindPick(inputId, prevId, textId, label) {
 function thumb(p, onClick) {
   const b = el('button', 'thumb'); b.type = 'button';
   const img = el('img'); img.loading = 'lazy'; img.decoding = 'async'; img.alt = p.caption || 'Foto del ' + fmt(p.taken_on);
-  img.src = photoUrl(p); if (p.width) { img.width = p.width; img.height = p.height; }
+  img.src = thumbUrl(p); if (p.width) { img.width = p.width; img.height = p.height; }
   b.append(img); b.onclick = onClick || (() => openPhoto(p));
   return b;
 }
@@ -109,19 +131,38 @@ const scrolls = {};
 export function showView(v) {
   if (v === view) { window.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' }); return; }
   scrolls[view] = window.scrollY;
-  if (view === 'private' && v !== 'private') lockPrivate(true);
+  if (view === 'memories' && v !== 'memories') lockPrivate();
   view = v;
   document.querySelectorAll('.view').forEach(x => { x.hidden = x.id !== 'v-' + v; });
-  const tab = v === 'private' ? 'more' : v;
+  const tab = v;
   document.querySelectorAll('#tabbar button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === tab));
   window.scrollTo(0, scrolls[v] || 0);
+  const cur = $('v-' + v); cur.classList.remove('enter'); void cur.offsetWidth; cur.classList.add('enter');
+  placePill();
+}
+// La pastilla de la barra se desliza hasta la pestaña activa.
+export function placePill() {
+  const b = document.querySelector('#tabbar button[aria-current]'), pill = $('tabPill');
+  if (!b || $('tabbar').hidden) return;
+  pill.style.width = b.offsetWidth + 'px';
+  pill.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+}
+addEventListener('resize', () => placePill());
+function selectPane(id, pane) {
+  const b = $(id).querySelector('[data-pane="' + pane + '"]'); if (b) b.dispatchEvent(new Event('click'));
 }
 function seg(id) {
   const box = $(id);
-  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', e => {
+    // Privado pide el PIN antes de mostrarse.
+    if (b.dataset.pane === 'private' && !unlocked) { if (e.isTrusted) openPrivate(); return; }
     box.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
     const scope = box.parentElement;
-    scope.querySelectorAll(':scope > .pane').forEach(p => { p.hidden = p.id !== 'pane-' + b.dataset.pane; });
+    scope.querySelectorAll(':scope > .pane').forEach(p => {
+      const on = p.id === 'pane-' + b.dataset.pane;
+      if (on && p.hidden) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
+      p.hidden = !on;
+    });
   }));
 }
 function bindViews() { ['memSeg', 'planSeg', 'privSeg'].forEach(seg); }
@@ -147,7 +188,7 @@ export function afterBoot() { if (S.v2) showSurprises(); }
 export function sheetClosed() { if (pinMode && !unlocked) pinMode = null; }
 
 // ---------- pregunta del día ----------
-let qKey = '';
+let qKey = '', qWasOpen = false;
 function renderQuestion() {
   const d = ymd(), q = QUESTIONS[(dayIndex(d) * 37) % QUESTIONS.length];
   const mine = S.answers.find(a => a.user_id === ME() && a.qday === d);
@@ -155,6 +196,7 @@ function renderQuestion() {
   const p = C.partner();
   const key = [d, mine && mine.answer, theirs && theirs.answer, p && p.name].join('|');
   if (key === qKey) return; qKey = key;
+  const reveal = qWasOpen && mine; qWasOpen = !mine || !theirs;
   $('qText').textContent = q;
   const body = $('qBody'); body.replaceChildren();
   if (!mine) {
@@ -173,7 +215,7 @@ function renderQuestion() {
   }
   const ans = (who, text, cls) => { const a = el('div', 'ans ' + (cls || '')); a.append(el('small', null, who), el('p', null, text)); return a; };
   body.append(ans('Tú', mine.answer));
-  if (theirs) body.append(ans(C.nameOf(theirs.user_id), theirs.answer, 'them'));
+  if (theirs) body.append(ans(C.nameOf(theirs.user_id), theirs.answer, 'them' + (reveal ? ' reveal' : '')));
   else body.append(ans(p ? p.name : 'Tu pareja', p ? 'Aún no responde. Cuando lo haga, aparece aquí.' : 'Aún no se une.', 'wait'));
 }
 
@@ -265,7 +307,7 @@ function bindDel() {
     const p = viewing; if (!p || !confirm('¿Borrar esta foto para los dos?')) return;
     const { error } = await sb.from('photos').delete().eq('id', p.id);
     if (error) { fail(error); return; }
-    await sb.storage.from('fotos').remove([p.path]);
+    await sb.storage.from('fotos').remove([p.path, tPath(p.path)]);
     C.closeSheet(); C.toast('Foto borrada'); C.refreshSoon();
   };
 }
@@ -409,6 +451,7 @@ async function showSurprises() {
 }
 
 // ---------- planes ----------
+const doneSeen = new Set(); let plansReady = false;
 let donePlan = null, resetDonePick, spinPick = null;
 function bindPlans() {
   resetDonePick = bindPick('doneFile', 'donePrev', 'donePickText', 'Agregar la foto de ese día (opcional)');
@@ -471,6 +514,8 @@ function renderPlans() {
   const todo = list.filter(p => !p.done_on), done = list.filter(p => p.done_on).sort((a, b) => a.done_on < b.done_on ? 1 : -1);
   for (const p of [...todo, ...done]) {
     const li = el('li', p.done_on ? 'done' : ''), ck = el('button', 'ck');
+    if (p.done_on && plansReady && !doneSeen.has(p.id)) li.classList.add('justdone');
+    if (p.done_on) doneSeen.add(p.id); else doneSeen.delete(p.id);
     ck.type = 'button'; ck.innerHTML = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
     ck.setAttribute('aria-label', (p.done_on ? 'Hecho: ' : 'Marcar como hecho: ') + p.title);
     ck.setAttribute('aria-pressed', !!p.done_on);
@@ -489,6 +534,7 @@ function renderPlans() {
     ul.append(li);
   }
   if (!list.length) ul.append(el('li', 'none', 'Viajes, comidas, locuras… lo que quieran hacer juntos.'));
+  plansReady = true;
 }
 function datePool() {
   const own = S.plans.filter(p => p.kind === 'cita').map(p => p.title);
@@ -587,15 +633,16 @@ async function bioAvailable() { try { return !!(window.PublicKeyCredential && aw
 
 export function openPrivate() {
   if (!S.v2) { C.toast('Falta correr schema2.sql en Supabase'); return; }
-  if (unlocked) { showView('private'); return; }
+  const go = () => { if (view !== 'memories') showView('memories'); selectPane('memSeg', 'private'); openPrivateMsgs(); };
+  if (unlocked) { go(); return; }
   const lock = getLock();
-  startPin(lock ? 'unlock' : 'create', () => { showView('private'); openPrivateMsgs(); });
+  startPin(lock ? 'unlock' : 'create', go);
   if (lock && lock.cred) bioUnlock();
 }
-export function lockPrivate(silent) {
+export function lockPrivate() {
   if (!unlocked) return;
   unlocked = false; renderPrivate();
-  if (view === 'private' && !silent) showView('more');
+  if (!$('pane-private').hidden) selectPane('memSeg', 'album');
 }
 function startPin(mode, then) {
   pinMode = mode; pinBuf = ''; pinFirst = ''; afterUnlock = then;
@@ -634,7 +681,11 @@ async function pinDigit(k) {
 }
 function finishUnlock() {
   pinMode = null; const then = afterUnlock; afterUnlock = null;
-  C.closeSheet(); renderPrivate(); renderLockSettings(); if (then) then();
+  const dots = $('pinDots'); dots.classList.add('ok'); pinBuf = '1234'; drawDots();
+  setTimeout(() => {
+    dots.classList.remove('ok'); pinBuf = ''; drawDots();
+    C.closeSheet(); renderPrivate(); renderLockSettings(); if (then) then();
+  }, reduced.matches ? 0 : 260);
 }
 async function enableBio() {
   try {
@@ -677,7 +728,6 @@ function bindPrivate() {
   document.addEventListener('keydown', e => { if (pinMode && $('p-pin').classList.contains('on')) { if (/^\d$/.test(e.key)) pinDigit(e.key); else if (e.key === 'Backspace') pinDigit('del'); } });
   $('pinBio').onclick = bioUnlock;
   $('pinForgot').onclick = forgotPin;
-  $('privBack').onclick = () => showView('more');
   $('privLock').onclick = () => { lockPrivate(); C.toast('Privado cerrado 🔒'); };
   $('privPhotoAdd').onclick = () => { photoPriv = true; C.openSheet('photoAdd', 'Foto privada'); };
   $('lockReset').onclick = () => {

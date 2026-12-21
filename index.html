@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ajyohongsrouioigvurr.supabase.co; connect-src 'self' https://ajyohongsrouioigvurr.supabase.co wss://ajyohongsrouioigvurr.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Nosotros</title>
 <meta name="theme-color" content="#151325">
@@ -108,7 +110,7 @@
     <p class="big" id="elapsed"></p>
     <p class="soft" id="total"></p>
     <p class="quote" id="quote"></p>
-    <p class="event"><b id="evName"></b> <span id="evWhen"></span></p>
+    <p class="event" id="evLine"><svg aria-hidden="true"><use href="#i-cal"/></svg><b id="evName"></b><span id="evWhen"></span></p>
   </article>
 
   <div class="moods" id="moods"></div>
@@ -139,10 +141,30 @@
   <header class="top"><h1>Recuerdos</h1><button class="add" type="button" id="memAdd" aria-label="Agregar recuerdo"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></header>
   <div class="seg" role="tablist" id="memSeg">
     <button type="button" role="tab" data-pane="album" aria-selected="true">Álbum</button>
-    <button type="button" role="tab" data-pane="timeline" aria-selected="false">Línea del tiempo</button>
+    <button type="button" role="tab" data-pane="timeline" aria-selected="false">Historia</button>
+    <button type="button" role="tab" data-pane="private" aria-selected="false" aria-label="Privado, con candado"><svg aria-hidden="true"><use href="#i-lock"/></svg>Privado</button>
   </div>
   <div class="pane" id="pane-album"><div class="grid" id="album"></div></div>
   <div class="pane" id="pane-timeline" hidden><ol class="timeline" id="timeline"></ol></div>
+  <div class="pane" id="pane-private" hidden>
+  <div class="privTop"><p class="hint">Solo ustedes dos, con candado en este teléfono.</p><button class="primary ghost small" type="button" id="privLock"><svg aria-hidden="true"><use href="#i-lock"/></svg>Cerrar</button></div>
+  <div class="seg" role="tablist" id="privSeg">
+    <button type="button" role="tab" data-pane="pphotos" aria-selected="true">Fotos</button>
+    <button type="button" role="tab" data-pane="pmsgs" aria-selected="false">Mensajes</button>
+  </div>
+  <div class="pane" id="pane-pphotos">
+    <button class="primary" type="button" id="privPhotoAdd">Agregar foto privada</button>
+    <div class="grid" id="privAlbum"></div>
+  </div>
+  <div class="pane" id="pane-pmsgs" hidden>
+    <form id="privMsgForm">
+      <label for="privMsg">Mensaje solo para tu pareja</label>
+      <textarea id="privMsg" maxlength="2000" rows="3" required></textarea>
+      <button class="primary" type="submit">Enviar</button>
+    </form>
+    <ul class="letters" id="privMsgs"></ul>
+  </div>
+</div>
 </div>
 
 <div class="view" id="v-letters" hidden>
@@ -210,36 +232,16 @@
   <header class="top"><h1>Más</h1></header>
   <nav class="menu glass">
     <button type="button" data-open="calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="private"><svg aria-hidden="true"><use href="#i-lock"/></svg><span>Privado</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="phrases"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Sus frases</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="events"><svg aria-hidden="true"><use href="#i-heart"/></svg><span>Fechas importantes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
 </div>
 
-<div class="view" id="v-private" hidden>
-  <header class="top"><button class="add back" type="button" id="privBack" aria-label="Volver"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Privado</h1><button class="add" type="button" id="privLock" aria-label="Cerrar con candado"><svg aria-hidden="true"><use href="#i-lock"/></svg></button></header>
-  <div class="seg" role="tablist" id="privSeg">
-    <button type="button" role="tab" data-pane="pphotos" aria-selected="true">Fotos</button>
-    <button type="button" role="tab" data-pane="pmsgs" aria-selected="false">Mensajes</button>
-  </div>
-  <div class="pane" id="pane-pphotos">
-    <button class="primary" type="button" id="privPhotoAdd">Agregar foto privada</button>
-    <div class="grid" id="privAlbum"></div>
-  </div>
-  <div class="pane" id="pane-pmsgs" hidden>
-    <form id="privMsgForm">
-      <label for="privMsg">Mensaje solo para tu pareja</label>
-      <textarea id="privMsg" maxlength="2000" rows="3" required></textarea>
-      <button class="primary" type="submit">Enviar</button>
-    </form>
-    <ul class="letters" id="privMsgs"></ul>
-  </div>
-</div>
-
 </section>
 
 <nav class="tabbar" id="tabbar" hidden>
+  <span class="pill" id="tabPill" aria-hidden="true"></span>
   <button type="button" data-view="home" aria-current="page"><svg aria-hidden="true"><use href="#i-home"/></svg>Inicio</button>
   <button type="button" data-view="memories"><svg aria-hidden="true"><use href="#i-photo"/></svg>Recuerdos</button>
   <button type="button" data-view="letters"><svg aria-hidden="true"><use href="#i-letter"/></svg><span class="badge" id="letterBadge" hidden></span>Cartas</button>
