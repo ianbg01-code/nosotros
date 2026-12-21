@@ -1,6 +1,6 @@
 // Recuerdos, cartas, pregunta del día, planes, deseos, calendario y la sección privada.
 import { SUPABASE_URL, SUPABASE_KEY, TIME_ZONE } from './config.js';
-import { QUESTIONS, DATE_IDEAS, WHENS } from './ideas.js';
+import { DATE_IDEAS, WHENS, dayIndex, pickQuestion } from './ideas.js';
 
 export const TABLES = ['photos', 'moments', 'letters', 'answers', 'plans', 'wishes', 'wish_bought', 'likes'];
 let C, sb, S, $, el;
@@ -9,7 +9,6 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Fecha de hoy en Monterrey, como "2026-12-21".
 const ymd = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-const dayIndex = s => Math.round((Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(2020, 0, 1)) / 864e5);
 const fmt = s => C.fmtDay(C.parseDay(s));
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const fmtShort = s => C.parseDay(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -23,6 +22,8 @@ export function setup(ctx) {
 export async function load() {
   const cid = S.me.couple_id, q = t => sb.from(t).select('*').eq('couple_id', cid);
   const since = ymd(new Date(Date.now() - 40 * 864e5));
+  // Lugares por probar sin visitar: alimentan la ruleta de citas. Si falta la tabla, no pasa nada.
+  const pendP = sb.from('todo_places').select('name').eq('couple_id', cid).is('done_on', null).limit(200).then(x => x.error ? [] : x.data || [], () => []);
   const r = await Promise.all([
     q('photos').order('taken_on', { ascending: false }).order('id', { ascending: false }).limit(600),
     q('moments').order('date'),
@@ -35,6 +36,7 @@ export async function load() {
     q('likes').order('created_at', { ascending: false }),
   ]);
   const bad = r.find(x => x.error);
+  S.placesPend = (await pendP).map(p => p.name);
   if (bad) {
     const m = (bad.error.code || '') + ' ' + (bad.error.message || '');
     if (/PGRST20|42P01|42883|schema cache|does not exist|Could not find/i.test(m)) { S.v2 = false; return; }
@@ -190,7 +192,7 @@ export function sheetClosed() { if (pinMode && !unlocked) pinMode = null; }
 // ---------- pregunta del día ----------
 let qKey = '', qWasOpen = false;
 function renderQuestion() {
-  const d = ymd(), q = QUESTIONS[(dayIndex(d) * 37) % QUESTIONS.length];
+  const d = ymd(), q = pickQuestion(d);
   const mine = S.answers.find(a => a.user_id === ME() && a.qday === d);
   const theirs = S.answers.find(a => a.user_id !== ME() && a.qday === d);
   const p = C.partner();
@@ -540,13 +542,23 @@ function renderPlans() {
   if (!list.length) ul.append(el('li', 'none', 'Viajes, comidas, locuras… lo que quieran hacer juntos.'));
   plansReady = true;
 }
+// Ideas propias = citas agregadas + lugares por probar ("Ir a <lugar>"), sin repetir.
+const placeIdeas = () => (S.placesPend || []).map(n => 'Ir a ' + n);
+function ownDates() {
+  const citas = S.plans.filter(p => p.kind === 'cita');
+  const titles = citas.map(p => p.title);
+  return { citas, all: [...new Set([...titles, ...placeIdeas()])] };
+}
 function datePool() {
-  const own = S.plans.filter(p => p.kind === 'cita').map(p => p.title);
-  return own.length >= 3 ? own : [...own, ...DATE_IDEAS];
+  const { all } = ownDates();
+  return all.length >= 3 ? all : [...all, ...DATE_IDEAS];
 }
 function renderDates() {
-  const own = S.plans.filter(p => p.kind === 'cita'), ul = $('dateList'); ul.replaceChildren();
-  $('dateHint').textContent = own.length >= 3 ? 'La ruleta escoge entre sus ' + own.length + ' ideas.' : 'Con 3 ideas suyas, la ruleta usa solo las suyas. Mientras, mezcla ' + DATE_IDEAS.length + ' ideas.';
+  const { citas: own, all } = ownDates(), ul = $('dateList'); ul.replaceChildren();
+  const lugares = placeIdeas().length;
+  $('dateHint').textContent = all.length >= 3
+    ? 'La ruleta escoge entre sus ' + all.length + ' ideas' + (lugares ? ' (incluye ' + lugares + ' lugares por probar).' : '.')
+    : 'Con 3 ideas suyas, la ruleta usa solo las suyas. Mientras, mezcla ' + DATE_IDEAS.length + ' ideas.';
   for (const p of own) { const li = el('li'); li.append(el('div', null, p.title), delBtn('¿Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id))); ul.append(li); }
 }
 let spinning = false;

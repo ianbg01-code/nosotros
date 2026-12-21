@@ -827,7 +827,17 @@ FEATURES.push((() => {
     surprise.disabled = !pend.length;
     pendBox.replaceChildren(...pend.map(p => {
       const b = el('button', 'primary small lugaresAct', 'Ya fuimos'); b.type = 'button'; b.onclick = () => C.busy(b, () => mark(p, true));
-      const l = li(card(p), b); l.className = 'lugaresCard';
+      const c = card(p), cb = el('button', 'primary ghost small lugaresCita'); cb.type = 'button';
+      const yaCita = S.plans.some(x => x.kind === 'cita' && x.title === 'Ir a ' + p.name);
+      cb.textContent = yaCita ? 'Ya está en la ruleta de citas' : 'Usar para nuestra próxima cita';
+      cb.disabled = yaCita;
+      cb.onclick = () => C.busy(cb, async () => {
+        if (S.plans.some(x => x.kind === 'cita' && x.title === 'Ir a ' + p.name)) return;
+        const { error } = await sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title: 'Ir a ' + p.name, kind: 'cita' });
+        if (error) fail(error); else { C.toast('Listo, ya está en la ruleta 🎡'); C.refreshSoon(); }
+      });
+      c.append(cb);
+      const l = li(c, b); l.className = 'lugaresCard lugaresPend';
       if (p.user_id === ME()) l.append(xBtn('Quitar ' + p.name, async () => { if (!confirm('¿Quitar este lugar?')) return; const { error } = await sb.from('todo_places').delete().eq('id', p.id); if (error) fail(error); else C.refreshSoon(); }));
       return l;
     }));
