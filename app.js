@@ -1,0 +1,414 @@
+import { SUPABASE_URL, SUPABASE_KEY, TIME_ZONE } from './config.js';
+import { QUOTES, MOODS, ORDER, PRIVATE, PINGS, moodIcon } from './data.js';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+const S = { user: null, me: null, couple: null, members: [], moods: [], activity: [], phrases: [], events: [], streak: 0, channel: null };
+
+// ---------- utilidades ----------
+let toastTimer;
+function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => n.classList.remove('show'), 2600); }
+function show(id) { for (const s of ['s-loading', 's-error', 's-auth', 's-setup', 's-home']) $(s).hidden = s !== id; $('tabbar').hidden = id !== 's-home'; }
+const X_ICON = '<svg aria-hidden="true"><use href="#i-x"/></svg>';
+async function busy(btn, fn) { btn.setAttribute('aria-busy', 'true'); try { return await fn(); } finally { btn.removeAttribute('aria-busy'); } }
+function errText(e) { const m = (e && (e.message || e.error_description)) || String(e); return m.replace(/^.*?:\s*/, '') || 'Algo salió mal'; }
+const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const parseDay = s => { const p = String(s).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+const daysTo = d => Math.round((d - today0()) / 864e5);
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+const fmtDay = d => d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+function ago(ts) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
+  if (m < 1) return 'ahora'; if (m < 60) return 'hace ' + m + ' min';
+  const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + ' h';
+  return 'hace ' + Math.round(h / 24) + ' d';
+}
+function addMonths(d, n) { const r = new Date(d); const day = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + n); r.setDate(Math.min(day, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; }
+function diff(a, b) { let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); let m = addMonths(a, months); if (m > b) { months--; m = addMonths(a, months); } return { y: Math.floor(months / 12), mo: months % 12, d: Math.round((b - m) / 864e5) }; }
+const partner = () => S.members.find(m => m.user_id !== S.user.id) || null;
+const nameOf = uid => (S.members.find(m => m.user_id === uid) || {}).name || 'Alguien';
+
+// ---------- sesión ----------
+let authMode = 'in';
+document.querySelectorAll('#authForm .seg button').forEach(b => b.onclick = () => {
+  authMode = b.dataset.mode;
+  document.querySelectorAll('#authForm .seg button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('authBtn').textContent = authMode === 'in' ? 'Entrar' : 'Crear cuenta';
+  $('pass').autocomplete = authMode === 'in' ? 'current-password' : 'new-password';
+  $('authMsg').textContent = authMode === 'up' ? 'Mínimo 8 caracteres.' : '';
+});
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('email').value.trim(), password = $('pass').value;
+  $('authBtn').disabled = true; $('authMsg').textContent = '';
+  try {
+    if (authMode === 'up') {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw error;
+      if (!data.session) { $('authMsg').textContent = 'Te mandamos un correo para confirmar. Ábrelo y luego entra aquí.'; return; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+  } catch (err) {
+    const m = errText(err);
+    $('authMsg').textContent = /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /already registered/i.test(m) ? 'Ese correo ya tiene cuenta: usa "Entrar".' : m;
+  } finally { $('authBtn').disabled = false; }
+};
+async function logout() { if (S.channel) sb.removeChannel(S.channel); await sb.auth.signOut(); location.reload(); }
+$('logout').onclick = logout; $('setupOut').onclick = logout;
+
+// ---------- crear / unirse ----------
+document.querySelectorAll('#s-setup .seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#s-setup .seg button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('newForm').hidden = b.dataset.setup !== 'new'; $('joinForm').hidden = b.dataset.setup !== 'join'; $('setupMsg').textContent = '';
+});
+$('newForm').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await sb.rpc('create_couple', { p_name: $('newName').value.trim(), p_start: $('newStart').value });
+  if (error) { $('setupMsg').textContent = errText(error); return; }
+  await boot(); openSheet('settings'); toast('¡Listo! Comparte el código con tu pareja');
+};
+$('joinForm').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.trim(), p_name: $('joinName').value.trim() });
+  if (error) { $('setupMsg').textContent = errText(error); return; }
+  await boot(); toast('¡Ya están conectados! 💞');
+};
+
+// ---------- carga de datos ----------
+async function loadAll() {
+  const cid = S.me.couple_id;
+  const [c, mem, mo, act, ph, ev, st] = await Promise.all([
+    sb.from('couples').select('*').eq('id', cid).single(),
+    sb.from('members').select('*').eq('couple_id', cid),
+    sb.from('moods').select('*').eq('couple_id', cid),
+    sb.from('activity').select('*').eq('couple_id', cid).order('created_at', { ascending: false }).limit(30),
+    sb.from('phrases').select('*').eq('couple_id', cid).order('created_at'),
+    sb.from('events').select('*').eq('couple_id', cid).order('date'),
+    sb.rpc('streak', { tz: TIME_ZONE })
+  ]);
+  const failed = [c, mem, mo, act, ph, ev].find(r => r.error);
+  if (failed) throw failed.error;
+  S.couple = c.data; S.members = mem.data || []; S.moods = mo.data || []; S.activity = act.data || [];
+  S.phrases = ph.data || []; S.events = ev.data || []; S.streak = st.data || 0;
+  S.me = S.members.find(m => m.user_id === S.user.id) || S.me;
+}
+let refreshTimer;
+function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderAll(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
+function subscribe() {
+  if (S.channel) sb.removeChannel(S.channel);
+  const f = 'couple_id=eq.' + S.me.couple_id;
+  S.channel = sb.channel('pareja-' + S.me.couple_id);
+  for (const t of ['moods', 'activity', 'phrases', 'events', 'members']) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
+  S.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
+  S.channel.subscribe();
+}
+
+// ---------- pintar ----------
+function dayNum() { return Math.round((today0() - new Date(2020, 0, 1)) / 864e5); }
+function quoteOfDay() {
+  const n = dayNum(), custom = S.phrases.map(p => p.text);
+  if (custom.length && n % 3 === 0) return custom[Math.floor(n / 3) % custom.length] + ' 💞';
+  return QUOTES[n % QUOTES.length];
+}
+function nextOcc(str, yearly) {
+  const d = parseDay(str), t = today0();
+  if (!yearly) return d >= t ? d : null;
+  let c = new Date(t.getFullYear(), d.getMonth(), d.getDate());
+  if (c < t) c = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate());
+  return c;
+}
+function nextEvent() {
+  const c = [];
+  for (const e of S.events) { const o = nextOcc(e.date, e.yearly); if (o) c.push({ name: e.name, date: o, rank: 0 }); }
+  if (S.couple && S.couple.start_date) {
+    const start = parseDay(S.couple.start_date), a = nextOcc(S.couple.start_date, true);
+    const n = a.getFullYear() - start.getFullYear();
+    if (n > 0) c.push({ name: n === 1 ? 'Primer aniversario' : 'Aniversario n.º ' + n, date: a, rank: 1 });
+    const td = Math.round((today0() - start) / 864e5);
+    const nx = [100, 200, 300, 500, 730, 1000, 1500, 2000, 2500, 3000, 3650, 5000, 7500, 10000].find(m => m >= td);
+    if (nx) c.push({ name: nx.toLocaleString('es-MX') + ' días juntos', date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + nx), rank: 2 });
+  }
+  c.sort((x, y) => (x.date - y.date) || (x.rank - y.rank));
+  return c[0] || null;
+}
+function renderHero() {
+  const p = partner();
+  $('names').textContent = p ? S.me.name + ' & ' + p.name : S.me.name;
+  const st = S.streak;
+  $('streak').hidden = !st; $('streakN').textContent = plural(st, 'día', 'días');
+  $('streak').setAttribute('aria-label', 'Racha de ' + plural(st, 'día', 'días'));
+  const start = S.couple && S.couple.start_date ? parseDay(S.couple.start_date) : null;
+  if (start && start <= today0()) {
+    $('since').textContent = 'Juntos desde el ' + fmtDay(start);
+    const r = diff(start, today0()), parts = [];
+    if (r.y) parts.push(plural(r.y, 'año', 'años'));
+    if (r.mo) parts.push(plural(r.mo, 'mes', 'meses'));
+    parts.push(plural(r.d, 'día', 'días'));
+    $('elapsed').textContent = parts.join(', ');
+    $('total').textContent = Math.round((today0() - start) / 864e5).toLocaleString('es-MX') + ' días en total';
+  } else { $('since').textContent = 'Pon su fecha en Ajustes'; $('elapsed').textContent = '—'; $('total').textContent = ''; }
+  $('quote').textContent = '“' + quoteOfDay() + '”';
+  const ev = nextEvent();
+  if (ev) { const n = daysTo(ev.date); $('evName').textContent = ev.name; $('evWhen').textContent = n === 0 ? 'hoy 🎉' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
+  else { $('evName').textContent = ''; $('evWhen').textContent = ''; }
+}
+function moodTile(member, mine) {
+  const rec = member && S.moods.find(m => m.user_id === member.user_id);
+  const def = rec && MOODS[rec.mood];
+  const t = el(mine ? 'button' : 'div', 'mood');
+  if (mine) { t.type = 'button'; t.onclick = () => openSheet('mood'); }
+  if (!def) {
+    t.classList.add('empty');
+    t.textContent = mine ? '¿Cómo te sientes? +' : member ? member.name + ' aún no elige ánimo' : 'Esperando a tu pareja';
+    return t;
+  }
+  t.style.backgroundColor = def[1];
+  const ic = el('span', 'ic'); ic.innerHTML = moodIcon(rec.mood);
+  t.append(ic, el('span', 'nm', mine ? 'Tú' : member.name), el('b', null, def[0]), el('span', 'ago', ago(rec.updated_at)));
+  if (mine) t.setAttribute('aria-label', 'Tu ánimo: ' + def[0] + '. Cambiar');
+  return t;
+}
+function renderMoods() { $('moods').replaceChildren(moodTile(S.me, true), moodTile(partner(), false)); }
+function renderPings() {
+  const box = $('pings'); box.replaceChildren();
+  for (const [k, [emo, label]] of Object.entries(PINGS)) {
+    const b = el('button', 'ping'); b.type = 'button';
+    b.append(el('span', null, emo), document.createTextNode(label));
+    b.onclick = () => sendPing(k, b);
+    box.append(b);
+  }
+}
+function renderFeed() {
+  const ul = $('feed'); ul.replaceChildren();
+  const items = S.activity.slice(0, 15);
+  if (!items.length) { ul.append(el('li', null, 'Aquí aparecerán sus ánimos y toques.')); return; }
+  for (const a of items) {
+    const li = el('li'), dot = el('span', 'dot'), who = a.user_id === S.user.id ? 'Tú' : nameOf(a.user_id);
+    let text;
+    if (a.kind === 'mood' && MOODS[a.value]) { dot.style.background = MOODS[a.value][1]; dot.innerHTML = moodIcon(a.value); text = who + ': ' + MOODS[a.value][0]; }
+    else if (a.kind === 'ping' && PINGS[a.value]) { dot.textContent = PINGS[a.value][0]; text = who + ': ' + PINGS[a.value][1]; }
+    else continue;
+    li.append(dot, el('span', 't', text), el('small', null, ago(a.created_at)));
+    ul.append(li);
+  }
+}
+function renderPhrases() {
+  const ul = $('phraseList'); ul.replaceChildren();
+  if (!S.phrases.length) { ul.append(el('li', null, 'Aún no hay frases suyas.')); return; }
+  for (const p of S.phrases.slice().reverse()) {
+    const li = el('li'), box = el('div', null, p.text), x = el('button'); x.innerHTML = X_ICON;
+    box.append(el('small', null, nameOf(p.user_id)));
+    x.type = 'button'; x.setAttribute('aria-label', 'Borrar frase');
+    x.onclick = async () => { if (!confirm('¿Borrar esta frase?')) return; const { error } = await sb.from('phrases').delete().eq('id', p.id); if (error) toast(errText(error)); else refreshSoon(); };
+    li.append(box, x); ul.append(li);
+  }
+}
+function renderEvents() {
+  const ul = $('eventList'); ul.replaceChildren();
+  if (!S.events.length) { ul.append(el('li', null, 'Aún no agregan fechas.')); return; }
+  for (const e of S.events) {
+    const li = el('li'), box = el('div', null, e.name), x = el('button'); x.innerHTML = X_ICON;
+    box.append(el('small', null, fmtDay(parseDay(e.date)) + (e.yearly ? ' · cada año' : '')));
+    x.type = 'button'; x.setAttribute('aria-label', 'Borrar ' + e.name);
+    x.onclick = async () => { if (!confirm('¿Borrar "' + e.name + '"?')) return; const { error } = await sb.from('events').delete().eq('id', e.id); if (error) toast(errText(error)); else refreshSoon(); };
+    li.append(box, x); ul.append(li);
+  }
+}
+function renderSettings() {
+  $('myName').value = S.me.name;
+  $('startIn').value = S.couple && S.couple.start_date || '';
+  $('code').textContent = S.couple ? S.couple.code : '';
+  $('inviteBox').hidden = S.members.length >= 2;
+  renderPushState();
+}
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); }
+
+// ---------- selector de ánimo ----------
+function buildPicker() {
+  const grid = $('moodGrid'); let cur = null;
+  for (const k of ORDER) {
+    if (k[0] === '#') {
+      const det = el('details', 'secBox'), sum = el('summary', null, k.slice(1)); cur = el('div', 'sec');
+      if (k === ORDER[0]) det.open = true;
+      det.append(sum, cur); grid.append(det); continue;
+    }
+    const b = el('button', 'pick'); b.type = 'button'; b.dataset.k = k; b.style.backgroundColor = MOODS[k][1];
+    const ic = el('span', 'ic'); ic.innerHTML = moodIcon(k);
+    b.append(ic, el('span', null, MOODS[k][0]));
+    b.onclick = () => setMood(k);
+    cur.append(b);
+  }
+}
+function renderPicker() {
+  const mine = S.moods.find(m => m.user_id === S.user.id);
+  document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', !!mine && mine.mood === b.dataset.k));
+}
+
+// ---------- acciones ----------
+async function notify(body, tag) {
+  try { await sb.functions.invoke('notify', { body: { body, tag } }); } catch { /* sin notificación, la app sigue */ }
+}
+let savingMood = false;
+async function setMood(k) {
+  if (savingMood) return;
+  savingMood = true; document.querySelectorAll('.pick').forEach(b => { b.disabled = true; });
+  const now = new Date().toISOString();
+  const { error } = await sb.from('moods').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, mood: k, updated_at: now });
+  savingMood = false; document.querySelectorAll('.pick').forEach(b => { b.disabled = false; });
+  if (error) { toast(errText(error)); return; }
+  await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'mood', value: k });
+  closeSheet(); toast('Ánimo: ' + MOODS[k][0]); refreshSoon();
+  notify(PRIVATE.has(k) ? 'Te mandó algo de "Entre tú y yo" 🔥' : 'Ahora: ' + MOODS[k][0], 'mood');
+}
+let lastPing = 0;
+async function sendPing(k, btn) {
+  if (Date.now() - lastPing < 3000) { toast('Espera un momento 🙂'); return; }
+  lastPing = Date.now(); btn.disabled = true;
+  const { error } = await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'ping', value: k });
+  btn.disabled = false;
+  if (error) { toast(errText(error)); return; }
+  btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 900);
+  toast(PINGS[k][0] + ' Enviado'); refreshSoon();
+  notify(PINGS[k][2], 'ping-' + k);
+}
+$('phraseForm').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('phraseText').value.trim(); if (!text) return;
+  const { error } = await busy(e.submitter || $('phraseForm').querySelector('button'), () => sb.from('phrases').insert({ couple_id: S.me.couple_id, user_id: S.user.id, text }));
+  if (error) { toast(errText(error)); return; }
+  $('phraseText').value = ''; toast('Frase guardada 💞'); refreshSoon();
+};
+$('eventForm').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await busy($('eventForm').querySelector('button'), () => sb.from('events').insert({ couple_id: S.me.couple_id, user_id: S.user.id, name: $('evNameIn').value.trim(), date: $('evDateIn').value, yearly: $('evYearly').checked }));
+  if (error) { toast(errText(error)); return; }
+  $('evNameIn').value = ''; $('evDateIn').value = ''; toast('Fecha guardada 📅'); refreshSoon();
+};
+$('setForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('setForm').querySelector('button');
+  const [r1, r2] = await busy(btn, () => Promise.all([
+    sb.from('members').update({ name: $('myName').value.trim() }).eq('user_id', S.user.id),
+    sb.from('couples').update({ start_date: $('startIn').value }).eq('id', S.me.couple_id)]));
+  const err = r1.error || r2.error;
+  if (err) { toast(errText(err)); return; }
+  toast('Guardado'); refreshSoon();
+};
+
+// ---------- hojas ----------
+const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fechas importantes', settings: 'Ajustes' };
+// Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
+const ov = $('overlay'), sheet = $('sheet');
+let lastFocus = null, closeTimer = null;
+function openSheet(name) {
+  $('sheetTitle').textContent = TITLES[name];
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
+  if (name === 'settings') renderSettings();
+  clearTimeout(closeTimer);
+  lastFocus = document.activeElement;
+  sheet.style.transform = ''; ov.style.removeProperty('--shade');
+  if (ov.hidden) { ov.hidden = false; sheet.scrollTop = 0; void sheet.offsetHeight; }
+  ov.classList.add('open');
+  sheet.focus({ preventScroll: true });
+}
+function closeSheet() {
+  if (ov.hidden) return;
+  ov.classList.remove('open', 'dragging');
+  sheet.style.transform = ''; ov.style.removeProperty('--shade');
+  clearTimeout(closeTimer);
+  closeTimer = setTimeout(() => { ov.hidden = true; }, 520);
+  if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+// Arrastre: mientras el dedo está abajo, la hoja sigue al dedo 1:1; al soltar se cierra por distancia o por velocidad.
+(() => {
+  const grab = $('grab');
+  let y0 = 0, dy = 0, h = 1, samples = [], active = false;
+  grab.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    active = true; y0 = e.clientY; dy = 0; h = sheet.offsetHeight; samples = [[e.timeStamp, e.clientY]];
+    grab.setPointerCapture(e.pointerId); ov.classList.add('dragging');
+  });
+  grab.addEventListener('pointermove', e => {
+    if (!active) return;
+    const raw = e.clientY - y0;
+    dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 2; // resistencia al jalar hacia arriba
+    sheet.style.transform = 'translateY(' + dy + 'px)';
+    ov.style.setProperty('--shade', String(Math.max(0, 1 - Math.max(0, dy) / h)));
+    samples.push([e.timeStamp, e.clientY]); if (samples.length > 6) samples.shift();
+  });
+  const end = () => {
+    if (!active) return; active = false;
+    ov.classList.remove('dragging');
+    const [t1, y1] = samples[0], [t2, y2] = samples[samples.length - 1];
+    const v = t2 > t1 ? (y2 - y1) / (t2 - t1) : 0; // px por ms
+    if (dy > h * 0.35 || (v > 0.5 && dy > 10)) { sheet.style.transform = 'translateY(100%)'; ov.style.setProperty('--shade', '0'); closeSheet(); }
+    else { sheet.style.transform = ''; ov.style.removeProperty('--shade'); }
+  };
+  grab.addEventListener('pointerup', end);
+  grab.addEventListener('pointercancel', end);
+})();
+document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => openSheet(b.dataset.sheet));
+$('closeSheet').onclick = closeSheet;
+ov.addEventListener('click', e => { if (e.target === ov) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+// ---------- notificaciones ----------
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg = null;
+async function currentSub() { return swReg ? swReg.pushManager.getSubscription() : null; }
+async function renderPushState() {
+  const state = $('pushState'), btn = $('pushBtn');
+  btn.hidden = false;
+  if (isIOS && !standalone) { state.textContent = 'En iPhone primero agrega la app a tu pantalla de inicio: en Safari toca Compartir → "Agregar a inicio", y ábrela desde ahí.'; btn.hidden = true; return; }
+  if (!pushSupported) { state.textContent = 'Este navegador no puede recibir notificaciones.'; btn.hidden = true; return; }
+  if (Notification.permission === 'denied') { state.textContent = 'Las notificaciones están bloqueadas. Actívalas en los ajustes del teléfono para esta app.'; btn.hidden = true; return; }
+  const sub = await currentSub();
+  state.textContent = sub ? 'Activadas en este teléfono ✅' : 'Te avisa al momento cuando tu pareja cambie su ánimo o te mande un toque.';
+  btn.textContent = sub ? 'Volver a activar' : 'Activar notificaciones';
+}
+function b64ToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+$('pushBtn').onclick = async () => {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { renderPushState(); return; }
+    const { data, error } = await sb.functions.invoke('notify', { method: 'GET' });
+    if (error || !data || !data.publicKey) throw new Error('Las notificaciones aún no están configuradas en el servidor.');
+    let sub = await currentSub();
+    if (sub) await sub.unsubscribe();
+    sub = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(data.publicKey) });
+    const j = sub.toJSON();
+    const { error: e2 } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.user.id, couple_id: S.me.couple_id, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    if (e2) throw e2;
+    toast('Notificaciones activadas 🔔');
+  } catch (err) { toast(errText(err)); }
+  renderPushState();
+};
+
+// ---------- arranque ----------
+async function boot() {
+  show('s-loading');
+  const { data: { session } } = await sb.auth.getSession();
+  S.user = session ? session.user : null;
+  if (!S.user) { show('s-auth'); return; }
+  const { data: me, error } = await sb.from('members').select('*').eq('user_id', S.user.id).maybeSingle();
+  if (error) { $('errorText').textContent = 'Revisa tu internet e inténtalo otra vez.'; show('s-error'); return; }
+  if (!me) { show('s-setup'); return; }
+  S.me = me;
+  try { await loadAll(); } catch { show('s-error'); return; }
+  renderAll(); show('s-home'); subscribe();
+}
+$('retry').onclick = () => boot();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+buildPicker(); renderPings();
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
+boot();
+setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) refreshSoon(); });

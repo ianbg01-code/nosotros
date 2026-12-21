@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Nosotros</title>
+<meta name="theme-color" content="#151325">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nosotros">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.8-7.5-10.3A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.6c0 5.5-7.5 10.3-7.5 10.3z" fill="currentColor"/></symbol>
+    <symbol id="i-mood" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5q3.5 3 7 0"/></g><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.5c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 .8-3.3 2-4.5.2 1.3.8 2 1.6 2.4C10 8 10.5 5 12 2.5z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- Cargando -->
+<section class="screen center" id="s-loading" aria-live="polite">
+  <svg class="logo beat" aria-hidden="true"><use href="#i-heart"/></svg>
+  <p class="soft">Cargando…</p>
+</section>
+
+<!-- Sin conexión -->
+<section class="screen center" id="s-error" hidden>
+  <svg class="logo" aria-hidden="true"><use href="#i-heart"/></svg>
+  <h1 class="title">No se pudo conectar</h1>
+  <p class="soft" id="errorText">Revisa tu internet e inténtalo otra vez.</p>
+  <button class="primary" type="button" id="retry">Reintentar</button>
+</section>
+
+<!-- Entrar / crear cuenta -->
+<section class="screen" id="s-auth" hidden>
+  <div class="brand"><svg class="logo" aria-hidden="true"><use href="#i-heart"/></svg><h1>Nosotros</h1><p>Su lugar, solo para ustedes dos.</p></div>
+  <form class="glass form" id="authForm">
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" data-mode="in" aria-selected="true">Entrar</button>
+      <button type="button" role="tab" data-mode="up" aria-selected="false">Crear cuenta</button>
+    </div>
+    <label for="email">Correo</label>
+    <input id="email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required>
+    <label for="pass">Contraseña</label>
+    <input id="pass" type="password" autocomplete="current-password" minlength="8" enterkeyhint="go" required>
+    <button class="primary" type="submit" id="authBtn">Entrar</button>
+    <p class="msg" id="authMsg" role="status"></p>
+  </form>
+</section>
+
+<!-- Crear la pareja o unirse -->
+<section class="screen" id="s-setup" hidden>
+  <div class="brand"><svg class="logo" aria-hidden="true"><use href="#i-heart"/></svg><h1>Su espacio</h1><p>Uno de los dos lo crea; el otro se une con el código.</p></div>
+  <div class="seg" role="tablist">
+    <button type="button" role="tab" data-setup="new" aria-selected="true">Crear</button>
+    <button type="button" role="tab" data-setup="join" aria-selected="false">Tengo un código</button>
+  </div>
+  <form class="glass form" id="newForm">
+    <label for="newName">Tu nombre o apodo</label>
+    <input id="newName" type="text" maxlength="30" required>
+    <label for="newStart">Juntos desde</label>
+    <input id="newStart" type="date" value="2025-10-24" required>
+    <button class="primary" type="submit">Crear nuestro espacio</button>
+  </form>
+  <form class="glass form" id="joinForm" hidden>
+    <label for="joinName">Tu nombre o apodo</label>
+    <input id="joinName" type="text" maxlength="30" required>
+    <label for="joinCode">Código de tu pareja</label>
+    <input id="joinCode" type="text" maxlength="8" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" required>
+    <button class="primary" type="submit">Unirme</button>
+  </form>
+  <p class="msg" id="setupMsg" role="status"></p>
+  <button class="link" type="button" id="setupOut">Cerrar sesión</button>
+</section>
+
+<!-- Inicio -->
+<section class="screen" id="s-home" hidden>
+  <header class="top">
+    <h1 id="names">Nosotros</h1>
+    <span class="chip" id="streak" hidden><svg aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN"></span></span>
+  </header>
+
+  <article class="glass hero">
+    <p class="soft" id="since"></p>
+    <p class="big" id="elapsed"></p>
+    <p class="soft" id="total"></p>
+    <p class="quote" id="quote"></p>
+    <p class="event"><b id="evName"></b> <span id="evWhen"></span></p>
+  </article>
+
+  <div class="moods" id="moods"></div>
+
+  <div class="pings" id="pings" aria-label="Mandar un toque"></div>
+
+  <h2 class="sub">Lo último</h2>
+  <ul class="feed glass" id="feed"></ul>
+</section>
+
+<nav class="tabbar" id="tabbar" hidden>
+  <button type="button" data-sheet="mood"><svg aria-hidden="true"><use href="#i-mood"/></svg>Ánimo</button>
+  <button type="button" data-sheet="phrases"><svg aria-hidden="true"><use href="#i-chat"/></svg>Frases</button>
+  <button type="button" data-sheet="events"><svg aria-hidden="true"><use href="#i-cal"/></svg>Fechas</button>
+  <button type="button" data-sheet="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg>Ajustes</button>
+</nav>
+
+<!-- Hojas -->
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <header class="grab" id="grab"><span class="handle" aria-hidden="true"></span><h2 id="sheetTitle"></h2><button class="x" type="button" id="closeSheet" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+
+    <div class="panel" id="p-mood"><div id="moodGrid"></div></div>
+
+    <div class="panel" id="p-phrases">
+      <form class="row" id="phraseForm">
+        <input id="phraseText" type="text" maxlength="200" placeholder="Broma interna, apodo, recuerdo…" enterkeyhint="send" aria-label="Nueva frase" required>
+        <button class="primary small" type="submit">Agregar</button>
+      </form>
+      <p class="hint">Uno de cada tres días, la frase del día sale de aquí.</p>
+      <ul class="list" id="phraseList"></ul>
+    </div>
+
+    <div class="panel" id="p-events">
+      <form id="eventForm">
+        <label for="evNameIn">Evento</label>
+        <input id="evNameIn" type="text" maxlength="60" placeholder="Cumpleaños, viaje…" required>
+        <label for="evDateIn">Fecha</label>
+        <input id="evDateIn" type="date" required>
+        <label class="check"><input type="checkbox" id="evYearly" checked> Se repite cada año</label>
+        <button class="primary" type="submit">Agregar</button>
+      </form>
+      <p class="hint">El aniversario y los días especiales (500, 1000…) se agregan solos.</p>
+      <ul class="list" id="eventList"></ul>
+    </div>
+
+    <div class="panel" id="p-settings">
+      <form id="setForm">
+        <label for="myName">Tu nombre o apodo</label>
+        <input id="myName" type="text" maxlength="30" required>
+        <label for="startIn">Juntos desde</label>
+        <input id="startIn" type="date" required>
+        <button class="primary" type="submit">Guardar</button>
+      </form>
+      <div class="box">
+        <b>Notificaciones</b>
+        <p class="hint" id="pushState"></p>
+        <button class="primary" type="button" id="pushBtn">Activar notificaciones</button>
+      </div>
+      <div class="box" id="inviteBox">
+        <b>Código para tu pareja</b>
+        <p class="code" id="code"></p>
+        <p class="hint">Tu pareja crea su cuenta, toca "Tengo un código" y lo escribe.</p>
+      </div>
+      <button class="link" type="button" id="logout">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/supabase.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
