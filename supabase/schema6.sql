@@ -86,3 +86,44 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- Frasco de gratitud: una línea al día sobre la pareja ----------
+create table if not exists public.thanks (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  couple_id uuid not null default public.my_couple() references public.couples on delete cascade,
+  day date not null default (now() at time zone 'America/Monterrey')::date,
+  text text not null check (char_length(text) between 1 and 140),
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+alter table public.thanks enable row level security;
+create or replace function public.thanks_guard() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then new.day := (now() at time zone 'America/Monterrey')::date; else new.day := old.day; end if;
+  return new;
+end $$;
+revoke execute on function public.thanks_guard() from public, anon, authenticated;
+drop trigger if exists thanks_guard on public.thanks;
+create trigger thanks_guard before insert or update on public.thanks for each row execute function public.thanks_guard();
+drop policy if exists thanks_read on public.thanks;
+drop policy if exists thanks_add on public.thanks;
+drop policy if exists thanks_edit on public.thanks;
+drop policy if exists thanks_del on public.thanks;
+create policy thanks_read on public.thanks for select to authenticated using (couple_id = public.my_couple());
+create policy thanks_add on public.thanks for insert to authenticated with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy thanks_edit on public.thanks for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and couple_id = public.my_couple());
+create policy thanks_del on public.thanks for delete to authenticated using (user_id = auth.uid());
+drop trigger if exists cap_rows on public.thanks;
+create trigger cap_rows before insert on public.thanks for each row execute function public.row_cap('4000');
+
+-- Publicación en tiempo real de todas las tablas de este archivo.
+do $$
+declare t text;
+begin
+  foreach t in array array['thanks'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

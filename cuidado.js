@@ -1,19 +1,12 @@
 // Cuidado: "Mi manual de uso" y "Check-in semanal". La base (RLS) decide qué se puede leer.
-import { TIME_ZONE } from './config.js';
+import * as F from './cuidado2.js';
+import { gate, weekKey } from './cuidado2.js';
 
-export const TABLES = ['manuals', 'checkins'];
+export const TABLES = ['manuals', 'checkins', ...F.TABLES];
 let C, sb, S, $, el;
 const FIELDS = [['calma', 'Lo que me calma'], ['molesta', 'Lo que me molesta'], ['consuelo', 'Cómo me gusta que me consuelen'], ['comida', 'Mi comida favorita']];
 const QS = [['semana', '¿Qué tal tu semana?'], ['necesito', '¿Qué necesitas de mí?'], ['agradezco', '¿Qué agradeces?']];
 const fail = e => C.toast(C.errText(e));
-
-// Lunes de esta semana en America/Monterrey (clave de la semana).
-export function weekKey() {
-  const t = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
-  const d = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10));
-  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
 
 // Formulario: una vez armado no se vuelve a tocar (para no borrar lo que se escribe).
 function form(root, defs, tag, max, btnText, onSave) {
@@ -39,11 +32,11 @@ function form(root, defs, tag, max, btnText, onSave) {
 }
 function fill(ins, row) { for (const k in ins) if (!ins[k].dataset.dirty && document.activeElement !== ins[k]) ins[k].value = row ? row[k] || '' : ''; }
 
-let mIns, cIns, mThem, cThem, cHead;
+let mIns, cIns, mThem, cThem, cHead, mGate, cGate;
 
 export function setup(ctx) {
-  C = ctx; ({ sb, S, $, el } = ctx);
-  const mb = $('manualBody'), cb = $('checkinBody');
+  C = ctx; ({ sb, S, $, el } = ctx); F.setup(ctx);
+  const mb = mGate = gate($('manualBody')), cb = cGate = gate($('checkinBody'));
   mb.append(el('p', 'hint', 'Frases cortas para que tu pareja sepa cómo cuidarte. Solo tú editas la tuya.'));
   mIns = form(mb, FIELDS, 'input', 200, 'Guardar mi manual', async v => {
     const { error } = await sb.from('manuals').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, ...v }, { onConflict: 'user_id' });
@@ -65,6 +58,7 @@ export async function load() {
     sb.from('checkins').select('*').eq('couple_id', S.me.couple_id).eq('week', w),
   ]);
   S.cuidado = m.error || c.error ? null : { manuals: m.data || [], checkins: c.data || [], week: w };
+  await F.load();
 }
 
 function card(box, title, rows, emptyText) {
@@ -78,6 +72,8 @@ function card(box, title, rows, emptyText) {
 }
 
 export function render() {
+  F.render();
+  mGate.gate(!!S.cuidado); cGate.gate(!!S.cuidado);
   if (!S.cuidado || !S.members.length) return;
   const p = C.partner(), pn = p ? p.name : 'Tu pareja';
   const { manuals, checkins, week } = S.cuidado;

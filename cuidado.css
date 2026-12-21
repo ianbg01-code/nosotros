@@ -3,3 +3,4 @@
 .mnl small{display:block;color:var(--soft);font-size:13px;margin-bottom:2px}
 .mnl .none{color:var(--soft)}
 .cc-week{font-size:13px;color:var(--soft);margin-bottom:4px}
+.cdoHome{display:grid;gap:8px;margin-top:10px}
