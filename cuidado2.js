@@ -252,7 +252,10 @@ FEATURES.push((() => {
       const w = weekKey(), mine = S.plans.filter(p => p.kind === 'reto'), cur = mine.find(p => p.title === w);
       q.textContent = RETOS[idx(w) % RETOS.length];
       btn.hidden = !!cur; done.textContent = cur ? '✓ Cumplido el ' + nice(cur.done_on || w) + (cur.user_id !== ME() ? ' (lo marcó ' + C.nameOf(cur.user_id) + ')' : '') : '';
-      count.textContent = 'Retos cumplidos en total: ' + mine.length;
+      const weeks = new Set(mine.map(p => p.title)); let k = 0, d = new Date(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10));
+      if (!weeks.has(w)) d.setDate(d.getDate() - 7);
+      while (weeks.has(dstr(d))) { k++; d.setDate(d.getDate() - 7); }
+      count.textContent = (k >= 2 ? 'Llevan ' + k + ' semanas seguidas 🔥 · ' : '') + 'Retos cumplidos en total: ' + mine.length;
     },
   };
 })());
@@ -311,7 +314,8 @@ FEATURES.push((() => {
         else if (m) box.append(el('small', null, 'Esperando a ' + pn));
         row.append(box); return row;
       }));
-      score.textContent = 'Coincidencias: ' + both.length + ' de ' + PARES.filter((_, i) => rows.some(r => r.user_id === ME() && r.idx === i) && rows.some(r => r.user_id !== ME() && r.idx === i)).length + ' contestadas por los dos';
+      const answered = PARES.filter((_, i) => rows.some(r => r.user_id === ME() && r.idx === i) && rows.some(r => r.user_id !== ME() && r.idx === i)).length;
+      score.textContent = !answered ? 'Contesten algunos pares para ver sus coincidencias.' : both.length === answered ? '¡Coinciden en todo lo que han contestado! 💞' : 'Coincidencias: ' + both.length + ' de ' + answered + ' contestadas por los dos';
     },
   };
 })());
@@ -618,6 +622,12 @@ FEATURES.push((() => {
     'Llenamos el año de pequeños momentos que valen oro.',
     'Lo que vivimos juntos se queda, y seguimos escribiéndolo.',
     'Gracias por estar, por reír y por elegirnos otra vez.',
+    'Hay días que pesan menos porque los pasamos juntos.',
+    'Este año también fue nuestro, y lo escribimos entre los dos.',
+    'Cada paseo y cada vale cumplido cuenta.',
+    'Lo bonito de este año fue tener con quién compartirlo.',
+    'No fue un año perfecto, fue un año nuestro.',
+    'Que el próximo tenga todavía más de nosotros.',
   ];
   // Pide una tabla de la pareja; si falta o falla devuelve null (la tarjeta omite ese número).
   const pull = async (table, cols, cid) => {
@@ -966,7 +976,7 @@ FEATURES.push((() => {
       const hoy = completo(s, t);
       done.textContent = 'Día completo 💞'; done.hidden = !hoy;
       const r = racha(s);
-      streakLine.textContent = r ? 'Racha: ' + C.plural(r, 'día completo', 'días completos') : 'Cuando los dos completen todo, empieza la racha.';
+      streakLine.textContent = r ? 'Racha: ' + C.plural(r, 'día completo', 'días completos') + (r >= 7 && r % 7 === 0 ? ' · ¡' + (r / 7 === 1 ? 'Una semana completa' : r / 7 + ' semanas completas') + '! 💞' : '') : 'Cuando los dos completen todo, empieza la racha.';
       for (const slot of Object.keys(SLOTS)) {
         const its = s.items.filter(it => it.slot === slot);
         lists[slot].replaceChildren(...its.map(it => itemRow(it, t)));

@@ -138,6 +138,7 @@ export const DATE_IDEAS = [
   'Ir a una librería y regalarse un libro', 'Hacer pizza casera', 'Ir a patinar',
   'Ver fotos viejas y contarse historias', 'Hacer ejercicio juntos y luego premio', 'Ir a un jardín botánico',
   'Planear su próximo viaje', 'Cena de puras botanas', 'Ir al boliche',
+  'Cenar en la azotea de un lugar con vista a la ciudad', 'Tour turístico por nuestra propia ciudad', 'Noche de tacos: cada quien elige un puesto nuevo', 'Ir a un tianguis o mercado de fin de semana', 'Clase de cerámica o de cocina por una tarde', 'Caminar a un mirador o cerro cercano al atardecer', 'Sesión de fotos instantáneas en un lugar bonito', 'Desayunar en un lugar que solo sirva un platillo', 'Cine de ciclo o de películas viejas', 'Menú de cinco tiempos en casa, uno cada quien',
 ];
 
 export const WHENS = [
@@ -154,6 +155,7 @@ export const RETOS = [
   'Vean el atardecer juntos.', 'Díganse "gracias" por algo pequeño cada día de la semana.', 'Armen una playlist de los dos.',
   'Pasen una tarde sin pantallas.', 'Preparen el desayuno del otro.', 'Hagan algo que nunca han hecho juntos.',
   'Revisen sus fotos viejas y elijan sus favoritas.', 'Un abrazo largo de 20 segundos, todos los días.',
+  'Escríbanse un "buenos días" durante cinco días seguidos.', 'Lean 10 páginas del mismo libro esta semana y platiquen de lo que leyeron.', 'Cada quien prepara una bebida nueva para el otro.', 'Escojan tres lugares que quieran visitar este mes.', 'Un día entero, que el otro decida todo.', 'Graben juntos un audio de 30 segundos con algo bonito.', 'Caminen 30 minutos sin hablar de trabajo.', 'Cada quien escribe un recuerdo del mes y lo lee en voz alta.', 'Aprendan un juego nuevo y jueguen una partida cada noche.', 'Cada quien escoge un ingrediente sorpresa para la cena del otro.',
 ];
 // Esto o aquello: pares para elegir.
 export const PARES = [
