@@ -152,7 +152,12 @@ FEATURES.push((() => {
 // ---------- Semáforo de energía (junto al ánimo, en Inicio) ----------
 FEATURES.push((() => {
   const LV = [['alta', '🔋 Con batería'], ['media', '🌗 A medias'], ['baja', '🫥 Necesito espacio']];
-  let line, btns = {};
+  let line, thumb, btns = {}, shown = null, pend = null;
+  const show = v => {
+    shown = v; const i = LV.findIndex(x => x[0] === v);
+    for (const [k] of LV) { btns[k].setAttribute('aria-pressed', v === k); }
+    thumb.style.opacity = i < 0 ? 0 : 1; if (i >= 0) thumb.style.transform = 'translateX(' + i * 100 + '%)';
+  };
   return {
     id: 'energia', quiet: true, mount: home, tables: [],
     async load() {
@@ -161,12 +166,17 @@ FEATURES.push((() => {
     },
     build(root) {
       const seg = el('div', 'seg energy'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tu energía hoy');
+      thumb = el('span', 'eThumb'); thumb.setAttribute('aria-hidden', 'true'); seg.append(thumb);
       for (const [k, t] of LV) {
         const b = el('button', null, t); b.type = 'button'; btns[k] = b;
+        // Cambia al instante (y se mueve el resaltado); si no se pudo guardar, regresa a como estaba.
         b.onclick = async () => {
-          const cur = btns[k].getAttribute('aria-pressed') === 'true';
-          const { data, error } = await sb.from('moods').update({ energy: cur ? null : k }).eq('user_id', ME()).select();
-          if (error) fail(error); else if (!data || !data.length) C.toast('Primero elige tu ánimo ☝️'); else C.refreshSoon();
+          const before = shown, next = before === k ? null : k;
+          pend = { v: next, at: Date.now() }; show(next);
+          if (navigator.vibrate) navigator.vibrate(8);
+          const { data, error } = await sb.from('moods').update({ energy: next }).eq('user_id', ME()).select();
+          if (error || !data || !data.length) { pend = null; show(before); if (error) fail(error); else C.toast('Primero elige tu ánimo ☝️'); return; }
+          C.toast(next ? 'Energía: ' + LV.find(x => x[0] === next)[1] : 'Energía quitada'); C.refreshSoon();
         };
         seg.append(b);
       }
@@ -175,8 +185,10 @@ FEATURES.push((() => {
       $('p-mood').prepend(wrap); root.append(line);
     },
     render(rows) {
-      const mine = (rows.find(r => r.user_id === ME()) || {}).energy, p = C.partner(), theirs = p && (rows.find(r => r.user_id === p.user_id) || {}).energy;
-      for (const [k] of LV) { btns[k].setAttribute('aria-pressed', mine === k); btns[k].setAttribute('aria-selected', mine === k); }
+      const saved = (rows.find(r => r.user_id === ME()) || {}).energy || null, p = C.partner(), theirs = p && (rows.find(r => r.user_id === p.user_id) || {}).energy;
+      // Mientras llega lo guardado, se respeta lo que acabas de tocar.
+      if (pend && (saved === pend.v || Date.now() - pend.at > 8000)) pend = null;
+      show(pend ? pend.v : saved);
       const t = LV.find(x => x[0] === theirs);
       line.textContent = p ? (t ? p.name + ': ' + t[1] : p.name + ' no ha marcado su energía') : '';
     },

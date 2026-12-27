@@ -1,0 +1,14 @@
+const { chromium, devices } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const out=__dirname+'/shots-hoy'; fs.mkdirSync(out,{recursive:true});
+const ctx = await b.newContext({ ...devices['iPhone SE'], deviceScaleFactor: 1 });
+await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync('/home/user/nosotros/pruebas/mock6.js','utf8') }));
+const p = await ctx.newPage(); const errs=[]; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://localhost:8766/?m=home&k=1'); await p.waitForTimeout(1500);
+await p.tap('#moods .mood'); await p.waitForTimeout(600);
+const st = () => p.evaluate(()=>[...document.querySelectorAll('.seg.energy button')].map(b=>b.getAttribute('aria-pressed')).join(','));
+console.log('inicio', await st());
+await p.tap('.seg.energy button >> nth=0'); await p.waitForTimeout(60); console.log('al instante', await st());
+await p.waitForTimeout(400); await p.screenshot({ path: `${out}/tras.png` });
+await p.waitForTimeout(1500); console.log('tras recargar', await st(), await p.evaluate(()=>!document.getElementById('overlay').hidden));
+await p.tap('.seg.energy button >> nth=2'); await p.waitForTimeout(400); console.log('otro', await st());
+console.log(errs); await b.close(); })();
