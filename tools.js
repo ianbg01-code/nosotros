@@ -78,7 +78,7 @@ function renderShop() {
       const { error } = await sb.from('plans').update({ done_on: p.done_on ? null : today() }).eq('id', p.id);
       if (error) fail(error); else C.refreshSoon();
     };
-    const t = el('div', 't', p.title); t.append(el('small', null, 'Lo agregó ' + (p.user_id === ME() ? 'tú' : C.nameOf(p.user_id))));
+    const t = el('div', 't', p.title); t.append(el('small', null, (p.user_id === ME() ? 'Lo agregaste tú' : 'Lo agregó ' + C.nameOf(p.user_id))));
     li.append(ck, t); ul.append(li);
   }
   if (!items.length) ul.append(el('li', 'none', 'Súper, farmacia, pendientes de la casa… lo ven los dos al momento.'));

@@ -457,7 +457,6 @@ svg.ck-chart{width:100%;height:auto;display:block;margin-top:6px}
 .ck-guide ol{margin:0 0 10px;padding-left:20px;font-size:14px;line-height:1.45;display:grid;gap:4px}
 .cyc textarea,.cyc input[type=file]{width:100%;margin-top:10px}
 .ck-other{margin-top:6px}
-.tabbar.six button{font-size:10.5px;padding:6px 2px;letter-spacing:-.01em}
 .tips{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;font-size:15px;line-height:1.4}
 .hint.warn{color:#ffd9a8}
 .box .check{margin-top:12px}
@@ -544,3 +543,10 @@ label:not(.check){font-weight:600;color:rgba(255,255,255,.82)}
 .ck-guide details[open]>summary::after{content:"–"!important}
 .cyc input[type=file]{font-size:14px;color:var(--soft)}
 .cyc input[type=file]::file-selector-button{margin-right:10px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:#fff;font:inherit;min-height:40px}
+
+/* ---------- rediseño paso 1: nada pegado ni cortado ---------- */
+.hero{margin-top:12px}
+.panel .hint+form,.panel .hint+.row,.panel input+input,.panel form>input+.primary,.box>.hint+*,.box>.q+.row{margin-top:8px}
+#names{white-space:normal;line-height:1.15}
+body:has(#tabbar:not([hidden]))::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(90px + env(safe-area-inset-bottom));background:linear-gradient(rgba(16,19,31,0),rgba(16,19,31,.92) 62%);pointer-events:none;z-index:3}
+.tabbar svg{stroke-width:1.8}

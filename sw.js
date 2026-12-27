@@ -1,7 +1,7 @@
 // Recibe las notificaciones aunque la app esté cerrada.
 // Caché del "shell" (la app): se pide primero a la red y, si no hay señal, se usa la copia guardada.
 // Sube el número cuando cambie esta lógica; los archivos de la app se actualizan solos.
-const CACHE = 'nosotros-shell-v2';
+const CACHE = 'nosotros-shell-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'cuidado.css', 'identidad.css', 'app.js', 'extras.js', 'tools.js', 'cycle.js', 'cycle-calc.js', 'cycle-content.js', 'cycle-import.js', 'cuidado.js', 'cuidado2.js', 'data.js', 'ideas.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {

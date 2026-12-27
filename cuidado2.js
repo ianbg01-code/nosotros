@@ -112,7 +112,7 @@ function renderValesHome() {
 FEATURES.push((() => {
   let list, jar, pick, form, inp, btn;
   return {
-    id: 'frasco', title: 'Frasco de gratitud', icon: 'i-heart', tables: ['thanks'],
+    id: 'frasco', title: 'Frasco de gratitud', icon: 'i-jar', tables: ['thanks'],
     async load() {
       const r = await sb.from('thanks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).limit(300);
       return r.error ? null : r.data || [];
@@ -254,7 +254,7 @@ FEATURES.push((() => {
   let q, btn, done, count;
   const idx = w => Math.floor(Date.UTC(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10)) / 6048e5);
   return {
-    id: 'reto', title: 'Reto de la semana', icon: 'i-flame', tables: [],
+    id: 'reto', title: 'Reto de la semana', icon: 'i-trophy', tables: [],
     async load() { return true; },
     build(root) {
       q = el('p', 'q center'); btn = el('button', 'primary', '¡Lo hicimos!'); btn.type = 'button'; done = el('p', 'hint'); count = el('p', 'hint');
@@ -287,7 +287,7 @@ FEATURES.push((() => {
     const o = at(y); return new Date(+o.slice(0, 4), +o.slice(5, 7) - 1, +o.slice(8, 10));
   };
   return {
-    id: 'capsula', title: 'Cápsula del tiempo', icon: 'i-letter', tables: [],
+    id: 'capsula', title: 'Cápsula del tiempo', icon: 'i-hourglass', tables: [],
     async load() { return true; },
     build(root) {
       when = el('p', 'hint'); ta = el('textarea'); ta.rows = 6; ta.maxLength = 4000; ta.placeholder = 'Para cuando la abramos…'; ta.setAttribute('aria-label', 'Texto de la cápsula');
@@ -309,7 +309,7 @@ FEATURES.push((() => {
 FEATURES.push((() => {
   let list, score;
   return {
-    id: 'esto', title: 'Esto o aquello', icon: 'i-mood', tables: ['choices'],
+    id: 'esto', title: 'Esto o aquello', icon: 'i-swap', tables: ['choices'],
     async load() {
       const r = await sb.from('choices').select('user_id,idx,pick').eq('couple_id', S.me.couple_id);
       return r.error ? null : r.data || [];
@@ -341,7 +341,7 @@ FEATURES.push((() => {
 FEATURES.push((() => {
   let mineBox, guessBox, score, qIn, aIn;
   return {
-    id: 'quiz', title: '¿Cuánto me conoces?', icon: 'i-clock', tables: ['quiz_q', 'quiz_a', 'quiz_guess'],
+    id: 'quiz', title: '¿Cuánto me conoces?', icon: 'i-help', tables: ['quiz_q', 'quiz_a', 'quiz_guess'],
     async load() {
       const cid = S.me.couple_id;
       const [q, a, g] = await Promise.all([sb.from('quiz_q').select('*').eq('couple_id', cid).order('id', { ascending: false }).limit(200),
@@ -406,7 +406,7 @@ FEATURES.push((() => {
   const amt = v => { const n = parseMoney(v); return n && n < 1e6 ? n : null; };
   const numIn = ph => { const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true; return i; };
   return {
-    id: 'ahorro', title: 'Meta de ahorro', icon: 'i-money', tables: ['goals', 'goal_adds'],
+    id: 'ahorro', title: 'Meta de ahorro', icon: 'i-target', tables: ['goals', 'goal_adds'],
     async load() {
       const cid = S.me.couple_id, [g, a] = await Promise.all([sb.from('goals').select('*').eq('couple_id', cid).order('id'), sb.from('goal_adds').select('*').eq('couple_id', cid)]);
       return g.error || a.error ? null : { g: g.data || [], a: a.data || [] };
@@ -473,7 +473,7 @@ FEATURES.push((() => {
     C.notify('Te dejó un mensaje de voz 🎙️', 'voz'); C.toast('Enviado 🎙️'); reset(); C.refreshSoon();
   }
   return {
-    id: 'voz', title: 'Mensajes de voz', icon: 'i-chat', tables: ['voices'],
+    id: 'voz', title: 'Mensajes de voz', icon: 'i-mic', tables: ['voices'],
     async load() {
       const r = await sb.from('voices').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: false }).limit(30);
       return r.error ? null : r.data || [];
@@ -517,7 +517,7 @@ FEATURES.push((() => {
   let form, inp, btn, mine, theirs;
   const ESTADO = { disponible: 'Disponible', canjeado: 'Canjeado: falta cumplirlo', cumplido: 'Cumplido 💞' };
   return {
-    id: 'vales', title: 'Vales', icon: 'i-heart', tables: ['vouchers'],
+    id: 'vales', title: 'Vales', icon: 'i-ticket', tables: ['vouchers'],
     async load() {
       const r = await sb.from('vouchers').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(200);
       return r.error ? null : r.data || [];
@@ -558,7 +558,7 @@ FEATURES.push((() => {
   let count, list, place, note, when, stars = 0, starBtns = [], btn, form;
   const paint = () => starBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i < stars); b.textContent = i < stars ? '★' : '☆'; });
   return {
-    id: 'paseos', title: 'Bitácora de paseos', icon: 'i-heart', tables: ['walks'],
+    id: 'paseos', title: 'Bitácora de paseos', icon: 'i-steps', tables: ['walks'],
     async load() {
       const r = await sb.from('walks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).order('id', { ascending: false }).limit(500);
       return r.error ? null : r.data || [];
@@ -602,7 +602,7 @@ FEATURES.push((() => {
 FEATURES.push((() => {
   let pick, mine, theirs, need;
   return {
-    id: 'consuelo', title: 'Caja de consuelo', icon: 'i-heart', tables: ['comfort_items'],
+    id: 'consuelo', title: 'Caja de consuelo', icon: 'i-box', tables: ['comfort_items'],
     async load() {
       const r = await sb.from('comfort_items').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(300);
       return r.error ? null : r.data || [];
@@ -653,7 +653,7 @@ FEATURES.push((() => {
   };
   const ymd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
   return {
-    id: 'ano', title: 'Nuestro año', icon: 'i-cal', tables: [],
+    id: 'ano', title: 'Nuestro año', icon: 'i-sparkle', tables: [],
     async load() {
       const cid = S.me && S.me.couple_id, t = today(), y = +t.slice(0, 4), yy = String(y);
       const inY = s => String(s || '').slice(0, 4) === yy;
@@ -712,7 +712,7 @@ FEATURES.push((() => {
 FEATURES.push((() => {
   let list, form, inp, notes, btn;
   return {
-    id: 'recetas', title: 'Recetas juntos', icon: 'i-home', tables: ['recipes', 'recipe_cooks'],
+    id: 'recetas', title: 'Recetas juntos', icon: 'i-pot', tables: ['recipes', 'recipe_cooks'],
     async load() {
       const [r, c] = await Promise.all([
         sb.from('recipes').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(300),
@@ -780,7 +780,7 @@ FEATURES.push((() => {
   };
   const fill = m => { title.value = m ? m.title : ''; artist.value = (m && m.artist) || ''; url.value = (m && m.url) || ''; note.value = (m && m.note) || ''; };
   return {
-    id: 'cancion', title: 'Canción de la semana', icon: 'i-mood', tables: ['songs'],
+    id: 'cancion', title: 'Canción de la semana', icon: 'i-music', tables: ['songs'],
     async load() {
       const r = await sb.from('songs').select('*').eq('couple_id', S.me.couple_id).order('week', { ascending: false }).order('id', { ascending: false }).limit(300);
       return r.error ? null : r.data || [];
@@ -877,7 +877,7 @@ FEATURES.push((() => {
     if (!vis.length) visBox.append(el('li', 'none', 'Todavía no marcan ninguno como visitado.'));
   };
   return {
-    id: 'lugares', title: 'Lugares por probar', icon: 'i-flower', tables: ['todo_places'],
+    id: 'lugares', title: 'Lugares por probar', icon: 'i-pin', tables: ['todo_places'],
     async load() {
       const r = await sb.from('todo_places').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(500);
       return r.error ? null : r.data || [];
@@ -961,7 +961,7 @@ FEATURES.push((() => {
   };
 
   return {
-    id: 'rutina', title: 'Rutina compartida', icon: 'i-check', tables: ['routine_items', 'routine_checks'],
+    id: 'rutina', title: 'Rutina compartida', icon: 'i-list', tables: ['routine_items', 'routine_checks'],
     async load() {
       const [a, b] = await Promise.all([
         sb.from('routine_items').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: true }).limit(20),
@@ -1026,7 +1026,7 @@ FEATURES.push((() => {
   // Próxima vez a partir de hoy (si ya pasó este año, el siguiente).
   const proxima = (t, hoy) => { const f = fechaEn(hoy.getFullYear(), t.month, t.day); return f < hoy ? fechaEn(hoy.getFullYear() + 1, t.month, t.day) : f; };
   return {
-    id: 'tradiciones', title: 'Tradiciones anuales', icon: 'i-cal', tables: ['traditions', 'tradition_done'],
+    id: 'tradiciones', title: 'Tradiciones anuales', icon: 'i-repeat', tables: ['traditions', 'tradition_done'],
     async load() {
       const [t, d] = await Promise.all([
         sb.from('traditions').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: true }).limit(100),

@@ -112,7 +112,8 @@ export function render() {
   const card = $('cycleCard'), owner = ownerId(), m = owner && model(owner);
   card.hidden = !m;
   const tab = document.querySelector('#tabbar [data-view="cycle"]');
-  if (tab) { const show = !!owner; if (tab.hidden === show) { tab.hidden = !show; $('tabbar').classList.toggle('six', show); C.placePill && C.placePill(); } }
+  const row = document.querySelector('#v-more [data-go="cycle"]'); if (row) row.hidden = !!owner;
+  if (tab) { const show = !!owner; if (tab.hidden === show) { tab.hidden = !show; C.placePill && C.placePill(); } }
   if (m) {
     const ph = PHASES[m.phase] || PHASES.sin_datos, mine = owner === ME();
     card.style.setProperty('--ph', ph.color);

@@ -140,6 +140,7 @@ export function showView(v) {
   scrolls[view] = window.scrollY;
   if (view === 'memories' && v !== 'memories') lockPrivate();
   view = v;
+  if (v === 'memories' && !$('letterBadge').hidden) selectPane('memSeg', 'letters');
   document.querySelectorAll('.view').forEach(x => { x.hidden = x.id !== 'v-' + v; });
   // aria-current="page" solo en la pestaña activa; toggleAttribute dejaba aria-current="" (no se anuncia).
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -179,7 +180,7 @@ export function render() {
   $('qCard').hidden = !ok;
   document.querySelectorAll('.v2note').forEach(n => n.remove());
   if (!ok) {
-    for (const v of ['v-memories', 'v-letters', 'v-plans']) {
+    for (const v of ['v-memories', 'v-plans']) {
       const n = el('p', 'v2note glass', 'Falta un paso: correr schema2.sql en Supabase para activar esta sección.');
       $(v).querySelector('.top').after(n);
     }
@@ -254,7 +255,10 @@ function renderLike() {
 // ---------- recuerdos ----------
 let photoPriv = false, resetPhotoPick, resetMomPick;
 function bindMemories() {
-  $('memAdd').onclick = () => C.openSheet('memAdd');
+  $('memAdd').onclick = () => {
+    if (!$('pane-letters').hidden) { if (!C.partner()) { C.toast('Primero conecta a tu pareja'); return; } C.openSheet('write'); return; }
+    C.openSheet('memAdd');
+  };
   resetPhotoPick = bindPick('photoFile', 'photoPrev', 'photoPickText', 'Elegir foto');
   resetMomPick = bindPick('momFile', 'momPrev', 'momPickText', 'Agregar foto (opcional)');
   document.querySelectorAll('[data-open="photoAdd"]').forEach(b => b.addEventListener('click', () => { photoPriv = false; }, true));
@@ -308,7 +312,7 @@ function openPhoto(p) {
   const img = $('viewImg'); img.src = photoUrl(p); img.alt = p.caption || 'Foto del ' + fmt(p.taken_on);
   if (p.width) { img.width = p.width; img.height = p.height; }
   $('viewCap').textContent = p.caption || '';
-  $('viewMeta').textContent = fmt(p.taken_on) + ' · la subió ' + (p.user_id === ME() ? 'tú' : C.nameOf(p.user_id));
+  $('viewMeta').textContent = fmt(p.taken_on) + (p.user_id === ME() ? ' · la subiste tú' : ' · la subió ' + C.nameOf(p.user_id));
   $('viewDel').hidden = p.user_id !== ME();
   C.openSheet('photo', p.private ? 'Foto privada' : 'Foto');
 }
@@ -351,7 +355,6 @@ function renderTimeline() {
 let writeKind = 'fecha', reading = null;
 function bindLetters() {
   bindDel();
-  $('writeBtn').onclick = () => { if (!C.partner()) { C.toast('Primero conecta a tu pareja'); return; } C.openSheet('write'); };
   for (const w of WHENS) { const o = el('option', null, w); o.value = w; $('wWhen').append(o); }
   const hints = { fecha: 'Queda sellada hasta el día que elijas. Le llega un aviso ese día.', cuando: 'La puede abrir cuando la necesite.', nota: 'Le aparece de sorpresa la próxima vez que abra la app.' };
   const setKind = k => {
