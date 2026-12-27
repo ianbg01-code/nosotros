@@ -232,13 +232,54 @@ function renderMoods() {
   });
   $('moods').replaceChildren(...tiles);
 }
+// ---------- Lo que más usas: cada teléfono aprende de su dueño (solo se guarda en este teléfono) ----------
+const USO_KEY = 'nos-uso', DIA = 864e5;
+const uso = (() => { try { return JSON.parse(localStorage.getItem(USO_KEY)) || {}; } catch { return {}; } })();
+const franja = (h = new Date().getHours()) => h < 12 ? 'm' : h < 19 ? 't' : 'n';
+function usar(key) {
+  const a = (uso[key] = uso[key] || []); a.push([Date.now(), franja()]); if (a.length > 40) a.shift();
+  try { localStorage.setItem(USO_KEY, JSON.stringify(uso)); } catch {}
+}
+// Lo reciente pesa más (se olvida en unas semanas) y lo que usas a esta hora del día, un poco más.
+const puntos = (key, base) => base + (uso[key] || []).reduce((s, [t, f]) => s + Math.exp(-(Date.now() - t) / (21 * DIA)) * (f === franja() ? 1.6 : 1), 0);
+const top = (keys, base, n) => keys.map((k, i) => [k, puntos(k, base(k)) - i * 1e-3]).sort((x, y) => y[1] - x[1]).slice(0, n).map(x => x[0]);
+// El orden se decide al abrir la app y no cambia justo después de tocar algo, para que nada se mueva bajo el dedo.
+let ordenToques = null, ordenAccesos = null, ordenHora = 0;
+const toca = () => { if (Date.now() - ordenHora > 10 * 60e3 && Date.now() - lastPing > 60e3) { ordenToques = ordenAccesos = null; ordenHora = Date.now(); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { toca(); renderPings(); renderAccesos(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open],[data-plan],[data-go]'); if (!b || !b.closest('#v-more nav.menu:not(.hubApp), .accesos')) return;
+  usar(b.dataset.open ? 'open:' + b.dataset.open : b.dataset.plan ? 'plan:' + b.dataset.plan : 'go:' + b.dataset.go);
+}, true);
+
 function renderPings() {
   const btn = k => { const [emo, label] = PINGS[k], b = el('button', 'ping'); b.type = 'button'; b.append(el('span', null, emo), document.createTextNode(label)); b.onclick = () => { sendPing(k, b); if (b.closest('.sheet')) closeSheet(); }; return b; };
-  const h = new Date().getHours(), first = h < 11 ? 'dias' : h >= 21 ? 'noches' : 'pienso';
-  const box = $('pings'); box.replaceChildren(...[first, 'abrazo', 'beso'].map(btn));
+  if (!ordenToques) {
+    const saludo = { m: 'dias', t: 'pienso', n: 'noches' }[franja()];
+    ordenToques = top(Object.keys(PINGS).map(k => 'ping:' + k), k => k === 'ping:' + saludo ? 2.5 : k === 'ping:abrazo' ? 2 : k === 'ping:beso' ? 1.8 : 0, 3).map(k => k.replace('ping:', ''));
+  }
+  const box = $('pings'); box.replaceChildren(...ordenToques.map(btn));
   const all = el('button', 'ping pingAll'); all.type = 'button'; all.append(el('span', null, '•••'), document.createTextNode('Todos')); all.onclick = () => openSheet('pings');
   box.append(all);
   $('pingAll').replaceChildren(...Object.keys(PINGS).map(btn));
+}
+function renderAccesos() {
+  const nav = document.querySelector('.accesos'); if (!nav) return;
+  const rows = [...document.querySelectorAll('#v-more nav.menu:not(.hubApp) button')].filter(b => !b.hidden && (b.dataset.open || b.dataset.plan || b.dataset.go));
+  const keyOf = b => b.dataset.open ? 'open:' + b.dataset.open : b.dataset.plan ? 'plan:' + b.dataset.plan : 'go:' + b.dataset.go;
+  const byKey = new Map(rows.map(b => [keyOf(b), b]));
+  if (!ordenAccesos || ordenAccesos.some(k => !byKey.has(k))) {
+    const base = { 'plan:shop': 2, 'open:money': 1.8, 'open:vales': 1.6 };
+    ordenAccesos = top([...byKey.keys()], k => base[k] || 0, 3);
+  }
+  const want = ordenAccesos.join(); if (nav.dataset.k === want) return; nav.dataset.k = want;
+  nav.replaceChildren(...ordenAccesos.map((k, i) => {
+    const r = byKey.get(k), b = el('button', 'acc acc-' + ['rosa', 'ambar', 'violeta'][i]); b.type = 'button';
+    for (const a of ['open', 'plan', 'go']) if (r.dataset[a]) b.dataset[a] = r.dataset[a];
+    const ic = r.querySelector('svg'); if (ic) b.append(ic.cloneNode(true));
+    b.append(el('span', null, (r.querySelector('span') || r).textContent.trim()));
+    return b;
+  }));
 }
 const seenAct = new Set();
 let feedReady = false;
@@ -352,7 +393,7 @@ async function sendPing(k, btn) {
   if (error) { toast(errText(error)); return; }
   btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 900);
   burst(btn, PINGS[k][0]);
-  toast(PINGS[k][0] + ' Enviado'); refreshSoon();
+  toast(PINGS[k][0] + ' Enviado'); refreshSoon(); usar('ping:' + k);
   notify(PINGS[k][2], 'ping-' + k);
 }
 $('phraseForm').onsubmit = async e => {
@@ -563,7 +604,7 @@ async function renderPushNudge() {
 }
 $('pushHomeOn').onclick = enablePush;
 $('pushHomeLater').onclick = () => { try { localStorage.setItem(PUSH_LATER, '1'); } catch { /* sin almacenamiento, solo se oculta esta vez */ } renderPushNudge(); };
-function renderInicioNuevo() { renderInvite(); renderPushNudge(); }
+function renderInicioNuevo() { renderInvite(); renderPushNudge(); renderAccesos(); }
 
 // ---------- arranque ----------
 // attempt: reintentos automáticos cortos (1.5 s y 3 s) si falla la red; luego queda el botón "Reintentar".

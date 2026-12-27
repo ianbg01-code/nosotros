@@ -35,9 +35,10 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - **schema9.sql** (ciclo: registro diario `cycle_logs`, `cycle_predictions`, modo, compartir selectivo, `partner_cycle_today()`) va después de schema8. Re-correr schema5 restaura los avisos viejos del ciclo: volver a correr schema9.
 
 ## Navegación (rediseño)
-- Barra de 5: Inicio · Recuerdos (segmentos Cartas · Álbum · Historia · Privado; álbum en mosaico por mes) · Ciclo (siempre visible; sin datos muestra calendario vacío e invitación) · Planes · Más.
+- Barra de 5: Ciclo · Recuerdos · Inicio (en medio) · Planes · Más. Recuerdos (segmentos Cartas · Álbum · Historia · Privado; álbum en mosaico por mes) · Ciclo (siempre visible; sin datos muestra calendario vacío e invitación) · Planes · Más.
 - Más = 5 tarjetas (`data-hub`: cuidar, juntos, fechas, juegos, casa) que abren su pantalla `#hub-<k>` con regresar; Ajustes y Respaldo abajo. `LUGAR` en `cuidado2.js` dice en qué hub va cada fila.
 - `openSheet`: los nombres en `SHEET_ONLY` (formularios cortos) suben desde abajo; todo lo demás es pantalla completa (`.sheet.full`) con flecha de regresar. Atrás de Android cierra la hoja y luego el hub (`history.pushState`/`popstate` en `app.js`).
+- Toques y accesos de Inicio aprenden de lo que usa cada quien (`nos-uso` en localStorage, solo en el teléfono; reciente y misma franja del día pesan más; el orden se fija al abrir y no cambia justo tras tocar).
 - Inicio: ánimos, 3 toques + "Todos" (hoja `pings`), pregunta del día, tarjeta "Hoy" (nos vemos, ciclo, vales), accesos, contador. La energía está en la hoja del ánimo.
 - Planes: segmentos Juntos (con "Ruleta e ideas" plegada) · Fechas (próxima vez + calendario) · Lista · Deseos. `data-plan="<pane>"` abre Planes en ese segmento. "Lo que nos gusta" es la hoja `likes` en Más › Cuidarnos.
 - Esto o aquello muestra un par a la vez; Manual y Quiz ponen lo de la pareja primero y el formulario propio plegado.
