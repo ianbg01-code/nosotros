@@ -248,9 +248,10 @@ const top = (keys, base, n) => keys.map((k, i) => [k, puntos(k, base(k)) - i * 1
 let ordenToques = null, ordenAccesos = null, ordenHora = 0;
 const toca = () => { if (Date.now() - ordenHora > 10 * 60e3 && Date.now() - lastPing > 60e3) { ordenToques = ordenAccesos = null; ordenHora = Date.now(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { toca(); renderPings(); renderAccesos(); } });
+// Cuenta cada vez que entras a una sección, venga de donde venga (Más, accesos, el corazón, Planes…).
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-open],[data-plan],[data-go]'); if (!b || !b.closest('#v-more nav.menu:not(.hubApp), .accesos')) return;
-  usar(b.dataset.open ? 'open:' + b.dataset.open : b.dataset.plan ? 'plan:' + b.dataset.plan : 'go:' + b.dataset.go);
+  const b = e.target.closest('[data-plan],[data-go],#planSeg [data-pane]'); if (!b) return;
+  usar(b.dataset.plan ? 'plan:' + b.dataset.plan : b.dataset.go ? 'go:' + b.dataset.go : 'plan:' + b.dataset.pane);
 }, true);
 
 function renderPings() {
@@ -270,7 +271,7 @@ function renderAccesos() {
   const keyOf = b => b.dataset.open ? 'open:' + b.dataset.open : b.dataset.plan ? 'plan:' + b.dataset.plan : 'go:' + b.dataset.go;
   const byKey = new Map(rows.map(b => [keyOf(b), b]));
   if (!ordenAccesos || ordenAccesos.some(k => !byKey.has(k))) {
-    const base = { 'plan:shop': 2, 'open:money': 1.8, 'open:vales': 1.6 };
+    const base = { 'plan:shop': 0.6, 'open:money': 0.5, 'open:vales': 0.4 }; // solo para el primer día: lo que uses los rebasa pronto
     ordenAccesos = top([...byKey.keys()], k => base[k] || 0, 3);
   }
   const want = ordenAccesos.join(); if (nav.dataset.k === want) return; nav.dataset.k = want;
@@ -449,6 +450,7 @@ const SHEET_ONLY = new Set(['hoy', 'pings', 'mood', 'write', 'memAdd', 'photoAdd
 const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
+  if (!SHEET_ONLY.has(name)) usar('open:' + name);
   if (name === 'private') { X.openPrivate(); return; }
   $('sheetTitle').textContent = title || TITLES[name];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
