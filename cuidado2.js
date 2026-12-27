@@ -44,7 +44,7 @@ function home() {
 }
 function sheetFeature(f) {
   const panel = el('div', 'panel'), body = el('div'); panel.id = 'p-' + f.id; panel.append(body);
-  $('p-cycle').before(panel);
+  $('p-checkin').after(panel);
   TITLES[f.id] = f.title; C.TITLES[f.id] = f.title;
   const b = el('button'); b.type = 'button'; b.dataset.open = f.id;
   b.innerHTML = '<svg aria-hidden="true"><use href="#' + f.icon + '"/></svg><span></span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>';

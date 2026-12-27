@@ -377,7 +377,6 @@ function openSheet(name, title) {
   $('sheetTitle').textContent = title || TITLES[name];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
   if (name === 'settings') renderSettings();
-  if (name === 'cycle') Y.opened();
   clearTimeout(closeTimer);
   lastFocus = document.activeElement;
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
@@ -421,7 +420,9 @@ function closeSheet() {
   grab.addEventListener('pointerup', end);
   grab.addEventListener('pointercancel', end);
 })();
-document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => X.showView(b.dataset.view));
+const go = v => { X.showView(v); if (v === 'cycle') Y.opened(); };
+document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.view));
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
 $('closeSheet').onclick = closeSheet;
 ov.addEventListener('click', e => { if (e.target === ov) closeSheet(); });
@@ -487,7 +488,7 @@ function intro() {
 $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 buildPicker(); renderPings();
-const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones };
+const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones, showView: v => go(v), placePill: () => X.placePill() };
 X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX);
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
 boot();

@@ -246,13 +246,18 @@
   </div>
 </div>
 
+<div class="view" id="v-cycle" hidden>
+  <header class="top"><h1>Ciclo</h1></header>
+  <div id="cycleBody" class="cyc"></div>
+</div>
+
 <div class="view" id="v-more" hidden>
   <header class="top"><h1>Más</h1></header>
   <h2 class="sub">Día a día</h2>
   <nav class="menu glass" data-grupo="dia">
     <button type="button" data-open="shop"><svg aria-hidden="true"><use href="#i-cart"/></svg><span>Lista compartida</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="money"><svg aria-hidden="true"><use href="#i-money"/></svg><span>Cuentas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="cycle"><svg aria-hidden="true"><use href="#i-flower"/></svg><span>Ciclo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-go="cycle"><svg aria-hidden="true"><use href="#i-flower"/></svg><span>Ciclo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   <h2 class="sub">Nosotros dos</h2>
   <nav class="menu glass" data-grupo="nosotros">
@@ -284,6 +289,7 @@
   <button type="button" data-view="memories"><svg aria-hidden="true"><use href="#i-photo"/></svg>Recuerdos</button>
   <button type="button" data-view="letters"><svg aria-hidden="true"><use href="#i-letter"/></svg><span class="badge" id="letterBadge" hidden></span>Cartas</button>
   <button type="button" data-view="plans"><svg aria-hidden="true"><use href="#i-list"/></svg>Planes</button>
+  <button type="button" data-view="cycle" hidden><svg aria-hidden="true"><use href="#i-flower"/></svg>Ciclo</button>
   <button type="button" data-view="more"><svg aria-hidden="true"><use href="#i-more"/></svg>Más</button>
 </nav>
 
@@ -438,8 +444,6 @@
 
     <div class="panel" id="p-manual"><div id="manualBody"></div></div>
     <div class="panel" id="p-checkin"><div id="checkinBody"></div></div>
-
-    <div class="panel" id="p-cycle"><div id="cycleBody"></div></div>
 
     <div class="panel" id="p-money">
       <div class="balance" id="balance"></div>

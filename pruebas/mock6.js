@@ -29,7 +29,10 @@
     wish_bought:[{wish_id:1}],
     cycle_days: (()=>{ const cy=params.get('cy'); if(!cy) return []; const own=cy==='me'?A:B, back=+(params.get('d')||10); const d=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date(now-n*864e5));
       return [back,back+29,back+57,back+86].map((n,i)=>({id:i+1,user_id:own,start_date:d(n),end_date:(i||n>5)?d(n-5):null})); })(),
-    cycle_settings: params.get('cy')==='me'?[{user_id:A,share:true,remind:true}]:params.get('cy')==='her'?[{user_id:B,share:true,remind:true}]:[],
+    cycle_settings: params.get('cy')==='me'?[{user_id:A,share:true,remind:true,mode:'normal',precise:!!params.get('p'),share_mood:true,share_symptoms:true}]:params.get('cy')==='her'?[{user_id:B,share:true,remind:true,mode:'normal'}]:[],
+    cycle_logs: params.get('cy')==='me'?(()=>{ const d=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date(now-n*864e5)), back=+(params.get('d')||10), t=[36.40,36.45,36.38,36.42,36.44,36.41,36.62,36.68,36.70,36.66];
+      return [{user_id:A,day:d(0),flow:null,pain:1,moods:['sensible'],symptoms:['cabeza'],help:['abrazo'],note:null},...(params.get('p')?t.map((x,i)=>({user_id:A,day:d(back-8-i),temp:x,moods:[],symptoms:[],help:[]})).filter(r=>r.day<=d(0)&&r.day!==d(0)):[])]; })():[],
+    cycle_predictions: [],
     manuals: params.get('k')?[{user_id:A,calma:'Que me abracen sin hablar',molesta:'Que me interrumpan cuando cocino',consuelo:'Té y una película',comida:'Tacos al pastor'},{user_id:B,calma:'Música suave y un baño caliente, y que me dejen estar un rato sola sin preguntas',molesta:'Los gritos',consuelo:'Un abrazo largo',comida:'Enchiladas suizas'}]:[],
     checkins: params.get('k')?[{user_id:A,week:'2000-01-03',semana:'Pesada pero bien',necesito:'Tiempo juntos',agradezco:'Tu paciencia'}].concat(params.get('k')==='2'?[{user_id:B,week:'2000-01-03',semana:'Muy cansada, mucho trabajo y poco sueño pero feliz de verte pronto',necesito:'Un abrazo',agradezco:'Que me cuidas'}]:[]):[],
     thanks: params.get('k')?[{user_id:B,day:td,text:'Me hiciste el café sin que te lo pidiera'},{user_id:B,day:'2026-12-18',text:'Me escuchaste cuando estaba estresada'},{user_id:A,day:td,text:'Tu abrazo de ayer'}]:[],
@@ -46,14 +49,14 @@
   if (mode==='empty') for (const k of ['expenses','photos','moments','letters','sealed','answers','plans','wishes','wish_bought','likes']) T[k]=[];
   const colors=['#f6a','#7af','#fc6','#6d9','#c8f','#f86','#5cd','#e7a','#aaa'];
   const img = i => 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors[i%9]}"/><stop offset="1" stop-color="#335"/></linearGradient></defs><rect width="1200" height="900" fill="url(#g)"/><circle cx="850" cy="300" r="140" fill="#fff8"/></svg>`);
-  const NEWT=new Set(['manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices']);
+  const NEWT=new Set(['cycle_logs','cycle_predictions','manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices']);
   window.__writes=[]; const w=(k,row)=>{ const r=Object.assign({id:Date.now()},row); window.__writes.push([k,window.__t,r]); const o={select(){return o},single(){return Promise.resolve({data:r,error:null})},then(f,g){return Promise.resolve({data:[r],error:null}).then(f,g)}}; return o; };
-  const q = (table) => { let rows=(T[table]||[]).slice(); const api={select(c){api._c=c;return api},eq(c,v){rows=rows.filter(r=>r[c]===undefined||r[c]===v||c==='week');return api},gte(){return api},not(){return api},order(){return api},limit(){return api},neq(){return api},
+  const q = (table) => { let rows=(T[table]||[]).slice(); const api={select(c){api._c=c;return api},eq(c,v){rows=rows.filter(r=>r[c]===undefined||r[c]===v||c==='week');return api},gte(){return api},not(){return api},in(){return api},order(){return api},limit(){return api},neq(){return api},
     single(){return Promise.resolve({data:rows[0]||null})},maybeSingle(){return Promise.resolve({data:table==='members'?T.members.find(m=>m.user_id===A)||null:rows[0]||null})},
     then(r){return Promise.resolve(params.get('e')&&(NEWT.has(table)||(table==='moods'||table==='members')&&api._c&&api._c!=='*')?{data:null,error:{message:'relation does not exist'}}:{data:rows}).then(r)},upsert(row){return w('upsert',row)},insert(row){return w('insert',row)},update(){return api},delete(){return api}}; return api; };
   window.supabase={createClient(){return {
     auth:{getSession:()=>Promise.resolve({data:{session:{user:{id:A}}}}),onAuthStateChange(){},signOut(){}},
-    from:t=>{window.__t=t;return q(t)}, rpc:(n)=>Promise.resolve({data:n==='streak'?5:n==='sealed_letters'?T.sealed:null}),
+    from:t=>{window.__t=t;return q(t)}, rpc:(n)=>Promise.resolve({data:n==='streak'?5:n==='sealed_letters'?T.sealed:n==='partner_cycle_today'&&params.get('cy')==='her'?[{day:td,flow:null,pain:2,moods:['cansada'],symptoms:['hinchazon'],help:['abrazo','antojo'],note:null}]:null}),
     storage:{from:()=>({createSignedUrls:(ps)=>Promise.resolve({data:ps.map(p=>p.includes('_t')?{path:p,error:'not found'}:{path:p,signedUrl:img(+p.match(/\d+/g).pop())})})})},
     realtime:{setAuth(){}},channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},
     functions:{invoke:()=>Promise.resolve({data:{}})}

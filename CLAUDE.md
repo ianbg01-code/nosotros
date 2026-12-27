@@ -21,14 +21,14 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Cada módulo exporta `TABLES`, `setup(CTX)`, `load()` y `render()`:
   - `extras.js`: Recuerdos, Privado con PIN, cartas, pregunta del día, planes, deseos, me gusta y calendario.
   - `tools.js`: "nos vemos en", la lista de compras, cuentas y respaldo.
-  - `cycle.js`: calendario del ciclo.
+  - `cycle.js`: calendario del ciclo (pestaña principal `v-cycle`, visible si hay ciclo propio o compartido). Cálculo en `cycle-calc.js` (mediana + rango calibrado, lútea 13 o personal, modo preciso temperatura/LH/moco), textos en `cycle-content.js`, importación en `cycle-import.js` (se carga con `import()`). La pareja nunca ve temperatura/LH/moco; lee lo compartido por `partner_cycle_today()`.
   - `cuidado.js`: manual de uso y check-in semanal.
   - `cuidado2.js`: registro `FEATURES` con gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
-- `supabase/schema.sql` → `schema6.sql`: se corren en orden en el SQL Editor y son idempotentes.
+- `supabase/schema.sql` → `schema9.sql`: se corren en orden en el SQL Editor y son idempotentes.
   - El usuario confirmó que corrió hasta **schema5**.
-  - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Falta correr schema6.sql".
+  - **schema6.sql y schema9.sql están pendientes**. Mientras falten, la app muestra "Falta correr schema6/7.sql". Re-correr schema5 restaura los avisos viejos: volver a correr schema9.
 
 ## Reglas (no romper)
 - **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.
@@ -55,6 +55,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `mock6.js` reemplaza `vendor/supabase.js` y acepta estos parámetros de URL: `m=home|empty|nota|answered`, `cy=me|her` y `d=<día del ciclo>`, `k=1` para datos de las funciones nuevas, y `e=1` para simular tablas faltantes.
 - **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs`. Los `ERROR` que salen son los rechazos esperados.
 - **Montos:** `node pruebas/money6.mjs`.
+- **Ciclo:** `node pruebas/ciclo-asserts.mjs` (casos del cálculo), `node pruebas/shots-ciclo.js` (vista en 3 teléfonos; mock acepta `p=1` modo preciso), `node pruebas/sqltest9.mjs` (RLS de schema9).
 - **Contra Supabase real (Node):** usa `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` y solo lecturas anónimas. No crear cuentas.
 
 ## Tareas programadas existentes
@@ -62,7 +63,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - **"Widget: Tiempo juntos":** cada hora.
 
 ## Pendiente / sin comprobar
-- El usuario debe correr `schema6.sql`.
+- El usuario debe correr `schema6.sql` y `schema9.sql`.
 - Faltan pruebas en teléfonos reales:
   - Grabar y escuchar voz en el iPhone (audio/mp4).
   - Vibración en Android.
