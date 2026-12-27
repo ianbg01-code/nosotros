@@ -50,7 +50,7 @@ export const QUESTIONS = [
   '¿Qué es algo que te gustaría que supiera de ti?',
   '¿Cuál es tu estación del año favorita para estar juntos?',
   '¿Qué harías si tuvieras un día entero libre conmigo?',
-  '¿Qué es lo que más te gusta de cómo nos reconciliamos?',
+  '¿Qué es lo que más te gusta de cómo nos entendemos?',
   '¿Qué tipo de casa te imaginas para nosotros?',
   '¿Qué mascota tendríamos y cómo se llamaría?',
   '¿Qué es algo que hacemos mejor juntos que separados?',
@@ -60,7 +60,7 @@ export const QUESTIONS = [
   '¿Qué cambiarías de nuestra rutina?',
   '¿Qué es algo que te da ilusión del futuro?',
   'Si escribieras un libro sobre nosotros, ¿cómo se llamaría?',
-  '¿Qué fue lo primero que te enamoró de mí?',
+  '¿Qué te atrajo de mí la primera vez que platicamos?',
   '¿Cuál es tu plan perfecto para un domingo?',
   '¿Qué es lo más valiente que has hecho?',
   '¿Qué te gustaría que celebráramos aunque sea pequeño?',
@@ -78,7 +78,7 @@ export const QUESTIONS = [
   '¿Qué te gustaría que recordáramos de este año?',
   '¿Qué cosa sencilla te hace feliz?',
   '¿Cuál es tu manera favorita de pasar una noche en casa?',
-  '¿Qué cosa te gustaría que intentáramos cocinar?',
+  '¿Qué te gustaría que nos saliera de milagro en la cocina?',
   '¿Qué te gustaría que te regalara sin motivo?',
   '¿Qué es lo que más te gusta de tu forma de ser?',
   '¿Qué superpoder tendrías y para qué lo usarías conmigo?',
@@ -104,12 +104,12 @@ export const QUESTIONS = [
   '¿Qué tres palabras usarías para describirme?',
   '¿Qué harías en una cita sorpresa para mí?',
   '¿Qué es algo que te hace sentir amado/a sin palabras?',
-  '¿Qué sueño loco tienes que nunca le has contado a nadie?',
+  '¿Qué sueño loco tienes guardado en el corazón?',
   '¿Qué fue lo que más te gustó de tu infancia?',
-  '¿Qué lugar te gustaría que fuera nuestro lugar secreto?',
+  '¿En qué rincón te gustaría que nos sentáramos a platicar toda la tarde?',
   '¿Qué te gustaría que hiciéramos en una noche sin teléfonos?',
   '¿Cuál es la mejor decisión que hemos tomado juntos?',
-  '¿Qué te gustaría que te preguntara más seguido?',
+  '¿Qué pregunta te encantaría que te hiciera de sorpresa?',
   '¿Qué te hace sentir que estamos en el mismo equipo?',
   '¿Qué cosa harías hoy si fuera nuestro último día de vacaciones?',
   '¿Qué es lo que más te gusta de cómo me ves?',
@@ -122,6 +122,52 @@ export const QUESTIONS = [
   '¿Qué te gustaría que te dijera cuando tienes un mal día?',
   '¿Qué te hace sentir que valió la pena conocernos?',
 ];
+
+// Preguntas nuevas. NO se agregan a QUESTIONS: esa lista fija el día de las fechas pasadas (ver pickQuestion).
+export const QUESTIONS_NUEVAS = [
+  '¿Cuál es el plato que te hace sentir en casa?',
+  '¿Qué parte de tu día te gustaría contarme siempre?',
+  '¿Qué rincón de la ciudad te gustaría que visitáramos un domingo?',
+  '¿Qué canción te pone de buenas?',
+  '¿Cuál es el mensaje más bonito que te he mandado?',
+  '¿Qué película de tu infancia te gustaría compartir conmigo?',
+  '¿Qué es lo que más te gusta de mi risa?',
+  '¿Qué te pedirías si nos viéramos ahorita en un café?',
+  '¿Qué sabor de helado nos representa?',
+  '¿Qué te hace reír cuando nada sale bien?',
+  '¿Qué te gustaría que te cocinara algún día?',
+  '¿Qué fue lo más chistoso que nos pasó en una salida?',
+  '¿Qué historia de tu familia te gustaría que conociera?',
+  '¿Qué tipo de sorpresa te haría sonreír todo el día?',
+  '¿Cuál es tu lugar favorito para quedarte callado/a conmigo?',
+  '¿Qué frase de las que me has dicho te gustaría repetir?',
+  '¿Qué te gustaría que nos pasara en un viaje de carretera?',
+  '¿Qué detalle chiquito de mí te hizo sonreír esta semana?',
+  '¿Qué se te antoja cuando piensas en vernos?',
+  '¿Qué improvisaríamos un sábado sin planes?',
+  '¿Qué es lo más bonito que has visto en esta ciudad?',
+  '¿Qué habilidad tuya te gustaría que yo tuviera?',
+  '¿Qué te emociona de nuestra próxima vez?',
+  '¿Qué ritual nuevo te gustaría que inventáramos?',
+  '¿Qué postre compartirías conmigo sin pelearte por la última cucharada?',
+  '¿Qué emoji me describe mejor cuando estoy de buenas?',
+  '¿Qué cosa pesada harías conmigo sin quejarte?',
+  '¿Qué te gustaría que el tiempo nos diera más de?',
+  '¿Qué dibujarías para mí si fueras pintor/a por un día?',
+  '¿Qué te ayuda a desconectarte al final del día?',
+];
+
+// Día de corte: desde esta fecha (Monterrey) la pregunta sale de QUESTIONS + QUESTIONS_NUEVAS.
+export const CUTOFF = '2026-12-22';
+
+// Número de días desde el 1 de enero de 2020 (la misma cuenta que usa la app para elegir la pregunta).
+export const dayIndex = s => Math.round((Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(2020, 0, 1)) / 864e5);
+
+// Pregunta del día 'YYYY-MM-DD'. Antes del corte usa la lista original (así la pregunta de cada fecha pasada no cambia).
+export function pickQuestion(d) {
+  const list = d < CUTOFF ? QUESTIONS : [...QUESTIONS, ...QUESTIONS_NUEVAS];
+  return list[(dayIndex(d) * 37) % list.length];
+}
 
 export const DATE_IDEAS = [
   'Picnic en un parque', 'Noche de películas con palomitas caseras', 'Cocinar algo que nunca hayan probado',
@@ -138,11 +184,15 @@ export const DATE_IDEAS = [
   'Ir a una librería y regalarse un libro', 'Hacer pizza casera', 'Ir a patinar',
   'Ver fotos viejas y contarse historias', 'Hacer ejercicio juntos y luego premio', 'Ir a un jardín botánico',
   'Planear su próximo viaje', 'Cena de puras botanas', 'Ir al boliche',
+  'Cenar en la azotea de un lugar con vista a la ciudad', 'Tour turístico por nuestra propia ciudad', 'Noche de tacos: cada quien elige un puesto nuevo', 'Ir a un tianguis o mercado de fin de semana', 'Clase de cerámica o de cocina por una tarde', 'Caminar a un mirador o cerro cercano al atardecer', 'Sesión de fotos instantáneas en un lugar bonito', 'Desayunar en un lugar que solo sirva un platillo', 'Cine de ciclo o de películas viejas', 'Menú de cinco tiempos en casa, uno cada quien',
 ];
 
 export const WHENS = [
   'cuando estés triste', 'cuando me extrañes', 'cuando no puedas dormir', 'cuando tengas un mal día',
   'cuando estés feliz', 'cuando necesites un abrazo', 'cuando dudes de ti', 'cuando estemos lejos',
+  'cuando se te haga pesado el lunes', 'cuando quieras reírte de algo tonto', 'cuando veas un atardecer bonito',
+  'cuando extrañes mi risa', 'cuando sientas que la semana no te alcanza', 'cuando quieras recordar por qué me elegiste',
+  'cuando necesites un poco de calma', 'cuando te despiertes con ganas de verme',
 ];
 
 // Retos semanales (el de cada semana sale por el número de semana).
@@ -154,6 +204,7 @@ export const RETOS = [
   'Vean el atardecer juntos.', 'Díganse "gracias" por algo pequeño cada día de la semana.', 'Armen una playlist de los dos.',
   'Pasen una tarde sin pantallas.', 'Preparen el desayuno del otro.', 'Hagan algo que nunca han hecho juntos.',
   'Revisen sus fotos viejas y elijan sus favoritas.', 'Un abrazo largo de 20 segundos, todos los días.',
+  'Escríbanse un "buenos días" durante cinco días seguidos.', 'Lean 10 páginas del mismo libro esta semana y platiquen de lo que leyeron.', 'Cada quien prepara una bebida nueva para el otro.', 'Escojan tres lugares que quieran visitar este mes.', 'Un día entero, que el otro decida todo.', 'Graben juntos un audio de 30 segundos con algo bonito.', 'Caminen 30 minutos sin hablar de trabajo.', 'Cada quien escribe un recuerdo del mes y lo lee en voz alta.', 'Aprendan un juego nuevo y jueguen una partida cada noche.', 'Cada quien escoge un ingrediente sorpresa para la cena del otro.',
 ];
 // Esto o aquello: pares para elegir.
 export const PARES = [

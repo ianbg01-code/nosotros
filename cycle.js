@@ -137,11 +137,11 @@ function details(key, title, fill) {
 }
 function view() {
   const box = $('cycleBody'); box.replaceChildren();
-  if (!S.cycle) { box.append(el('p', 'hint', 'Falta correr schema5.sql en Supabase para activar el calendario del ciclo.')); return; }
+  if (!S.cycle) { box.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
   const owner = ownerId();
   if (!owner) { intro(box); return; }
   const mine = owner === ME(), m = model(owner);
-  if (!S.cycle.v7 && mine) box.append(el('p', 'hint warn', 'Falta correr schema9.sql en Supabase para el registro diario, el modo preciso y los aciertos.'));
+  if (!S.cycle.v7 && mine) box.append(el('p', 'hint notice', 'El registro diario, el modo preciso y los aciertos aún se están preparando (schema9.sql).'));
   if (!m) {
     box.append(el('p', 'q', 'Registra el primer día de tu último periodo para empezar.'));
     const b = el('button', 'primary', 'Hoy me bajó'); b.type = 'button'; b.onclick = () => C.busy(b, () => addStart(dayIn(TZ)));

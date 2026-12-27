@@ -23,3 +23,132 @@
 .goalHead b{min-width:0;flex:1;overflow-wrap:anywhere}
 .goalHead button{flex:none}
 .seg.energy button{white-space:normal;line-height:1.15;font-size:13px;padding:6px 4px}
+
+/* ---------- pulido final ---------- */
+.mnl div{padding:12px 14px;border:1px solid rgba(255,255,255,.08)}
+.mnl small{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.cc-week{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.cdoHome .seg button{min-height:44px}
+.estoRow{padding:12px}
+.goalHead{font-weight:600}
+.goalHead b{font-size:17px;line-height:1.25}
+.voiceBox .row .primary{margin-top:0}
+.list .voicePlay{transition:transform 160ms var(--ease-out)}
+.list .voicePlay:active{transform:scale(.92)}
+
+/* Nuestro año */
+.anoCard{margin-top:12px;padding:18px 16px;border-radius:20px;background:linear-gradient(160deg,rgba(255,158,192,.22),rgba(122,79,208,.18)),rgba(255,255,255,.06);border:1px solid var(--line)}
+.anoKicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);text-align:center}
+.anoGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.anoTile{display:grid;gap:2px;padding:12px 10px;border-radius:14px;background:rgba(0,0,0,.2);text-align:center;min-width:0}
+.anoNum{font-size:30px;line-height:1.1;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.anoLabel{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.anoFrase{margin-top:14px;font-size:16px;line-height:1.4;text-align:center;font-style:italic}
+.anoCard .hint{margin-top:10px;text-align:center}
+.anoNoPrint{width:100%;min-height:44px;margin-top:12px}
+@media print{
+  body *{visibility:hidden!important}
+  .anoPrint,.anoPrint *{visibility:visible!important}
+  .anoPrint{position:absolute;left:0;top:0;width:100%;margin:0;background:#fff!important;color:#111!important;border:0;box-shadow:none}
+  .anoPrint .anoTile{background:#f3f3f3!important}
+  .anoPrint .anoNum{color:#c2185b!important}
+  .anoPrint .anoLabel,.anoPrint .anoKicker{color:#444!important}
+  .anoNoPrint{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){.anoCard{transition:none}}
+
+/* Recetas juntos */
+.recipeItem{flex-wrap:wrap}
+.recipeItem>div:first-child{flex:1 1 100%;min-width:0}
+.recipeItem .cookBtn{background:var(--accent);color:#2a1f3a;width:auto;height:auto;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px}
+.recipeNotes { margin: 6px 0 0; white-space: pre-line; font-size: .92em; opacity: .85; }
+
+/* Lugares por probar: botones de tipo y filtro (4-5 por fila) en pantallas angostas */
+.lugaresFiltro button,.lugaresKind button{font-size:13px;padding:10px 2px;white-space:nowrap}
+
+.lugaresCard>div:first-child{flex:1 1 auto;min-width:0}
+.list .lugaresAct{width:auto;height:44px;padding:0 14px;border-radius:999px;white-space:nowrap;font-size:14px}
+
+/* Rutina compartida */
+.routineBox .q{margin:0}
+.routineDone{color:var(--accent);margin:6px 0 0}
+.routineAdd{margin-top:14px;flex-wrap:wrap}
+.routineAdd input{flex:1 1 100%;min-width:0}
+.routineAdd select,.routineAdd button{flex:1 1 0}
+.list li .routineTxt{flex:1;min-width:0}
+.routineAdd select{min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:inherit;font:inherit;padding:0 10px}
+.list .routineChk{width:44px;height:44px;border-radius:50%;border:2px solid var(--accent);background:none;color:var(--accent);font-size:18px;font-weight:700;display:grid;place-items:center;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.list .routineChk[aria-pressed="true"]{background:var(--accent);color:#2a1f3a}
+.list .routineChk:active{transform:scale(.92)}
+@media (prefers-reduced-motion: reduce){ .list .routineChk{transition:none} }
+
+/* Tradiciones anuales: en pantallas angostas la tarjeta se apila y los botones bajan a otra línea */
+.list li.tradLi{flex-direction:column;align-items:stretch}
+.tradAcc{flex-wrap:wrap;margin-top:8px}
+.tradAcc .primary.small{white-space:normal;min-height:44px;text-align:center}
+
+/* inicio nuevo */
+.inicioNuevo{display:grid;gap:12px;margin-top:14px}
+.inicioNuevo>*{animation:nuevoIn .6s var(--ease-out) both}
+.inicioNuevo>:nth-child(2){animation-delay:.06s}
+.inicioNuevo>:nth-child(3){animation-delay:.12s}
+.inicioNuevo>:nth-child(4){animation-delay:.18s}
+@keyframes nuevoIn{from{opacity:0;transform:translateY(8px)}}
+
+/* Invitación: el código en grande, con guion ámbar en medio */
+.invite{position:relative;overflow:hidden;margin-top:12px;padding:20px 18px 18px;border-radius:26px;color:#fff;animation:nuevoIn .6s var(--ease-out) both;
+  background:radial-gradient(120% 90% at 100% 0,rgba(255,158,192,.32),transparent 60%),linear-gradient(160deg,rgba(255,255,255,.14),rgba(20,14,40,.38))}
+.inviteArt{position:absolute;right:10px;top:12px;width:92px;height:auto;color:#ffb3cd;pointer-events:none}
+.inviteKick{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#ffc4d8}
+.inviteTitle{font-size:21px;line-height:1.2;font-weight:700;letter-spacing:-.01em;margin-top:6px;max-width:13ch}
+.inviteCode{margin:16px 0 0;font-size:34px;font-weight:800;letter-spacing:.14em;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(255,158,192,.45);overflow-wrap:anywhere}
+.inviteCode i{font-style:normal;color:#ffbd59;padding:0 .08em}
+.inviteHint{font-size:13px;line-height:1.4;color:var(--soft);max-width:30ch;margin-top:10px}
+.inviteBtn{width:100%;min-height:48px;margin-top:14px}
+
+/* Aviso de notificaciones: violeta, con campana que late despacio */
+.pushNudge{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;padding:16px;border-radius:22px;
+  background:linear-gradient(135deg,rgba(122,79,208,.34),rgba(255,255,255,.06))}
+.pushBell{width:46px;height:46px;color:#d9c7ff;overflow:visible}
+.pushBell circle{transform-box:fill-box;transform-origin:center;animation:pulsoPunto 2.6s ease-in-out infinite}
+@keyframes pulsoPunto{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+.pushKick{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cbb6ff}
+.pushTitle{font-size:17px;font-weight:700;line-height:1.25;margin-top:4px}
+.pushHint{font-size:13.5px;line-height:1.4;color:var(--soft);margin-top:6px}
+.pushActs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pushActs .primary{min-height:44px;flex:0 0 auto}
+.pushLater{min-height:44px;padding:0 12px;border:0;background:none;color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+
+/* Vales por canjear: boleto con perforación y número grande */
+.ticket{display:flex;align-items:stretch;width:100%;min-height:64px;padding:0;text-align:left;color:#fff;cursor:pointer;
+  border:1px solid rgba(255,189,89,.38);border-radius:18px;overflow:hidden;
+  background:linear-gradient(100deg,rgba(255,189,89,.28),rgba(255,189,89,.07) 72%);transition:transform 180ms var(--ease-out)}
+.tkNum{flex:0 0 auto;width:66px;display:grid;place-items:center;font-size:30px;font-weight:800;line-height:1;color:#ffd58a;font-variant-numeric:tabular-nums;border-right:1.5px dashed rgba(255,213,138,.6)}
+.tkTxt{flex:1;min-width:0;display:grid;gap:2px;align-content:center;padding:12px 12px}
+.tkTxt b{font-size:16px;font-weight:700}
+.tkTxt small{font-size:12.5px;color:var(--soft)}
+.ticket .chev{flex:none;align-self:center;width:18px;height:18px;margin-right:14px;color:#ffd58a}
+.ticket:active{transform:scale(.98)}
+
+/* Accesos a un toque: tres tarjetas con su propio color de acento (línea superior) */
+.accesos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.acc{--c:#ff9ec0;position:relative;display:grid;justify-items:start;align-content:start;gap:9px;min-height:84px;padding:14px 10px 11px;border:1px solid rgba(255,255,255,.12);border-radius:18px;
+  background:rgba(255,255,255,.06);color:#fff;text-align:left;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:.01em;cursor:pointer;transition:transform 180ms var(--ease-out),background-color 180ms var(--ease-out)}
+.acc::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 3px 3px;background:var(--c)}
+.acc svg{width:28px;height:28px;color:var(--c)}
+.acc-ambar{--c:#ffbd59}
+.acc-violeta{--c:#b79bff}
+.acc:active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){.acc:hover{background:rgba(255,255,255,.12)}}
+
+@media (prefers-reduced-motion: reduce){
+  .inicioNuevo>*,.invite{animation:none}
+  .pushBell circle{animation:none}
+  .ticket,.acc{transition:none}
+}
+/* lugares-cita: botón para mandar un lugar a la ruleta de citas */
+.lugaresPend{flex-wrap:wrap}
+.lugaresPend>div:first-child{flex:1 1 100%}
+.list .lugaresPend>.lugaresAct{margin-left:auto}
+.list .lugaresCita{display:inline-flex;align-items:center;width:auto;height:auto;min-height:44px;margin-top:6px;padding:0 14px;border-radius:999px;font-size:13px;letter-spacing:.02em;white-space:normal;text-align:left}
+.list .lugaresCita:disabled{opacity:.6}

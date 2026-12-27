@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Identidad visual de Nosotros
+   Capa de diseño: solo añade reglas, no renombra ni quita clases ni ids.
+   Se carga después de styles.css y cuidado.css (gana en empate de especificidad).
+   Solo transform y opacity en movimiento; respaldo en prefers-reduced-motion.
+   Sin imágenes externas: todo es gradiente, forma CSS o SVG en data: (img-src lo permite).
+   ========================================================================== */
+
+/* ---------- 1. Tokens: acentos por área ---------- */
+:root{
+  --c-rosa:#ff9ec0;     /* Nosotros, afecto */
+  --c-ambar:#ffb36b;    /* Día a día, cosas prácticas */
+  --c-violeta:#b7a0ff;  /* Fechas y planes */
+  --c-menta:#8fe3b0;    /* Juegos */
+  --c-cielo:#8ec5ff;    /* App */
+}
+.menu[data-grupo=dia]{--acc:var(--c-ambar)}
+.menu[data-grupo=nosotros]{--acc:var(--c-rosa)}
+.menu[data-grupo=fechas]{--acc:var(--c-violeta)}
+.menu[data-grupo=juegos]{--acc:var(--c-menta)}
+.menu[data-grupo=app]{--acc:var(--c-cielo)}
+h2.sub:has(+ .menu[data-grupo=dia]){--acc:var(--c-ambar)}
+h2.sub:has(+ .menu[data-grupo=nosotros]){--acc:var(--c-rosa)}
+h2.sub:has(+ .menu[data-grupo=fechas]){--acc:var(--c-violeta)}
+h2.sub:has(+ .menu[data-grupo=juegos]){--acc:var(--c-menta)}
+h2.sub:has(+ .menu[data-grupo=app]){--acc:var(--c-cielo)}
+/* cada pantalla con su propio matiz en el punto de la cabecera */
+#v-home>.top{--acc:var(--c-rosa)}
+#v-memories>.top{--acc:var(--c-violeta)}
+#v-letters>.top{--acc:var(--c-ambar)}
+#v-plans>.top{--acc:var(--c-menta)}
+#v-more>.top{--acc:var(--c-cielo)}
+/* hojas: el acento sigue al grupo al que pertenecen */
+.sheet{--acc:var(--accent)}
+.sheet:has(#p-shop.on),.sheet:has(#p-money.on),.sheet:has(#p-cycle.on){--acc:var(--c-ambar)}
+.sheet:has(#p-checkin.on),.sheet:has(#p-phrases.on),.sheet:has(#p-manual.on){--acc:var(--c-rosa)}
+.sheet:has(#p-meet.on),.sheet:has(#p-calendar.on),.sheet:has(#p-events.on){--acc:var(--c-violeta)}
+.sheet:has(#p-backup.on),.sheet:has(#p-settings.on){--acc:var(--c-cielo)}
+
+/* ---------- 2. Fondo con profundidad ---------- */
+/* Todo va como capas del propio fondo de body (fijo): así queda debajo de todo el contenido.
+   Capas: grano (dos puntitos), viñeta, calor ámbar/rosa y los tres halos originales. */
+body{background-image:
+  radial-gradient(rgba(255,255,255,.07) .6px,transparent .8px),
+  radial-gradient(rgba(0,0,0,.12) .6px,transparent .8px),
+  radial-gradient(120% 75% at 50% 0,transparent 55%,rgba(6,5,14,.42) 100%),
+  radial-gradient(54% 34% at 92% 4%,rgba(255,184,110,.2),transparent 70%),
+  radial-gradient(42% 28% at 4% 96%,rgba(255,158,192,.14),transparent 70%),
+  radial-gradient(70% 45% at 10% 5%,#3f6fe0 0,transparent 62%),
+  radial-gradient(60% 45% at 95% 60%,#d0508f 0,transparent 60%),
+  radial-gradient(50% 35% at 70% 0,#7a4fd0 0,transparent 60%);
+  background-size:3px 3px,4px 4px,auto,auto,auto,auto,auto,auto;
+  background-position:0 0,2px 1px,0 0,0 0,0 0,0 0,0 0,0 0}
+
+/* ---------- 3. Tipografía con carácter (solo pila del sistema) ---------- */
+body{font-feature-settings:"kern" 1,"liga" 1;letter-spacing:-.003em}
+h1,h2,h3{text-wrap:balance}
+.top h1{font-weight:800;letter-spacing:-.03em}
+.top h1::before{content:"";display:inline-block;width:7px;height:7px;margin-right:10px;vertical-align:middle;border-radius:50%;
+  background:var(--acc,var(--accent));
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--acc,var(--accent)) 18%,transparent),0 0 14px color-mix(in srgb,var(--acc,var(--accent)) 60%,transparent)}
+.kicker{letter-spacing:.12em}
+.big,.chip,.cal .day,.balance b,.anoNum,.meet .count,.timeline .year,.mom small,.badge,.amt{font-variant-numeric:tabular-nums lining-nums}
+.big{font-weight:800;letter-spacing:-.03em}
+.quote{font-weight:500}
+
+/* encabezados de sección: línea fina + marca en el acento del área */
+.sub{display:flex;align-items:center;gap:10px;margin:30px 4px 10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.74)}
+.sub::before{content:"";flex:none;width:6px;height:6px;transform:rotate(45deg);background:var(--acc,var(--accent));
+  box-shadow:0 0 10px color-mix(in srgb,var(--acc,var(--accent)) 70%,transparent)}
+.sub::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc,var(--accent)) 60%,transparent),rgba(255,255,255,.08) 65%,transparent)}
+
+/* ---------- 4. Menú Más: tarjetas con composición propia ---------- */
+.menu{position:relative;overflow:hidden;padding:6px 0;
+  background-image:radial-gradient(90% 130% at 0 0,color-mix(in srgb,var(--acc,var(--accent)) 22%,transparent),transparent 62%),
+    linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 55%,rgba(255,255,255,.12));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 16px 36px rgba(0,0,0,.3)}
+.menu::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--acc,var(--accent));opacity:.9}
+.menu button{min-height:60px;padding:14px 16px 14px 20px}
+.menu button>span{font-weight:600;letter-spacing:-.005em}
+.menu button>svg:not(.chev){color:var(--acc,var(--accent));background:color-mix(in srgb,var(--acc,var(--accent)) 20%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc,var(--accent)) 38%,transparent),0 4px 12px color-mix(in srgb,var(--acc,var(--accent)) 22%,transparent)}
+.menu .chev{opacity:.5}
+.menu button:active{background:color-mix(in srgb,var(--acc,var(--accent)) 14%,transparent);transform:scale(.985)}
+.menu button{border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+
+/* ---------- 5. Botones primarios con brillo interno ---------- */
+.primary{background:linear-gradient(180deg,#ffffff 0%,#ffffff 46%,#f2e3ee 100%);
+  box-shadow:inset 0 1px 0 #ffffff,inset 0 -2px 0 rgba(42,31,58,.1),0 10px 24px -10px rgba(255,158,192,.7)}
+.primary:active{transform:scale(.97) translateY(1px);box-shadow:inset 0 2px 5px rgba(42,31,58,.2),0 2px 8px -6px rgba(255,158,192,.6)}
+.primary.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.note .primary{background:linear-gradient(180deg,#3a2d4f 0%,#2a1f3a 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 18px -8px rgba(42,31,58,.7)}
+
+/* ---------- 6. Tarjetas glass con luz propia ---------- */
+.hero{background-image:radial-gradient(80% 70% at 100% 0,rgba(255,158,192,.24),transparent 62%),
+  linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.08) 55%,rgba(255,255,255,.15))}
+.hero .big{background:linear-gradient(180deg,#fff 40%,rgba(255,226,236,.82));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- 7. Hojas con asa y encabezado expresivo ---------- */
+.sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;border-radius:24px 24px 0 0;pointer-events:none;
+  background:radial-gradient(75% 100% at 50% 0,color-mix(in srgb,var(--acc) 20%,transparent),transparent 75%)}
+.handle{width:46px;height:4px;margin-left:-23px;border-radius:4px;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.95}
+.sheet>header{padding-top:22px}
+.sheet>header::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:linear-gradient(90deg,var(--acc),rgba(255,255,255,.05) 80%,transparent);opacity:.6}
+.sheet h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.sheet h2::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 9px 4px 0;vertical-align:middle;background:var(--acc)}
+
+/* ---------- 8. Barra inferior: letra legible (B3) ---------- */
+.tabbar button{font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.tabbar button[aria-current]{font-weight:700}
+@media (max-width:360px){.tabbar button{font-size:12px}}
+
+/* ---------- 9. Objetivos táctiles (B2) ---------- */
+.buy{min-height:44px;padding:8px 14px}
+
+/* ---------- 10. Listas con aparición escalonada (solo transform y opacity) ---------- */
+@keyframes medra{from{opacity:0;transform:translateY(10px)}}
+.menu>button,.list>li:not(.justdone):not(.new),.feed>li:not(.new),.letters>li,.cal>li{
+  animation:medra 460ms var(--ease-out) both;animation-delay:var(--d,0ms)}
+:is(.menu>button,.list>li,.feed>li,.letters>li,.cal>li):nth-child(2){--d:45ms}
+:is(.menu>button,.list>li,.feed>li,.letters>li,.cal>li):nth-child(3){--d:90ms}
+:is(.menu>button,.list>li,.feed>li,.letters>li,.cal>li):nth-child(4){--d:135ms}
+:is(.menu>button,.list>li,.feed>li,.letters>li,.cal>li):nth-child(5){--d:180ms}
+:is(.menu>button,.list>li,.feed>li,.letters>li,.cal>li):nth-child(6){--d:225ms}
+:is(.menu>button,.list>li,.feed>li,.letters>li,.cal>li):nth-child(n+7){--d:270ms}
+
+/* ---------- 11. Estados vacíos con escena SVG (sin imágenes externas) ---------- */
+li.none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+li.none::before,.empty::before{content:"";display:block;flex:none;width:76px;height:54px;margin:0 auto 2px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 52'%3E%3Cg fill='none' stroke='%23ff9ec0' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M38 9a14 14 0 1 0 15 19 11 11 0 0 1-15-19z'/%3E%3Cpath d='M8 42h56' stroke-dasharray='1.5 5' opacity='.55'/%3E%3Cpath d='M57 6v7M53.5 9.5h7' stroke='%23ffb36b'/%3E%3C/g%3E%3Cpath d='M22 35c-4-2.4-6-4.6-6-7.4 0-1.6 1.2-2.8 2.7-2.8 1 0 1.9.6 2.3 1.4.4-.8 1.3-1.4 2.3-1.4 1.5 0 2.7 1.2 2.7 2.8 0 2.8-2 5-5 7.4z' fill='%23ff9ec0' opacity='.85'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ---------- 12. Toque final: superficies y pulsos sutiles ---------- */
+.ping{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 18px rgba(0,0,0,.2)}
+.ping:active{transform:scale(.94)}
+.top .add{box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+
+/* ---------- 13. Movimiento reducido (B6: .beat y los demás quedan cubiertos) ---------- */
+@media (prefers-reduced-motion:reduce){
+  .beat,.env.ready .envIc{animation:none}
+  #s-loading{animation-name:fade}
+  .menu>button,.list>li,.feed>li,.letters>li,.cal>li{animation:none}
+  .sub::before{transition:none}
+}

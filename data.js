@@ -187,12 +187,29 @@ export const MOODS = {
   detallito: ['Un detallito', '#d0709a', 0, '<circle cx="12" cy="6.5" r="3" fill="{c}"/><circle cx="17.5" cy="10.5" r="3" fill="{c}"/><circle cx="15.5" cy="17" r="3" fill="{c}"/><circle cx="8.5" cy="17" r="3" fill="{c}"/><circle cx="6.5" cy="10.5" r="3" fill="{c}"/><circle cx="12" cy="12" r="2.4" fill="{b}"/>'],
   buenosdias: ['Buenos días', '#e0a030', 0, fl('M6 17a6 6 0 0 1 12 0z') + ln('M2 17h20M12 5v3M4.5 9l2 2M19.5 9l-2 2')],
   hablemos: ['Hablemos', '#4aa38a', 0, '<path d="M3 4h11v8H8l-3 3v-3H3z" fill="none" stroke="{c}" stroke-width="1.8" stroke-linejoin="round"/>' + fl('M11 10h10v8h-1.5v3L16.5 18H11z')],
-  auto: ['Pasa por mí', '#4f6fb0', 0, fl('M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v5H3z') + '<circle cx="7.5" cy="18" r="2" fill="{c}" stroke="{b}" stroke-width="1.2"/><circle cx="16.5" cy="18" r="2" fill="{c}" stroke="{b}" stroke-width="1.2"/>']
+  auto: ['Pasa por mí', '#4f6fb0', 0, fl('M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v5H3z') + '<circle cx="7.5" cy="18" r="2" fill="{c}" stroke="{b}" stroke-width="1.2"/><circle cx="16.5" cy="18" r="2" fill="{c}" stroke="{b}" stroke-width="1.2"/>'],
+  agradecido: ['Agradecido', '#c9884a', 1, ln('M6.8 11q1.7-2 3.4 0') + ln('M13.8 11q1.7-2 3.4 0') + ln('M8.5 15q3.5 3 7 0') + dot(6.3, 14, 1.2) + dot(17.7, 14, 1.2)],
+  relajado: ['Relajado', '#58a0a0', 0, ln('M3 9q3-3 6 0t6 0t6 0') + ln('M3 14q3-3 6 0t6 0t6 0') + ln('M3 19q3-3 6 0t6 0t6 0')],
+  esperanzado: ['Esperanzado', '#6aa84f', 0, ln('M12 21v-9') + fl('M12 12C12 7 8 5 4 5c0 4 3 7 8 7z') + fl('M12 14c0-4 3-6 7-6 0 4-2.5 6-7 6z')],
+  inspirado: ['Inspirado', '#e0b030', 0, fl('M12 2.5a6.5 6.5 0 0 0-3.5 12v2.5h7v-2.5A6.5 6.5 0 0 0 12 2.5z') + fl('M9 19h6v1.5a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 20.5z')],
+  motivado: ['Motivado', '#e08a2f', 0, fl('M13 2L5 13.5h6L10 22l9-12h-6z')],
+  creativo: ['Creativo', '#b05fb0', 0, fl('M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 3L8 18z') + fl('M3.5 21.5l1.2-3.8 2.6 2.6z')],
+  curioso: ['Curioso', '#4f8fc0', 0, ring(10, 10, 6) + ln('M14.5 14.5L21 21')],
+  nostalgico: ['Nostálgico', '#a08a6a', 0, '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="{c}" stroke-width="2"/>' + fl('M6 17l4-5 3 3.5 2-2.5 3 4z') + '<circle cx="9" cy="9.5" r="1.5" fill="{c}"/>'],
+  solo: ['Me siento solo', '#6a7a9a', 1, dot(8.5, 10.5) + dot(15.5, 10.5) + ln('M8.5 16.5q3.5-2 7 0') + fl('M12 3.5q1.5 2 0 3a1.5 1.5 0 0 1 0-3z')],
+  abrumado: ['Abrumado', '#8a6a8a', 0, fl('M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5z') + '<path d="M9 21v1.5M12.5 21v1.5M16 21v1.5" stroke="{c}" stroke-width="1.6" stroke-linecap="round"/>'],
+  avergonzado: ['Avergonzado', '#d07a8a', 1, dot(8.5, 10) + dot(15.5, 10) + ln('M10 16h4') + dot(6.5, 13.5, 1.6) + dot(17.5, 13.5, 1.6)],
+  leyendo: ['Leyendo', '#8a6a4a', 0, fl('M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z') + fl('M20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z')],
+  paseando: ['De paseo', '#5f9a6a', 0, fl('M12 2.5l6 8h-3.5l4 5.5H5.5l4-5.5H6z') + fl('M11 16h2v5h-2z')],
+  lluvia: ['Está lloviendo', '#5f80a8', 0, fl('M7 15a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 5.5a4.5 4.5 0 0 1 .5 9.5z') + ln('M8 18v2.5M12 18v3M16 18v2.5')],
+  mascota: ['Con la mascota', '#b08050', 0, '<circle cx="6.5" cy="10" r="2" fill="{c}"/><circle cx="10.5" cy="6" r="2" fill="{c}"/><circle cx="14.5" cy="6" r="2" fill="{c}"/><circle cx="18" cy="10" r="2" fill="{c}"/>' + fl('M12 11c-3 0-5.5 3-5.5 5.5 0 2 1.5 2.800 3 2.5 1-.2 1.5-.5 2.5-.5s1.5.3 2.5.5c1.5.3 3-.5 3-2.5C17.5 14 15 11 12 11z')],
+  siesta: ['De siesta', '#7a7ab0', 0, ln('M5 5h6.5L5 12.5h6.5') + ln('M14 12h4.5L14 18h4.5')],
+  doctor: ['En el doctor', '#4f9a9a', 0, fl('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z')]
 };
 
 // Secciones del selector. Las que empiezan con # son títulos.
-export const ORDER = ['#Cómo me siento', 'feliz', 'tranquilo', 'emocionado', 'entusiasmado', 'orgulloso', 'enamorado', 'extrano', 'pensando', 'abrazo', 'travieso', 'aburrido', 'cansado', 'singanas', 'confundido', 'preocupado', 'nervioso', 'estresado', 'asustado', 'triste', 'molesto', 'enfermo', 'frio', 'calor',
-  '#Qué estoy haciendo', 'trabajando', 'reunion', 'clase', 'estudiando', 'ejercicio', 'manejando', 'camino', 'viaje', 'casa', 'mercado', 'compras', 'comiendo', 'hambre', 'cocinando', 'cafe', 'bano', 'popo', 'regadera', 'dormido', 'serie', 'jugando', 'musica', 'fiesta', 'platicar', 'llamame', 'esperando', 'nomolestar', 'bateria',
+export const ORDER = ['#Cómo me siento', 'feliz', 'tranquilo', 'emocionado', 'entusiasmado', 'orgulloso', 'enamorado', 'extrano', 'pensando', 'abrazo', 'travieso', 'aburrido', 'cansado', 'singanas', 'relajado', 'agradecido', 'esperanzado', 'inspirado', 'motivado', 'curioso', 'nostalgico', 'avergonzado', 'solo', 'abrumado', 'confundido', 'preocupado', 'nervioso', 'estresado', 'asustado', 'triste', 'molesto', 'enfermo', 'frio', 'calor',
+  '#Qué estoy haciendo', 'trabajando', 'reunion', 'clase', 'estudiando', 'ejercicio', 'leyendo', 'paseando', 'manejando', 'camino', 'viaje', 'casa', 'mercado', 'compras', 'comiendo', 'hambre', 'cocinando', 'cafe', 'bano', 'popo', 'regadera', 'dormido', 'siesta', 'creativo', 'mascota', 'doctor', 'lluvia', 'serie', 'jugando', 'musica', 'fiesta', 'platicar', 'llamame', 'esperando', 'nomolestar', 'bateria',
   '#Entre tú y yo 🔥', 'ganas', 'beso', 'mimos', 'pensandocosas', 'mirada', 'mensajepicante', 'vino', 'velas', 'cita', 'peli', 'casasola', 'dormir', 'anoche', 'cama', 'ducha', 'masaje', 'sorpresa', 'escapada', 'detallito', 'buenosdias', 'hablemos', 'auto'];
 
 // Los de "Entre tú y yo": la notificación no dice cuál es (se ve en la pantalla bloqueada).

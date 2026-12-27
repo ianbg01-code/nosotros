@@ -1,6 +1,6 @@
 # Nosotros: contexto para Claude Code
 
-PWA privada para una pareja a distancia (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
+PWA privada para una pareja de la misma ciudad (no es a distancia; se ven seguido, pero todavía no viven juntos) (él usa Android y ella iPhone; ella no usa Claude). Todo está pensado para el teléfono. La app y el usuario hablan en **español de México**.
 En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la rama `main`, así que hacer push a main es publicar.
 
 ## Stack
@@ -23,12 +23,16 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `tools.js`: "nos vemos en", la lista de compras, cuentas y respaldo.
   - `cycle.js`: calendario del ciclo (pestaña principal `v-cycle`, visible si hay ciclo propio o compartido). Cálculo en `cycle-calc.js` (mediana + rango calibrado, lútea 13 o personal, modo preciso temperatura/LH/moco), textos en `cycle-content.js`, importación en `cycle-import.js` (se carga con `import()`). La pareja nunca ve temperatura/LH/moco; lee lo compartido por `partner_cycle_today()`.
   - `cuidado.js`: manual de uso y check-in semanal.
-  - `cuidado2.js`: registro `FEATURES` con gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
+  - `cuidado2.js`: registro `FEATURES` con vales, paseos, consuelo, recetas, canción de la semana, lugares por probar, rutina, tradiciones, "Nuestro año", gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
 - `supabase/schema.sql` → `schema9.sql`: se corren en orden en el SQL Editor y son idempotentes.
   - El usuario confirmó que corrió hasta **schema5**.
-  - **schema6.sql y schema9.sql están pendientes**. Mientras falten, la app muestra "Falta correr schema6/7.sql". Re-correr schema5 restaura los avisos viejos: volver a correr schema9.
+  - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Esta parte aún se está preparando".
+  - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
+  - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
+  - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
+  - **schema9.sql** (ciclo: registro diario `cycle_logs`, `cycle_predictions`, modo, compartir selectivo, `partner_cycle_today()`) va después de schema8. Re-correr schema5 restaura los avisos viejos del ciclo: volver a correr schema9.
 
 ## Reglas (no romper)
 - **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.
@@ -53,7 +57,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   2. Corre `node pruebas/shots6.js`. Usa Playwright en iPhone 13, iPhone SE y Pixel 7, guarda capturas en `pruebas/shots6/` e imprime los errores de consola por teléfono; debe salir `[]`.
   3. Corre `node pruebas/writes6.js` para probar escrituras.
   - `mock6.js` reemplaza `vendor/supabase.js` y acepta estos parámetros de URL: `m=home|empty|nota|answered`, `cy=me|her` y `d=<día del ciclo>`, `k=1` para datos de las funciones nuevas, y `e=1` para simular tablas faltantes.
-- **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs`. Los `ERROR` que salen son los rechazos esperados.
+- **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs` y `node sqltest7.mjs` (vales y paseos). Hojas (servidor en :8766; `pruebas/sw.js` prueba el modo sin señal y `pruebas/mejoras1.js` los textos de reto y Esto o aquello): `node pruebas/vales.js`, `paseos.js`, `consuelo.js`, `sinfecha.js` y `<función>-ui.js` (ano, recetas, cancion, lugares, rutina, tradiciones). Los `ERROR` que salen son los rechazos esperados.
 - **Montos:** `node pruebas/money6.mjs`.
 - **Ciclo:** `node pruebas/ciclo-asserts.mjs` (casos del cálculo), `node pruebas/shots-ciclo.js` (vista en 3 teléfonos; mock acepta `p=1` modo preciso), `node pruebas/sqltest9.mjs` (RLS de schema9).
 - **Contra Supabase real (Node):** usa `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` y solo lecturas anónimas. No crear cuentas.
@@ -62,8 +66,13 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - **Revisión de seguridad semanal:** domingos a la 1:23 pm, hora de Monterrey. Actualiza `vendor/supabase.js` dentro de 2.x, hace chequeos anónimos de solo lectura y hace commit a main.
 - **"Widget: Tiempo juntos":** cada hora.
 
+## Ideas aprobadas por el usuario (orden sugerido)
+- Hecho: Vales, Bitácora de paseos, Caja de consuelo, Recetas juntos, Canción de la semana, Lugares por probar, Rutina compartida, Tradiciones anuales y Nuestro año (todo en schema7.sql salvo Nuestro año, que no usa tabla nueva; paseos y recetas sin foto por ahora). Descartadas por ya existir: Una línea al día (≈ Frasco de gratitud) y Ruleta de cariño (≈ frase del día).
+- La lista de ideas aprobadas está completa. Para nuevas funciones se usó un flujo de fragmentos (código, SQL, mock, pruebas) que se integra y revisa antes del commit.
+- Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
+
 ## Pendiente / sin comprobar
-- El usuario debe correr `schema6.sql` y `schema9.sql`.
+- El usuario debe correr `schema6.sql`, `schema7.sql`, `schema8.sql` (o `schema6a8.sql`) y luego `schema9.sql`.
 - Faltan pruebas en teléfonos reales:
   - Grabar y escuchar voz en el iPhone (audio/mp4).
   - Vibración en Android.
@@ -73,3 +82,8 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - Ocultar la pregunta del día cuando ambos ya respondieron.
   - Unir Respaldo con Ajustes.
   - Unir "Próxima vez" con "Fechas importantes".
+
+## Ola 2 (hecha en la rama, sin publicar)
+- `identidad.css` (capa visual propia, va en el caché de `sw.js`), tarjetas de Inicio (invitación, avisos, accesos, vales), reintentos de red, preguntas nuevas con corte por fecha (`CUTOFF` en `ideas.js`), lugares en la ruleta de citas.
+- Pruebas nuevas: `inicio-ui.js`, `robustez-ui.js`, `preguntas.mjs`, `sqltest8.mjs`.
+- Falta: interruptor de C4 en la app; C7 (nombres de fechas en pantalla bloqueada) sigue como decisión del usuario.

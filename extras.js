@@ -1,6 +1,6 @@
 // Recuerdos, cartas, pregunta del día, planes, deseos, calendario y la sección privada.
 import { SUPABASE_URL, SUPABASE_KEY, TIME_ZONE } from './config.js';
-import { QUESTIONS, DATE_IDEAS, WHENS } from './ideas.js';
+import { DATE_IDEAS, WHENS, dayIndex, pickQuestion } from './ideas.js';
 
 export const TABLES = ['photos', 'moments', 'letters', 'answers', 'plans', 'wishes', 'wish_bought', 'likes'];
 let C, sb, S, $, el;
@@ -9,7 +9,6 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Fecha de hoy en Monterrey, como "2026-12-21".
 const ymd = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-const dayIndex = s => Math.round((Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) - Date.UTC(2020, 0, 1)) / 864e5);
 const fmt = s => C.fmtDay(C.parseDay(s));
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const fmtShort = s => C.parseDay(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -23,6 +22,8 @@ export function setup(ctx) {
 export async function load() {
   const cid = S.me.couple_id, q = t => sb.from(t).select('*').eq('couple_id', cid);
   const since = ymd(new Date(Date.now() - 40 * 864e5));
+  // Lugares por probar sin visitar: alimentan la ruleta de citas. Si falta la tabla, no pasa nada.
+  const pendP = sb.from('todo_places').select('name').eq('couple_id', cid).is('done_on', null).limit(200).then(x => x.error ? [] : x.data || [], () => []);
   const r = await Promise.all([
     q('photos').order('taken_on', { ascending: false }).order('id', { ascending: false }).limit(600),
     q('moments').order('date'),
@@ -35,6 +36,7 @@ export async function load() {
     q('likes').order('created_at', { ascending: false }),
   ]);
   const bad = r.find(x => x.error);
+  S.placesPend = (await pendP).map(p => p.name);
   if (bad) {
     const m = (bad.error.code || '') + ' ' + (bad.error.message || '');
     if (/PGRST20|42P01|42883|schema cache|does not exist|Could not find/i.test(m)) { S.v2 = false; return; }
@@ -97,7 +99,12 @@ async function uploadPhoto(file, { caption = null, taken_on, priv = false }) {
   const up2 = await sb.storage.from('fotos').upload(tPath(path), small.blob, opts);
   const { data, error } = await sb.from('photos').insert({ couple_id: S.me.couple_id, user_id: ME(), path, caption, taken_on, private: priv, width: big.w, height: big.h }).select().single();
   if (error) { await sb.storage.from('fotos').remove([path, tPath(path)]); throw error; }
-  if (up2.error) console.warn('miniatura', up2.error.message);
+  // Si la miniatura no se guardó, la foto grande hace de respaldo (la app ya cae a ella al mostrar el álbum).
+  if (up2.error) {
+    const again = await sb.storage.from('fotos').upload(tPath(path), big.blob, opts);
+    if (again.error) console.warn('miniatura', again.error.message);
+    setTimeout(() => C.toast('Miniatura en respaldo: usamos la foto grande 📷'), 2800);
+  }
   return data;
 }
 function bindPick(inputId, prevId, textId, label) {
@@ -134,8 +141,8 @@ export function showView(v) {
   if (view === 'memories' && v !== 'memories') lockPrivate();
   view = v;
   document.querySelectorAll('.view').forEach(x => { x.hidden = x.id !== 'v-' + v; });
-  const tab = v;
-  document.querySelectorAll('#tabbar button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === tab));
+  // aria-current="page" solo en la pestaña activa; toggleAttribute dejaba aria-current="" (no se anuncia).
+  document.querySelectorAll('#tabbar button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   window.scrollTo(0, scrolls[v] || 0);
   const cur = $('v-' + v); cur.classList.remove('enter'); void cur.offsetWidth; cur.classList.add('enter');
   placePill();
@@ -190,7 +197,7 @@ export function sheetClosed() { if (pinMode && !unlocked) pinMode = null; }
 // ---------- pregunta del día ----------
 let qKey = '', qWasOpen = false;
 function renderQuestion() {
-  const d = ymd(), q = QUESTIONS[(dayIndex(d) * 37) % QUESTIONS.length];
+  const d = ymd(), q = pickQuestion(d);
   const mine = S.answers.find(a => a.user_id === ME() && a.qday === d);
   const theirs = S.answers.find(a => a.user_id !== ME() && a.qday === d);
   const p = C.partner();
@@ -258,7 +265,7 @@ function bindMemories() {
   prepPhoto.observe($('p-photoAdd'), { attributes: true }); prepPhoto.observe($('p-moment'), { attributes: true });
   $('photoForm').onsubmit = async e => {
     e.preventDefault();
-    const f = $('photoFile').files[0]; if (!f) return;
+    const f = $('photoFile').files[0]; if (!f) { C.toast('Elige una foto primero'); return; }
     try {
       await C.busy($('photoSave'), () => uploadPhoto(f, { caption: $('photoCap').value.trim() || null, taken_on: $('photoDate').value, priv: photoPriv }));
     } catch (err) { fail(err); return; }
@@ -272,6 +279,8 @@ function bindMemories() {
     try {
       await C.busy(btn, async () => {
         const f = $('momFile').files[0], date = $('momDate').value, title = $('momTitle').value.trim();
+        if (!title) throw new Error('Ponle un título al momento');
+        if (!date) throw new Error('Elige la fecha del momento');
         const ph = f ? await uploadPhoto(f, { caption: title, taken_on: date }) : null;
         const { error } = await sb.from('moments').insert({ couple_id: S.me.couple_id, user_id: ME(), title, date, note: $('momNote').value.trim() || null, photo_id: ph ? ph.id : null });
         if (error) throw error;
@@ -296,10 +305,11 @@ function renderAlbum() {
 let viewing = null;
 function openPhoto(p) {
   viewing = p;
-  const img = $('viewImg'); img.src = photoUrl(p); img.alt = p.caption || 'Foto';
+  const img = $('viewImg'); img.src = photoUrl(p); img.alt = p.caption || 'Foto del ' + fmt(p.taken_on);
   if (p.width) { img.width = p.width; img.height = p.height; }
   $('viewCap').textContent = p.caption || '';
   $('viewMeta').textContent = fmt(p.taken_on) + ' · la subió ' + (p.user_id === ME() ? 'tú' : C.nameOf(p.user_id));
+  $('viewDel').hidden = p.user_id !== ME();
   C.openSheet('photo', p.private ? 'Foto privada' : 'Foto');
 }
 function bindDel() {
@@ -538,13 +548,23 @@ function renderPlans() {
   if (!list.length) ul.append(el('li', 'none', 'Viajes, comidas, locuras… lo que quieran hacer juntos.'));
   plansReady = true;
 }
+// Ideas propias = citas agregadas + lugares por probar ("Ir a <lugar>"), sin repetir.
+const placeIdeas = () => (S.placesPend || []).map(n => 'Ir a ' + n);
+function ownDates() {
+  const citas = S.plans.filter(p => p.kind === 'cita');
+  const titles = citas.map(p => p.title);
+  return { citas, all: [...new Set([...titles, ...placeIdeas()])] };
+}
 function datePool() {
-  const own = S.plans.filter(p => p.kind === 'cita').map(p => p.title);
-  return own.length >= 3 ? own : [...own, ...DATE_IDEAS];
+  const { all } = ownDates();
+  return all.length >= 3 ? all : [...all, ...DATE_IDEAS];
 }
 function renderDates() {
-  const own = S.plans.filter(p => p.kind === 'cita'), ul = $('dateList'); ul.replaceChildren();
-  $('dateHint').textContent = own.length >= 3 ? 'La ruleta escoge entre sus ' + own.length + ' ideas.' : 'Con 3 ideas suyas, la ruleta usa solo las suyas. Mientras, mezcla ' + DATE_IDEAS.length + ' ideas.';
+  const { citas: own, all } = ownDates(), ul = $('dateList'); ul.replaceChildren();
+  const lugares = placeIdeas().length;
+  $('dateHint').textContent = all.length >= 3
+    ? 'La ruleta escoge entre sus ' + all.length + ' ideas' + (lugares ? ' (incluye ' + lugares + ' lugares por probar).' : '.')
+    : 'Con 3 ideas suyas, la ruleta usa solo las suyas. Mientras, mezcla ' + DATE_IDEAS.length + ' ideas.';
   for (const p of own) { const li = el('li'); li.append(el('div', null, p.title), delBtn('¿Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id))); ul.append(li); }
 }
 let spinning = false;
@@ -624,7 +644,7 @@ function renderCalendar() {
 }
 
 // ---------- privado (candado en este teléfono) ----------
-let unlocked = false, pinMode = null, pinBuf = '', pinFirst = '', pinFails = 0, pinWait = 0, afterUnlock = null;
+let unlocked = false, pinMode = null, pinBuf = '', pinFirst = '', pinFails = +localStorage.getItem('pinFails') || 0, pinWait = +localStorage.getItem('pinWait') || 0, afterUnlock = null;
 const lockKey = () => 'nosotros-candado-' + S.user.id;
 const getLock = () => { try { return JSON.parse(localStorage.getItem(lockKey()) || 'null'); } catch { return null; } };
 const setLock = v => v ? localStorage.setItem(lockKey(), JSON.stringify(v)) : localStorage.removeItem(lockKey());
@@ -676,9 +696,9 @@ async function pinDigit(k) {
     return;
   }
   const lock = getLock();
-  if (lock && await hashPin(pin, lock.salt) === lock.hash) { pinFails = 0; unlocked = true; finishUnlock(); return; }
-  pinFails++; shake(); drawDots();
-  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; $('pinMsg').textContent = 'Demasiados intentos. Espera 30 s.'; }
+  if (lock && await hashPin(pin, lock.salt) === lock.hash) { pinFails = 0; pinWait = 0; localStorage.removeItem('pinFails'); localStorage.removeItem('pinWait'); unlocked = true; finishUnlock(); return; }
+  pinFails++; localStorage.setItem('pinFails', pinFails); shake(); drawDots();
+  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; localStorage.setItem('pinWait', pinWait); localStorage.removeItem('pinFails'); $('pinMsg').textContent = 'Demasiados intentos. Espera 30 s.'; }
   else $('pinMsg').textContent = 'PIN incorrecto';
 }
 function finishUnlock() {

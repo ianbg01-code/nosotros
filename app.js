@@ -104,12 +104,14 @@ async function loadAll() {
   const failed = [c, mem, mo, act, ph, ev].find(r => r.error);
   if (failed) throw failed.error;
   S.couple = c.data; S.members = mem.data || []; S.moods = mo.data || []; S.activity = act.data || [];
-  S.phrases = ph.data || []; S.events = ev.data || []; S.streak = st.data || 0;
+  S.phrases = ph.data || []; S.events = ev.data || [];
+  // Si la racha falla, se conserva la que ya se mostraba (no se pone 0 por un error de red).
+  if (!st.error) S.streak = st.data || 0;
   S.me = S.members.find(m => m.user_id === S.user.id) || S.me;
   await Promise.all([X.load(), T.load(), Y.load(), K.load()]);
 }
 let refreshTimer;
-function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderAll(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
+function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderNow(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
 async function subscribe() {
   if (S.channel) sb.removeChannel(S.channel);
   const { data: { session } } = await sb.auth.getSession();
@@ -119,10 +121,24 @@ async function subscribe() {
   for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES]) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   S.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
   S.channel.subscribe(status => {
+    if (status === 'SUBSCRIBED') { rtFails = 0; return; }
     // Si la conexión en vivo se cae (señal, teléfono dormido), se vuelve a conectar y se recargan los datos.
-    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(S.retry); S.retry = setTimeout(() => { subscribe(); refreshSoon(); }, 3000); }
+    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') resubscribeLater();
   });
 }
+// Reintento realtime con backoff exponencial: 3 s, 6 s, 12 s… tope 60 s.
+let rtFails = 0;
+function resubscribeLater() {
+  clearTimeout(S.retry);
+  // Sin red no tiene caso reintentar: el evento 'online' lo hace en cuanto vuelve la señal.
+  if (navigator.onLine === false) return;
+  const delay = Math.min(60000, 3000 * 2 ** rtFails); rtFails++;
+  S.retry = setTimeout(() => { subscribe(); refreshSoon(); }, delay);
+}
+addEventListener('online', () => {
+  if (S.me && S.couple) { rtFails = 0; clearTimeout(S.retry); subscribe(); refreshSoon(); }
+  if (!$('s-error').hidden) boot();
+});
 
 // ---------- pintar ----------
 function dayNum() { return Math.round((today0() - new Date(2020, 0, 1)) / 864e5); }
@@ -273,7 +289,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); X.render(); T.render(); Y.render(); K.render(); }
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); }
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -310,7 +326,8 @@ async function setMood(k) {
   if (error) { toast(errText(error)); return; }
   await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'mood', value: k });
   closeSheet(); toast('Ánimo: ' + MOODS[k][0]); refreshSoon();
-  notify(PRIVATE.has(k) ? 'Te mandó algo de "Entre tú y yo" 🔥' : 'Ahora: ' + MOODS[k][0], 'mood');
+  // El aviso de "Entre tú y yo" no dice de qué sección es: se ve en la pantalla bloqueada.
+  notify(PRIVATE.has(k) ? 'Te mandó algo 💌' : 'Ahora: ' + MOODS[k][0], 'mood');
 }
 // Tres emojis suben desde el botón: confirma que el toque salió.
 function burst(btn, emoji) {
@@ -363,6 +380,21 @@ $('setForm').onsubmit = async e => {
   toast('Guardado'); refreshSoon();
 };
 
+// ---------- render diferido ----------
+// Con un campo enfocado o texto sin guardar en una hoja abierta no se repinta: los datos sí se cargan,
+// y el render espera a que el campo pierda el foco o a que se cierre la hoja.
+let renderPending = false;
+function editing() {
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  if (ov.hidden) return false;
+  return [...sheet.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')]
+    .some(i => i.value.trim() !== '' && i.value !== i.defaultValue);
+}
+function renderNow() { if (editing()) { renderPending = true; return; } renderPending = false; renderAll(); }
+function flushRender() { if (renderPending && !editing()) { renderPending = false; renderAll(); } }
+document.addEventListener('focusout', () => setTimeout(flushRender, 50));
+
 // ---------- hojas ----------
 const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fechas importantes', settings: 'Ajustes',
   memAdd: 'Agregar recuerdo', photoAdd: 'Nueva foto', photo: 'Foto', moment: 'Nuevo momento', write: 'Escribir carta', read: 'Carta',
@@ -389,7 +421,7 @@ function closeSheet() {
   ov.classList.remove('open', 'dragging');
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
   clearTimeout(closeTimer);
-  closeTimer = setTimeout(() => { ov.hidden = true; X.sheetClosed(); }, 520);
+  closeTimer = setTimeout(() => { ov.hidden = true; X.sheetClosed(); flushRender(); }, 520);
   if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
 // Arrastre: mientras el dedo está abajo, la hoja sigue al dedo 1:1; al soltar se cierra por distancia o por velocidad.
@@ -445,10 +477,11 @@ async function renderPushState() {
   btn.textContent = sub ? 'Volver a activar' : 'Activar notificaciones';
 }
 function b64ToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
-$('pushBtn').onclick = async () => {
+// Activar avisos: lo usan Ajustes y la tarjeta de Inicio. Pide permiso dentro del toque, como exige iOS.
+async function enablePush() {
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { renderPushState(); return; }
+    if (perm !== 'granted') { renderPushState(); renderPushNudge(); return; }
     const { data, error } = await sb.functions.invoke('notify', { method: 'GET' });
     if (error || !data || !data.publicKey) throw new Error('Las notificaciones aún no están configuradas en el servidor.');
     let sub = await currentSub();
@@ -459,21 +492,64 @@ $('pushBtn').onclick = async () => {
     if (e2) throw e2;
     toast('Notificaciones activadas 🔔');
   } catch (err) { toast(errText(err)); }
-  renderPushState();
-};
+  renderPushState(); renderPushNudge();
+}
+$('pushBtn').onclick = enablePush;
+
+// ---------- Inicio: invitación, aviso de notificaciones (C1, C2) ----------
+// Con una sola persona, la invitación va arriba con el código. Compartir usa la hoja nativa; si no existe, copia.
+function renderInvite() {
+  const solo = !!S.couple && !!S.couple.code && S.members.length < 2;
+  $('inviteHome').hidden = !solo;
+  if (!solo) return;
+  const c = S.couple.code, h = Math.ceil(c.length / 2);
+  $('inviteCode').replaceChildren(document.createTextNode(c.slice(0, h)), el('i', null, '–'), document.createTextNode(c.slice(h)));
+  $('inviteShare').textContent = navigator.share ? 'Compartir código' : 'Copiar código';
+}
+async function shareCode() {
+  const c = S.couple && S.couple.code; if (!c) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Nosotros', text: 'Únete a Nosotros conmigo. Código: ' + c, url: location.origin + location.pathname }); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(c); toast('Código copiado 💞'); }
+  catch { toast('Tu código es ' + c); }
+}
+$('inviteShare').onclick = shareCode;
+// Descartable para siempre: se guarda en este teléfono.
+const PUSH_LATER = 'nosotros-push-ahora-no';
+function pushDismissed() { try { return localStorage.getItem(PUSH_LATER) === '1'; } catch { return false; } }
+async function renderPushNudge() {
+  const box = $('pushHome');
+  const posible = !!swReg && pushSupported && !(isIOS && !standalone) && Notification.permission !== 'denied';
+  if (!posible || S.members.length < 2 || pushDismissed()) { box.hidden = true; return; }
+  const sub = await currentSub();
+  box.hidden = !!sub;
+}
+$('pushHomeOn').onclick = enablePush;
+$('pushHomeLater').onclick = () => { try { localStorage.setItem(PUSH_LATER, '1'); } catch { /* sin almacenamiento, solo se oculta esta vez */ } renderPushNudge(); };
+function renderInicioNuevo() { renderInvite(); renderPushNudge(); }
 
 // ---------- arranque ----------
-async function boot() {
+// attempt: reintentos automáticos cortos (1.5 s y 3 s) si falla la red; luego queda el botón "Reintentar".
+async function boot(attempt = 0) {
   show('s-loading');
   const { data: { session } } = await sb.auth.getSession();
   S.user = session ? session.user : null;
   if (!S.user) { show('s-auth'); return; }
   const { data: me, error } = await sb.from('members').select('*').eq('user_id', S.user.id).maybeSingle();
-  if (error) { $('errorText').textContent = 'Revisa tu internet e inténtalo otra vez.'; show('s-error'); return; }
+  if (error) return bootFailed(attempt);
   if (!me) { show('s-setup'); return; }
   S.me = me;
-  try { await loadAll(); } catch { show('s-error'); return; }
+  try { await loadAll(); } catch { return bootFailed(attempt); }
   renderAll(); show('s-home'); intro(); subscribe(); X.afterBoot();
+}
+function bootFailed(attempt) {
+  if (attempt < 2 && navigator.onLine !== false) { setTimeout(() => boot(attempt + 1), 1500 * (attempt + 1)); return; }
+  $('errorText').textContent = navigator.onLine === false
+    ? 'Sin conexión. Cuando vuelva el internet, la app se reconecta sola.'
+    : 'Revisa tu internet e inténtalo otra vez.';
+  show('s-error');
 }
 // Al abrir la app, las tarjetas del inicio entran una tras otra.
 let introDone = false;
@@ -486,7 +562,7 @@ function intro() {
   setTimeout(() => items.forEach(n => n.classList.remove('rise')), 1000);
 }
 $('retry').onclick = () => boot();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; renderPushNudge(); }).catch(() => {});
 buildPicker(); renderPings();
 const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones, showView: v => go(v), placePill: () => X.placePill() };
 X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX);

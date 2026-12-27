@@ -1,5 +1,8 @@
 // Funciones útiles: próxima vez que se ven, lista compartida, cuentas, guardar fotos y respaldo.
 import { TIME_ZONE } from './config.js';
+import { parseMoney, MONEY_HELP } from './cuidado2.js';
+// Fecha elegida (YYYY-MM-DD): vacía o futura = hoy.
+const pickDay = v => { const t = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date()); return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= t ? v : t; };
 
 export const TABLES = ['expenses'];
 let C, sb, S, $, el;
@@ -20,7 +23,7 @@ export async function load() {
   S.expenses = r.data || [];
 }
 export function render() { renderMeet(); renderShop(); renderMoney(); }
-const needs4 = () => { C.toast('Falta correr schema4.sql en Supabase'); };
+const needs4 = () => { C.toast('Esta parte aún se está preparando'); };
 
 // ---------- próxima vez que se ven ----------
 function renderMeet() {
@@ -99,7 +102,7 @@ function bindShop() {
 function owed(x) { const part = x.split === 'mitad' ? x.amount / 2 : +x.amount; return x.paid_by === ME() ? part : -part; }
 function renderMoney() {
   const box = $('balance'), list = $('moneyList'), old = $('moneyOld'); box.replaceChildren(); list.replaceChildren(); old.replaceChildren();
-  if (S.expenses === null) { box.append(el('p', 'hint', 'Falta correr schema4.sql en Supabase para activar las cuentas.')); return; }
+  if (S.expenses === null) { box.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
   const p = C.partner(), pn = p ? p.name : 'tu pareja';
   $('mPaidThem').textContent = p ? p.name : 'Mi pareja';
   const open = S.expenses.filter(x => !x.settled), net = Math.round(open.reduce((a, x) => a + owed(x), 0) * 100) / 100;
@@ -134,15 +137,15 @@ function bindMoney() {
   $('moneyForm').onsubmit = async e => {
     e.preventDefault();
     if (S.expenses === null) { needs4(); return; }
-    const amount = Math.round(parseFloat($('mAmount').value.replace(/[$,\s]/g, '')) * 100) / 100;
-    if (!(amount > 0) || amount >= 1e6) { C.toast('Escribe un monto válido'); return; }
+    const amount = parseMoney($('mAmount').value);
+    if (!(amount > 0) || amount >= 1e6) { C.toast(MONEY_HELP); return; }
     const p = C.partner();
     if (paid() === 'them' && !p) { C.toast('Primero conecta a tu pareja'); return; }
     const title = $('mTitle').value.trim();
-    const row = { couple_id: S.me.couple_id, user_id: ME(), paid_by: paid() === 'me' ? ME() : p.user_id, title, amount, split: split(), spent_on: today() };
+    const row = { couple_id: S.me.couple_id, user_id: ME(), paid_by: paid() === 'me' ? ME() : p.user_id, title, amount, split: split(), spent_on: pickDay($('mDate').value) };
     const { error } = await C.busy($('moneyForm').querySelector('button[type=submit]'), () => sb.from('expenses').insert(row));
     if (error) { fail(error); return; }
-    $('mTitle').value = ''; $('mAmount').value = ''; C.toast('Gasto agregado'); C.refreshSoon();
+    $('mTitle').value = ''; $('mAmount').value = ''; $('mDate').value = ''; C.toast('Gasto agregado'); C.refreshSoon();
     C.notify('Agregó un gasto: ' + title + ' ' + money(amount), 'cuentas');
   };
   $('settleBtn').onclick = async () => {
