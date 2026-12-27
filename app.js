@@ -403,11 +403,20 @@ const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fe
   manual: 'Mi manual de uso', checkin: 'Check-in semanal' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
+// Formularios y elecciones cortas suben desde abajo; todo lo demás es pantalla completa con "regresar".
+const SHEET_ONLY = new Set(['mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
+const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
   if (name === 'private') { X.openPrivate(); return; }
   $('sheetTitle').textContent = title || TITLES[name];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
+  const full = !SHEET_ONLY.has(name);
+  if (full !== sheet.classList.contains('full') && !ov.hidden) { ov.classList.remove('open'); ov.hidden = true; }
+  sheet.classList.toggle('full', full);
+  $('closeSheet').innerHTML = full ? '<svg aria-hidden="true"><use href="#i-back"/></svg>' : X_ICON;
+  $('closeSheet').setAttribute('aria-label', full ? 'Regresar' : 'Cerrar');
+  if (!pushed.sheet) { history.pushState({ nos: 'sheet' }, ''); pushed.sheet = true; }
   if (name === 'settings') renderSettings();
   clearTimeout(closeTimer);
   lastFocus = document.activeElement;
@@ -416,8 +425,9 @@ function openSheet(name, title) {
   ov.classList.add('open');
   sheet.focus({ preventScroll: true });
 }
-function closeSheet() {
+function closeSheet(e) {
   if (ov.hidden) return;
+  if (pushed.sheet) { pushed.sheet = false; if (e !== true && history.state && history.state.nos === 'sheet') { ignorePop = true; history.back(); } }
   ov.classList.remove('open', 'dragging');
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
   clearTimeout(closeTimer);
@@ -429,7 +439,7 @@ function closeSheet() {
   const grab = $('grab');
   let y0 = 0, dy = 0, h = 1, samples = [], active = false;
   grab.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button') || sheet.classList.contains('full')) return;
     active = true; y0 = e.clientY; dy = 0; h = sheet.offsetHeight; samples = [[e.timeStamp, e.clientY]];
     grab.setPointerCapture(e.pointerId); ov.classList.add('dragging');
   });
@@ -455,6 +465,30 @@ function closeSheet() {
 const go = v => { X.showView(v); if (v === 'cycle') Y.opened(); };
 document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.view));
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+// Más: tarjetas que abren su propia pantalla; Atrás (botón o el de Android) regresa.
+let hubOpen = null;
+function openHub(k) {
+  document.querySelector('.hubHome').hidden = true;
+  document.querySelectorAll('.hub').forEach(h => { const on = h.id === 'hub-' + k; h.hidden = !on; if (on) { h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter'); } });
+  hubOpen = k; window.scrollTo(0, 0); history.pushState({ nos: 'hub' }, '');
+}
+function closeHub(fromPop) {
+  if (!hubOpen) return;
+  document.querySelectorAll('.hub').forEach(h => { h.hidden = true; });
+  const home = document.querySelector('.hubHome'); home.hidden = false; home.classList.remove('enter'); void home.offsetWidth; home.classList.add('enter');
+  hubOpen = null; window.scrollTo(0, 0);
+  if (!fromPop && history.state && history.state.nos === 'hub') { ignorePop = true; history.back(); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-hub]'); if (t) { openHub(t.dataset.hub); return; }
+  if (e.target.closest('[data-hubback]')) closeHub();
+});
+document.querySelector('#tabbar [data-view=more]').addEventListener('click', () => { if (hubOpen && !$('v-more').hidden) closeHub(); });
+addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
+  if (pushed.sheet && !ov.hidden) { pushed.sheet = false; closeSheet(true); return; }
+  if (hubOpen) closeHub(true);
+});
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
 $('closeSheet').onclick = closeSheet;
 ov.addEventListener('click', e => { if (e.target === ov) closeSheet(); });

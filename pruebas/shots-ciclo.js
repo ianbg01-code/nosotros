@@ -13,7 +13,7 @@ const CASES = [['ella', 'cy=me&d=12'], ['ella-preciso', 'cy=me&d=20&p=1'], ['ell
     for (const [n, q] of CASES) {
       await p.goto('http://localhost:8766/?m=home&' + q); await p.waitForTimeout(1200);
       if (n === 'ella') await shot('home');
-      if (n === 'intro') { await p.tap('#tabbar [data-view=more]'); await p.tap('#v-more [data-go=cycle]'); await shot(n); continue; }
+      if (n === 'intro') { await p.tap('#tabbar [data-view=more]'); await p.tap('[data-hub=casa]'); await p.tap('#v-more [data-go=cycle]'); await shot(n); continue; }
       await p.tap('#tabbar [data-view=cycle]'); await shot(n);
       if (n === 'ella') {
         await p.tap('.ck-today summary'); await shot('ella-registro');

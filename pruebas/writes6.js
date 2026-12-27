@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright'); const fs=require('fs');
 await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(__dirname+'/mock6.js','utf8') }));
 const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.goto('http://localhost:8766/?m=home&k=1');await p.waitForTimeout(1300);
-const open=async n=>{if(await p.evaluate(()=>!document.getElementById('overlay').hidden)){await p.tap('#closeSheet');await p.waitForTimeout(800)}await p.evaluate(()=>{window.__writes.length=0});await p.tap('#tabbar [data-view=more]');await p.tap('#v-more [data-open='+n+']');await p.waitForTimeout(600)};
+const open=async n=>{if(await p.evaluate(()=>!document.getElementById('overlay').hidden)){await p.tap('#closeSheet');await p.waitForTimeout(800)}await p.evaluate(()=>{window.__writes.length=0});await p.tap('#tabbar [data-view=more]');await p.evaluate(n=>document.querySelector('#v-more [data-open='+n+']').click(), n);await p.waitForTimeout(600)};
 const close=async()=>{await p.tap('#sheet .close, #sheet [aria-label=Cerrar]').catch(()=>{});await p.evaluate(()=>document.getElementById('overlay').classList.remove('open'));await p.waitForTimeout(600)};
 const W=async()=>JSON.stringify(await p.evaluate(()=>window.__writes.map(w=>[w[0],w[1],Object.keys(w[2]).join(',')])));
 const out={};

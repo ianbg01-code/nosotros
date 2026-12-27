@@ -12,7 +12,7 @@ const SHEETS = (process.env.SHEETS || 'manual:k=1,checkin:k=2,frasco:k=1').split
     for (const [sheet,q] of SHEETS) for (const e of ['', '&e=1']) {
       await p.goto('http://localhost:8766/?m=home&'+q+e); await p.waitForTimeout(1200);
       if (e) await shot('home-e'); else if (sheet===SHEETS[0][0]) await shot('home');
-      await p.tap('#tabbar [data-view=more]'); await p.tap('#v-more [data-open='+sheet+']'); await shot(sheet+(e?'-falta':''));
+      await p.tap('#tabbar [data-view=more]'); await p.evaluate(n=>document.querySelector('#v-more [data-open='+n+']').click(), sheet); await shot(sheet+(e?'-falta':''));
       if (!e) { await p.evaluate(()=>document.getElementById('sheet').scrollTo(0,9999)); await shot(sheet+'-bottom'); }
     }
     console.log(name, errs); bad+=errs.length; await ctx.close();

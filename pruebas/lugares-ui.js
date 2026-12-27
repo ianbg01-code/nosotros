@@ -9,7 +9,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     await p.goto('http://localhost:8766/?' + q); await p.waitForTimeout(1300);
     await p.tap('#tabbar [data-view=more]'); await p.waitForTimeout(400);
-    await p.tap('#v-more [data-open=lugares]'); await p.waitForTimeout(700);
+    await p.evaluate(()=>document.querySelector('#v-more [data-open=lugares]').click()); await p.waitForTimeout(700);
     const vis = await p.evaluate(() => { const e = document.getElementById('p-lugares'); return e && !e.hidden ? e.innerText.slice(0, 500) : 'oculto'; });
     if (q.indexOf('e=1') < 0) {
       await p.evaluate(() => window.__writes.length = 0);

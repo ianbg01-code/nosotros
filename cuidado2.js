@@ -57,11 +57,13 @@ function sheetFeature(f) {
   return body;
 }
 // Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
-const LUGAR_DEFAULT = ['nosotros', 'phrases'];
+const LUGAR_DEFAULT = ['cuidar', ''];
 const LUGAR = {
-  ano: ['nosotros', 'manual'], recetas: ['nosotros', 'manual'], cancion: ['nosotros', 'manual'], lugares: ['fechas', ''], rutina: ['dia', 'cycle'], tradiciones: ['fechas', ''],
-  frasco: ['nosotros', 'checkin'], vales: ['nosotros', 'checkin'], paseos: ['nosotros', 'checkin'], consuelo: ['nosotros', 'checkin'], voz: ['nosotros', 'manual'], capsula: ['nosotros', 'manual'],
-  ahorro: ['dia', 'cycle'], reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
+  frasco: ['cuidar', 'phrases'], consuelo: ['cuidar', 'phrases'], voz: ['cuidar', 'phrases'], capsula: ['cuidar', 'phrases'],
+  rutina: ['juntos', ''], recetas: ['juntos', ''], cancion: ['juntos', ''], paseos: ['juntos', ''], lugares: ['juntos', ''], vales: ['juntos', ''],
+  ano: ['fechas', ''], tradiciones: ['fechas', ''],
+  reto: ['juegos', ''], esto: ['juegos', ''], quiz: ['juegos', ''],
+  ahorro: ['casa', 'cycle'],
 };
 const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
 const li = (...c) => { const l = el('li'); l.append(...c); return l; };
