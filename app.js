@@ -233,19 +233,18 @@ function renderMoods() {
   $('moods').replaceChildren(...tiles);
 }
 function renderPings() {
-  const box = $('pings'); box.replaceChildren();
-  for (const [k, [emo, label]] of Object.entries(PINGS)) {
-    const b = el('button', 'ping'); b.type = 'button';
-    b.append(el('span', null, emo), document.createTextNode(label));
-    b.onclick = () => sendPing(k, b);
-    box.append(b);
-  }
+  const btn = k => { const [emo, label] = PINGS[k], b = el('button', 'ping'); b.type = 'button'; b.append(el('span', null, emo), document.createTextNode(label)); b.onclick = () => { sendPing(k, b); if (b.closest('.sheet')) closeSheet(); }; return b; };
+  const h = new Date().getHours(), first = h < 11 ? 'dias' : h >= 21 ? 'noches' : 'pienso';
+  const box = $('pings'); box.replaceChildren(...[first, 'abrazo', 'beso'].map(btn));
+  const all = el('button', 'ping pingAll'); all.type = 'button'; all.append(el('span', null, '•••'), document.createTextNode('Todos')); all.onclick = () => openSheet('pings');
+  box.append(all);
+  $('pingAll').replaceChildren(...Object.keys(PINGS).map(btn));
 }
 const seenAct = new Set();
 let feedReady = false;
 function renderFeed() {
   const ul = $('feed'); ul.replaceChildren();
-  const items = S.activity.slice(0, 15);
+  const items = S.activity.slice(0, 5);
   if (!items.length) { ul.append(el('li', null, 'Aquí aparecerán sus ánimos y toques.')); return; }
   for (const a of items) {
     const li = el('li'), dot = el('span', 'dot'), who = a.user_id === S.user.id ? 'Tú' : nameOf(a.user_id);
@@ -400,11 +399,11 @@ const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fe
   memAdd: 'Agregar recuerdo', photoAdd: 'Nueva foto', photo: 'Foto', moment: 'Nuevo momento', write: 'Escribir carta', read: 'Carta',
   done: '¡Lo hicieron!', wish: 'Nuevo deseo', calendar: 'Calendario', pin: 'Privado',
   meet: 'Próxima vez que nos vemos', shop: 'Lista compartida', money: 'Cuentas', backup: 'Respaldo', cycle: 'Ciclo',
-  manual: 'Mi manual de uso', checkin: 'Check-in semanal' };
+  manual: 'Manual de uso', checkin: 'Check-in semanal', pings: 'Mandar un toque', likes: 'Lo que nos gusta' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
 // Formularios y elecciones cortas suben desde abajo; todo lo demás es pantalla completa con "regresar".
-const SHEET_ONLY = new Set(['mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
+const SHEET_ONLY = new Set(['pings', 'mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
 const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
@@ -465,6 +464,8 @@ function closeSheet(e) {
 const go = v => { X.showView(v); if (v === 'cycle') Y.opened(); };
 document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.view));
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+// Accesos a una parte de Planes (Lista, Fechas) desde Inicio o Más.
+document.addEventListener('click', e => { const b = e.target.closest('[data-plan]'); if (!b) return; go('plans'); const t = document.querySelector('#planSeg [data-pane="' + b.dataset.plan + '"]'); if (t) t.click(); });
 // Más: tarjetas que abren su propia pantalla; Atrás (botón o el de Android) regresa.
 let hubOpen = null;
 function openHub(k) {

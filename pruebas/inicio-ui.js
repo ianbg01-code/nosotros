@@ -46,7 +46,10 @@ const desborda = p => p.evaluate(() => document.documentElement.scrollWidth > in
       const sinTapErr = errs.filter(x => /share|clipboard/i.test(x));
       ok(sinTapErr.length === 0, nombre + ': compartir produjo error de consola: ' + sinTapErr.join(' | '));
       // Accesos a un toque: cada uno abre su hoja.
-      for (const [sel, panel] of [['[data-open=shop]', 'p-shop'], ['[data-open=money]', 'p-money'], ['[data-open=vales]', 'p-vales']]) {
+      await p.tap('.accesos [data-plan=shop]'); await p.waitForTimeout(500);
+      ok(await p.evaluate(() => !document.getElementById('v-plans').hidden && !document.getElementById('pane-shop').hidden), nombre + ': Lista no abrió Planes › Lista');
+      await p.tap('#tabbar [data-view=home]'); await p.waitForTimeout(300);
+      for (const [sel, panel] of [['[data-open=money]', 'p-money'], ['[data-open=vales]', 'p-vales']]) {
         const ac = await p.$('.accesos ' + sel); ok(!!ac, nombre + ': falta acceso ' + sel);
         if (!ac) continue;
         await p.tap('.accesos ' + sel); await p.waitForTimeout(500);

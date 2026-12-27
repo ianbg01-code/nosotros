@@ -38,7 +38,9 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Barra de 5: Inicio · Recuerdos (segmentos Cartas · Álbum · Historia · Privado) · Ciclo (solo si hay ciclo) · Planes · Más.
 - Más = 5 tarjetas (`data-hub`: cuidar, juntos, fechas, juegos, casa) que abren su pantalla `#hub-<k>` con regresar; Ajustes y Respaldo abajo. `LUGAR` en `cuidado2.js` dice en qué hub va cada fila.
 - `openSheet`: los nombres en `SHEET_ONLY` (formularios cortos) suben desde abajo; todo lo demás es pantalla completa (`.sheet.full`) con flecha de regresar. Atrás de Android cierra la hoja y luego el hub (`history.pushState`/`popstate` en `app.js`).
-- Plan completo de diseño: pasos 6–8 pendientes (Inicio más corto, Planes con Fechas, diseño por sección).
+- Inicio: ánimos, 3 toques + "Todos" (hoja `pings`), pregunta del día, tarjeta "Hoy" (nos vemos, ciclo, vales), accesos, contador. La energía está en la hoja del ánimo.
+- Planes: segmentos Juntos (con "Ruleta e ideas" plegada) · Fechas (próxima vez + calendario) · Lista · Deseos. `data-plan="<pane>"` abre Planes en ese segmento. "Lo que nos gusta" es la hoja `likes` en Más › Cuidarnos.
+- Esto o aquello muestra un par a la vez; Manual y Quiz ponen lo de la pareja primero y el formulario propio plegado.
 
 ## Reglas (no romper)
 - **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.

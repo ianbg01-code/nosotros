@@ -152,3 +152,21 @@
 .list .lugaresPend>.lugaresAct{margin-left:auto}
 .list .lugaresCita{display:inline-flex;align-items:center;width:auto;height:auto;min-height:44px;margin-top:6px;padding:0 14px;border-radius:999px;font-size:13px;letter-spacing:.02em;white-space:normal;text-align:left}
 .list .lugaresCita:disabled{opacity:.6}
+
+/* Esto o aquello: un par a la vez */
+.estoCard{padding:20px 16px;border-radius:24px;text-align:center;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+.estoCard.going{opacity:.4;transform:scale(.98)}
+.estoN{font-size:13px;color:var(--soft);margin:0 0 14px;text-align:center}
+.estoOpts{display:grid;gap:8px}
+.estoOpt{min-height:64px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:transform 160ms var(--ease-out)}
+.estoOpt:active{transform:scale(.97)}
+.estoO{font-size:13px;color:var(--soft)}
+.estoHist{margin-top:16px}
+.estoHist>summary{font-weight:700;padding:12px 0;cursor:pointer}
+.estoDone{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.estoDone small{color:var(--soft);text-align:right}
+.estoDone small.same{color:#ff9ec0}
+@media (prefers-reduced-motion:reduce){.estoCard{transition:none}}
+.mnlMine,.quizAdd{margin-top:16px}
+.mnlMine form,.quizAdd form{padding-bottom:12px}
+.quizAdd form>input+input,.quizAdd form>input+button{margin-top:8px}

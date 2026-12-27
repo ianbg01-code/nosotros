@@ -171,7 +171,8 @@ FEATURES.push((() => {
         seg.append(b);
       }
       line = el('p', 'hint cdoLine');
-      root.append(seg, line);
+      const wrap = el('div', 'energyPick'); wrap.append(el('p', 'kicker', 'Tu energía hoy'), seg);
+      $('p-mood').prepend(wrap); root.append(line);
     },
     render(rows) {
       const mine = (rows.find(r => r.user_id === ME()) || {}).energy, p = C.partner(), theirs = p && (rows.find(r => r.user_id === p.user_id) || {}).energy;
@@ -316,24 +317,30 @@ FEATURES.push((() => {
       const r = await sb.from('choices').select('user_id,idx,pick').eq('couple_id', S.me.couple_id);
       return r.error ? null : r.data || [];
     },
-    build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Elige una opción. Lo que eligió tu pareja se ve cuando tú ya elegiste.'), score, list); },
+    build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Una a la vez. Lo que eligió tu pareja se ve cuando tú ya elegiste.'), list, score); },
     render(rows) {
       const pn = (C.partner() || {}).name || 'Tu pareja', both = [];
-      list.replaceChildren(...PARES.map((pair, i) => {
-        const m = rows.find(r => r.user_id === ME() && r.idx === i), t = rows.find(r => r.user_id !== ME() && r.idx === i);
-        const row = el('div', 'box estoRow'), box = el('div', 'esto'), seg = el('div', 'seg');
-        pair.forEach((txt, k) => {
-          const b = el('button', null, txt); b.type = 'button'; b.disabled = !!m;
-          b.setAttribute('aria-selected', !!m && m.pick === k);
-          b.onclick = async () => { const { error } = await insertRow('choices', { idx: i, pick: k }); if (error) needs(error); else C.refreshSoon(); };
-          seg.append(b);
-        });
-        box.append(seg);
-        if (m && t) { const same = m.pick === t.pick; if (same) both.push(i); box.append(el('small', null, same ? '💞 Coinciden' : pn + ' eligió ' + pair[t.pick])); }
-        else if (m) box.append(el('small', null, 'Esperando a ' + pn));
-        row.append(box); return row;
-      }));
-      const answered = PARES.filter((_, i) => rows.some(r => r.user_id === ME() && r.idx === i) && rows.some(r => r.user_id !== ME() && r.idx === i)).length;
+      const mine = i => rows.find(r => r.user_id === ME() && r.idx === i), theirs = i => rows.find(r => r.user_id !== ME() && r.idx === i);
+      const pick = async (i, k, b) => { b.closest('.estoCard')?.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k }); if (error) needs(error); else C.refreshSoon(); };
+      // Primero los que tu pareja ya contestó (ves el resultado al momento), luego el resto en orden.
+      const open = PARES.map((_, i) => i).filter(i => !mine(i)).sort((x, y) => (theirs(y) ? 1 : 0) - (theirs(x) ? 1 : 0));
+      const done = PARES.length - open.length, kids = [];
+      if (open.length) {
+        const i = open[0], card = el('div', 'estoCard glass');
+        card.append(el('p', 'estoN', 'Par ' + (done + 1) + ' de ' + PARES.length + (theirs(i) ? ' · ' + pn + ' ya eligió' : '')));
+        const opts = el('div', 'estoOpts');
+        PARES[i].forEach((txt, k) => { const b = el('button', 'estoOpt', txt); b.type = 'button'; b.onclick = () => pick(i, k, b); opts.append(b); if (!k) opts.append(el('span', 'estoO', 'o')); });
+        card.append(opts); kids.push(card);
+      } else kids.push(el('p', 'estoN', '¡Ya contestaste los ' + PARES.length + ' pares!'));
+      const hist = PARES.map((pair, i) => [pair, i, mine(i), theirs(i)]).filter(x => x[2]).reverse().map(([pair, i, m, t]) => {
+        const li = el('li', 'estoDone'); li.append(el('b', null, pair[m.pick]));
+        if (t) { const same = m.pick === t.pick; if (same) both.push(i); li.append(el('small', same ? 'same' : null, same ? '💞 Coinciden' : pn + ': ' + pair[t.pick])); }
+        else li.append(el('small', null, 'Esperando a ' + pn));
+        return li;
+      });
+      if (hist.length) { const d = el('details', 'secBox estoHist'), ul = el('ul', 'list'); d.append(el('summary', null, 'Ya contestados (' + hist.length + ')')); ul.append(...hist); d.append(ul); kids.push(d); }
+      list.replaceChildren(...kids);
+      const answered = PARES.filter((_, i) => mine(i) && theirs(i)).length;
       score.textContent = !answered ? 'Contesten algunos pares para ver sus coincidencias.' : both.length === answered ? '¡Coinciden en todo lo que han contestado! 💞' : 'Coincidencias: ' + both.length + ' de ' + answered + ' contestadas por los dos';
     },
   };
@@ -366,7 +373,8 @@ FEATURES.push((() => {
         });
       };
       score = el('p', 'hint'); guessBox = el('div'); mineBox = el('div');
-      root.append(f, sub('Para adivinar'), score, guessBox, sub('Mis preguntas'), mineBox);
+      const add = el('details', 'secBox quizAdd'); add.append(el('summary', null, 'Agregar una pregunta sobre ti'), f);
+      root.append(sub('Para adivinar'), score, guessBox, add, sub('Mis preguntas'), mineBox);
     },
     render({ q, a, g }) {
       const pn = (C.partner() || {}).name || 'Tu pareja';

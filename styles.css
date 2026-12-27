@@ -574,3 +574,37 @@ body:has(#tabbar:not([hidden]))::after{content:"";position:fixed;left:0;right:0;
 .sheet.full .x{background:rgba(255,255,255,.1);color:#fff}
 .sheet.full>.panel{max-width:520px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){.hub.enter,.hubHome.enter{animation:none}.sheet.full{transform:none;opacity:0;transition:opacity 200ms}.overlay.open .sheet.full{opacity:1}}
+
+/* ---------- rediseño paso 6: Inicio más corto ---------- */
+.pings{grid-template-columns:repeat(4,1fr)}
+.pings .ping{font-size:13px;padding:10px 2px;min-height:72px}
+.pingAll span{letter-spacing:2px;opacity:.8}
+#pingAll{grid-template-columns:repeat(3,1fr);margin-top:4px}
+#pingAll .ping{min-height:84px}
+.cdoHome{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:10px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.07)}
+.cdoHome>div{display:contents}
+.cdoHome .cdoLine{margin:0;text-align:left;font-size:13px}
+.energyPick{margin-bottom:14px}
+.energyPick .kicker{margin-bottom:6px}
+.energyPick .seg{margin:0}
+.today{display:grid;padding:4px 0;margin-top:12px}
+.today:not(:has(>:not([hidden]))){display:none}
+.today>.todayRow,.today>.ticket{display:block;width:100%;margin:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;padding:12px 16px;color:#fff;cursor:pointer}
+.today>.ticket{display:flex}
+.today>:not([hidden])~:not([hidden]){border-top:1px solid var(--line)}
+.today .todayRow.cycleCard{border-left:0;box-shadow:inset 3px 0 0 var(--ph,#ff7a9c)}
+.today .count{font-size:26px}
+.today .phase{font-size:18px}
+#yearAgo:not([hidden])+#likeCard{display:none}
+
+/* ---------- rediseño paso 7: Planes ---------- */
+.meetRow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;margin-bottom:16px;border-radius:24px;border:1px solid rgba(255,255,255,.14);color:#fff;text-align:left;cursor:pointer;transition:transform 160ms var(--ease-out)}
+.meetRow:active{transform:scale(.98)}
+.meetRow>svg:first-child{width:24px;height:24px;flex:none;color:var(--acc,#ff9ec0)}
+.meetRow>span{flex:1;display:grid;gap:2px;min-width:0}
+.meetRow b{font-size:16px}
+.meetRow small{font-size:13px;color:var(--soft)}
+.meetRow .chev{width:18px;height:18px;flex:none;opacity:.6}
+.ideasBox{margin-top:24px}
+.ideasBox>summary{font-size:16px;font-weight:700;padding:12px 0;cursor:pointer;list-style:none}
+#pane-fechas>.primary{width:100%}

@@ -32,17 +32,18 @@ function form(root, defs, tag, max, btnText, onSave) {
 }
 function fill(ins, row) { for (const k in ins) if (!ins[k].dataset.dirty && document.activeElement !== ins[k]) ins[k].value = row ? row[k] || '' : ''; }
 
-let mIns, cIns, mThem, cThem, cHead, mGate, cGate;
+let mMine, mIns, cIns, mThem, cThem, cHead, mGate, cGate;
 
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx); F.setup(ctx);
-  const mb = mGate = gate($('manualBody')), cb = cGate = gate($('checkinBody')); mb.id = 'mnl'; cb.id = 'chk';
-  mb.append(el('p', 'hint', 'Frases cortas para que tu pareja sepa cómo cuidarte. Solo tú editas la tuya.'));
-  mIns = form(mb, FIELDS, 'input', 200, 'Guardar mi manual', async v => {
+  const mb = mGate = gate($('manualBody')), cb = cGate = gate($('checkinBody')); mb.id = 'mnlBox'; cb.id = 'chk';
+  mb.append(el('p', 'hint', 'Frases cortas para saber cómo cuidarse. Solo cada quien edita el suyo.'));
+  mThem = el('div', 'box'); mb.append(mThem);
+  mMine = el('details', 'secBox mnlMine'); mMine.id = 'mnl'; mMine.append(el('summary', null, 'Mi manual')); mb.append(mMine);
+  mIns = form(mMine, FIELDS, 'input', 200, 'Guardar mi manual', async v => {
     const { error } = await sb.from('manuals').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, ...v }, { onConflict: 'user_id' });
     if (error) { fail(error); return false; } return true;
   });
-  mThem = el('div', 'box'); mb.append(mThem);
   cHead = el('p', 'cc-week'); cb.append(cHead);
   cIns = form(cb, QS, 'textarea', 400, 'Guardar mi check-in', async v => {
     const { error } = await sb.from('checkins').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, week: weekKey(), ...v }, { onConflict: 'user_id,week' });
@@ -79,6 +80,7 @@ export function render() {
   const { manuals, checkins, week } = S.cuidado;
   const mine = manuals.find(r => r.user_id === S.user.id), theirs = p && manuals.find(r => r.user_id === p.user_id);
   fill(mIns, mine);
+  if (!mMine.dataset.set) { mMine.dataset.set = '1'; mMine.open = !(mine && FIELDS.some(([k]) => mine[k])); }
   card(mThem, 'Manual de ' + pn, theirs && FIELDS.some(([k]) => theirs[k]) ? FIELDS.map(([k, l]) => [l, theirs[k]]) : null, pn + ' aún no llena su manual.');
   const my = checkins.find(r => r.user_id === S.user.id), their = p && checkins.find(r => r.user_id === p.user_id);
   const d = new Date(+week.slice(0, 4), +week.slice(5, 7) - 1, +week.slice(8, 10));

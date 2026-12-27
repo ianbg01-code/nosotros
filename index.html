@@ -157,6 +157,31 @@
 
   <div class="pings" id="pings" aria-label="Mandar un toque"></div>
 
+  <article class="glass card" id="qCard">
+    <p class="kicker">Pregunta del día</p>
+    <p class="q" id="qText"></p>
+    <div id="qBody"></div>
+  </article>
+
+  <section class="glass today" id="todayCard" aria-label="Hoy">
+  <button type="button" class="todayRow meet" id="meetCard" hidden>
+    <p class="kicker" id="meetKicker">Nos vemos en</p>
+    <p class="count" id="meetCount"></p>
+    <p class="soft" id="meetNote"></p>
+  </button>
+  <button type="button" class="todayRow cycleCard" id="cycleCard" hidden>
+    <p class="kicker" id="cycleKicker"></p>
+    <p class="phase" id="cyclePhase"></p>
+    <p class="soft" id="cycleTip"></p>
+  </button>
+  <button class="ticket" type="button" id="valesHome" data-open="vales" aria-label="Vales por canjear" hidden>
+      <span class="tkNum" id="valesN">0</span>
+      <span class="tkTxt"><b id="valesW">vales por canjear</b><small>Toca para verlos</small></span>
+      <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+    </button>
+  </section>
+
+
   <section class="inicioNuevo" id="inicioNuevo" aria-label="Para hoy">
     <article class="pushNudge glass" id="pushHome" aria-labelledby="pushHomeTitle" hidden>
       <svg class="pushBell" viewBox="0 0 48 48" aria-hidden="true">
@@ -177,14 +202,9 @@
       </div>
     </article>
 
-    <button class="ticket" type="button" id="valesHome" data-open="vales" aria-label="Vales por canjear" hidden>
-      <span class="tkNum" id="valesN">0</span>
-      <span class="tkTxt"><b id="valesW">vales por canjear</b><small>Toca para verlos</small></span>
-      <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
-    </button>
 
     <nav class="accesos" aria-label="Accesos rápidos">
-      <button class="acc acc-rosa" type="button" data-open="shop">
+      <button class="acc acc-rosa" type="button" data-plan="shop">
         <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5h20l-2.2 12H8.2z"/><path d="M11.5 12.5c0-4 1.9-6.5 4.5-6.5s4.5 2.5 4.5 6.5"/></g></svg>
         <span>Lista compartida</span>
       </button>
@@ -199,11 +219,11 @@
     </nav>
   </section>
 
-  <article class="glass card" id="qCard">
-    <p class="kicker">Pregunta del día</p>
-    <p class="q" id="qText"></p>
-    <div id="qBody"></div>
-  </article>
+
+
+
+
+
 
   <article class="glass hero">
     <p class="soft" id="since"></p>
@@ -213,26 +233,13 @@
     <p class="event" id="evLine"><svg aria-hidden="true"><use href="#i-cal"/></svg><b id="evName"></b><span id="evWhen"></span></p>
   </article>
 
-  <button type="button" class="glass card meet" id="meetCard" hidden>
-    <p class="kicker" id="meetKicker">Nos vemos en</p>
-    <p class="count" id="meetCount"></p>
-    <p class="soft" id="meetNote"></p>
-  </button>
-
-  <button type="button" class="glass card cycleCard" id="cycleCard" hidden>
-    <p class="kicker" id="cycleKicker"></p>
-    <p class="phase" id="cyclePhase"></p>
-    <p class="soft" id="cycleTip"></p>
-  </button>
-
-  <article class="glass card" id="likeCard" hidden>
-    <p class="kicker" id="likeWho"></p>
-    <p class="q" id="likeText"></p>
-  </article>
-
   <article class="glass card" id="yearAgo" hidden>
     <p class="kicker" id="yearAgoTitle">Hace un año</p>
     <div id="yearAgoBody"></div>
+  </article>
+  <article class="glass card" id="likeCard" hidden>
+    <p class="kicker" id="likeWho"></p>
+    <p class="q" id="likeText"></p>
   </article>
 
   <h2 class="sub">Lo último</h2>
@@ -280,9 +287,9 @@
   <header class="top"><h1>Planes</h1></header>
   <div class="seg seg4" role="tablist" id="planSeg">
     <button type="button" role="tab" data-pane="todo" aria-selected="true">Juntos</button>
-    <button type="button" role="tab" data-pane="dates" aria-selected="false">Citas</button>
+    <button type="button" role="tab" data-pane="fechas" aria-selected="false">Fechas</button>
+    <button type="button" role="tab" data-pane="shop" aria-selected="false">Lista</button>
     <button type="button" role="tab" data-pane="wishes" aria-selected="false">Deseos</button>
-    <button type="button" role="tab" data-pane="likes" aria-selected="false">Me gusta</button>
   </div>
 
   <div class="pane" id="pane-todo">
@@ -291,9 +298,8 @@
       <button class="primary small" type="submit">Agregar</button>
     </form>
     <ul class="list checks" id="planList"></ul>
-  </div>
-
-  <div class="pane" id="pane-dates" hidden>
+    <details class="secBox ideasBox">
+      <summary>Ruleta e ideas de citas</summary>
     <article class="glass roulette">
       <p class="kicker">Ruleta de citas</p>
       <p class="spin" id="spinText" aria-live="polite">¿Qué hacemos hoy?</p>
@@ -306,8 +312,24 @@
     </form>
     <p class="hint" id="dateHint"></p>
     <ul class="list" id="dateList"></ul>
+    </details>
   </div>
 
+
+  <div class="pane" id="pane-fechas" hidden>
+    <button type="button" class="glass meetRow" data-open="meet"><svg aria-hidden="true"><use href="#i-send"/></svg><span><b>Próxima vez que nos vemos</b><small id="meetRowTxt">Pon la fecha y aparece la cuenta regresiva</small></span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="primary" type="button" data-open="events">Agregar o ver fechas</button>
+      <p class="hint">Les llega un aviso el día antes y el mismo día (a las 9 de la mañana).</p>
+      <div id="calList"></div>
+  </div>
+  <div class="pane" id="pane-shop" hidden>
+      <form class="row" id="shopForm">
+        <input id="shopText" type="text" maxlength="100" placeholder="Leche, pasta de dientes…" enterkeyhint="done" aria-label="Agregar a la lista" required>
+        <button class="primary small" type="submit">Agregar</button>
+      </form>
+      <ul class="list checks" id="shopList"></ul>
+      <button class="link" type="button" id="shopClear" hidden>Quitar lo ya comprado</button>
+  </div>
   <div class="pane" id="pane-wishes" hidden>
     <h2 class="sub" id="wishPartnerTitle">Lo que quiere tu pareja</h2>
     <p class="hint">"Ya lo compré" solo lo ves tú; tu pareja nunca se entera.</p>
@@ -317,16 +339,6 @@
     <ul class="list" id="wishMine"></ul>
   </div>
 
-  <div class="pane" id="pane-likes" hidden>
-    <form class="row" id="likeForm">
-      <input id="likeIn" type="text" maxlength="200" placeholder="Algo que te gusta de tu pareja" enterkeyhint="send" aria-label="Algo que te gusta de tu pareja" required>
-      <button class="primary small" type="submit">Agregar</button>
-    </form>
-    <h2 class="sub" id="likesToMeTitle">Lo que le gusta de ti</h2>
-    <ul class="list" id="likesToMe"></ul>
-    <h2 class="sub" id="likesFromMeTitle">Lo que te gusta</h2>
-    <ul class="list" id="likesFromMe"></ul>
-  </div>
 </div>
 
 <div class="view" id="v-cycle" hidden>
@@ -353,8 +365,9 @@
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Cuidarnos</h1></header>
   <nav class="menu glass" data-grupo="cuidar">
     <button type="button" data-open="checkin"><svg aria-hidden="true"><use href="#i-checkin"/></svg><span>Check-in semanal</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="likes"><svg aria-hidden="true"><use href="#i-heart-o"/></svg><span>Lo que nos gusta</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="phrases"><svg aria-hidden="true"><use href="#i-quote"/></svg><span>Sus frases</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="manual"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Mi manual de uso</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-open="manual"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Manual de uso</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   </div>
   <div class="hub" id="hub-juntos" hidden>
@@ -366,8 +379,7 @@
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Fechas</h1></header>
   <nav class="menu glass" data-grupo="fechas">
     <button type="button" data-open="meet"><svg aria-hidden="true"><use href="#i-send"/></svg><span>Próxima vez que nos vemos</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="calendar"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="events"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Fechas importantes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-plan="fechas"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario y fechas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   </div>
   <div class="hub" id="hub-juegos" hidden>
@@ -378,7 +390,7 @@
   <div class="hub" id="hub-casa" hidden>
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Casa y dinero</h1></header>
   <nav class="menu glass" data-grupo="casa">
-    <button type="button" data-open="shop"><svg aria-hidden="true"><use href="#i-cart"/></svg><span>Lista compartida</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-plan="shop"><svg aria-hidden="true"><use href="#i-cart"/></svg><span>Lista compartida</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="money"><svg aria-hidden="true"><use href="#i-wallet"/></svg><span>Cuentas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-go="cycle"><svg aria-hidden="true"><use href="#i-drop"/></svg><span>Ciclo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
@@ -401,6 +413,17 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
     <header class="grab" id="grab"><span class="handle" aria-hidden="true"></span><h2 id="sheetTitle"></h2><button class="x" type="button" id="closeSheet" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
 
+    <div class="panel" id="p-likes">
+    <form class="row" id="likeForm">
+      <input id="likeIn" type="text" maxlength="200" placeholder="Algo que te gusta de tu pareja" enterkeyhint="send" aria-label="Algo que te gusta de tu pareja" required>
+      <button class="primary small" type="submit">Agregar</button>
+    </form>
+    <h2 class="sub" id="likesToMeTitle">Lo que le gusta de ti</h2>
+    <ul class="list" id="likesToMe"></ul>
+    <h2 class="sub" id="likesFromMeTitle">Lo que te gusta</h2>
+    <ul class="list" id="likesFromMe"></ul>
+    </div>
+    <div class="panel" id="p-pings"><div class="pings" id="pingAll"></div></div>
     <div class="panel" id="p-mood"><div id="moodGrid"></div></div>
 
     <div class="panel" id="p-phrases">
@@ -509,11 +532,6 @@
       </form>
     </div>
 
-    <div class="panel" id="p-calendar">
-      <button class="primary" type="button" data-open="events">Agregar fecha</button>
-      <p class="hint">Les llega un aviso el día antes y el mismo día (a las 9 de la mañana).</p>
-      <div id="calList"></div>
-    </div>
 
     <div class="panel" id="p-pin">
       <p class="q center" id="pinTitle">Escribe tu PIN</p>
@@ -536,14 +554,6 @@
       <button class="link danger" type="button" id="meetClear">Quitar la fecha</button>
     </div>
 
-    <div class="panel" id="p-shop">
-      <form class="row" id="shopForm">
-        <input id="shopText" type="text" maxlength="100" placeholder="Leche, pasta de dientes…" enterkeyhint="done" aria-label="Agregar a la lista" required>
-        <button class="primary small" type="submit">Agregar</button>
-      </form>
-      <ul class="list checks" id="shopList"></ul>
-      <button class="link" type="button" id="shopClear" hidden>Quitar lo ya comprado</button>
-    </div>
 
     <div class="panel" id="p-manual"><div id="manualBody"></div></div>
     <div class="panel" id="p-checkin"><div id="checkinBody"></div></div>
