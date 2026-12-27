@@ -4,6 +4,7 @@ import * as X from './extras.js';
 import * as T from './tools.js';
 import * as Y from './cycle.js';
 import * as K from './cuidado.js';
+import * as H from './hoy.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -329,7 +330,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); }
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); H.render(); }
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -440,11 +441,11 @@ const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fe
   memAdd: 'Agregar recuerdo', photoAdd: 'Nueva foto', photo: 'Foto', moment: 'Nuevo momento', write: 'Escribir carta', read: 'Carta',
   done: '¡Lo hicieron!', wish: 'Nuevo deseo', calendar: 'Calendario', pin: 'Privado',
   meet: 'Próxima vez que nos vemos', shop: 'Lista compartida', money: 'Cuentas', backup: 'Respaldo', cycle: 'Ciclo',
-  manual: 'Manual de uso', checkin: 'Check-in semanal', pings: 'Mandar un toque', likes: 'Lo que nos gusta' };
+  manual: 'Manual de uso', checkin: 'Check-in semanal', pings: 'Mandar un toque', likes: 'Lo que nos gusta', hoy: 'Hoy' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
 // Formularios y elecciones cortas suben desde abajo; todo lo demás es pantalla completa con "regresar".
-const SHEET_ONLY = new Set(['pings', 'mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
+const SHEET_ONLY = new Set(['hoy', 'pings', 'mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
 const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
@@ -641,7 +642,7 @@ $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; renderPushNudge(); }).catch(() => {});
 buildPicker(); renderPings();
 const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones, showView: v => go(v), placePill: () => X.placePill() };
-X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX);
+X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX); H.setup(CTX);
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
 boot();
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);

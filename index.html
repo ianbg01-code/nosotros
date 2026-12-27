@@ -134,9 +134,16 @@
 <div class="view" id="v-home">
   <header class="top">
     <h1 id="names">Nosotros</h1>
-    <span class="chip" id="streak" hidden><svg aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN"></span></span>
+    <span class="topR"><span class="chip" id="streak" hidden><svg aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN"></span></span><button class="hoyBtn" type="button" id="hoyBtn" hidden aria-label="Lo de hoy de tu pareja"><svg aria-hidden="true"><use href="#i-heart-o"/></svg></button></span>
   </header>
 
+  <article class="glass hero">
+    <p class="soft" id="since"></p>
+    <p class="big" id="elapsed"></p>
+    <p class="soft" id="total"></p>
+    <p class="quote" id="quote"></p>
+    <p class="event" id="evLine"><svg aria-hidden="true"><use href="#i-cal"/></svg><b id="evName"></b><span id="evWhen"></span></p>
+  </article>
   <div class="moods" id="moods"></div>
 
   <!-- Invitación: arriba cuando todavía está sola la pareja -->
@@ -225,13 +232,6 @@
 
 
 
-  <article class="glass hero">
-    <p class="soft" id="since"></p>
-    <p class="big" id="elapsed"></p>
-    <p class="soft" id="total"></p>
-    <p class="quote" id="quote"></p>
-    <p class="event" id="evLine"><svg aria-hidden="true"><use href="#i-cal"/></svg><b id="evName"></b><span id="evWhen"></span></p>
-  </article>
 
   <article class="glass card" id="yearAgo" hidden>
     <p class="kicker" id="yearAgoTitle">Hace un año</p>
@@ -423,6 +423,7 @@
     <h2 class="sub" id="likesFromMeTitle">Lo que te gusta</h2>
     <ul class="list" id="likesFromMe"></ul>
     </div>
+    <div class="panel" id="p-hoy"><div id="hoyList" class="hoyList"></div></div>
     <div class="panel" id="p-pings"><div class="pings" id="pingAll"></div></div>
     <div class="panel" id="p-mood"><div id="moodGrid"></div></div>
 
