@@ -112,8 +112,8 @@ export function render() {
   const card = $('cycleCard'), owner = ownerId(), m = owner && model(owner);
   card.hidden = !m;
   const tab = document.querySelector('#tabbar [data-view="cycle"]');
-  const row = document.querySelector('#v-more [data-go="cycle"]'); if (row) row.hidden = !!owner;
-  if (tab) { const show = !!owner; if (tab.hidden === show) { tab.hidden = !show; C.placePill && C.placePill(); } }
+  const row = document.querySelector('#v-more [data-go="cycle"]'); if (row) row.hidden = true; // ya es pestaña principal
+  if (tab && tab.hidden) { tab.hidden = false; C.placePill && C.placePill(); }
   if (m) {
     const ph = PHASES[m.phase] || PHASES.sin_datos, mine = owner === ME();
     card.style.setProperty('--ph', ph.color);
@@ -140,11 +140,12 @@ function view() {
   const box = $('cycleBody'); box.replaceChildren();
   if (!S.cycle) { box.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
   const owner = ownerId();
-  if (!owner) { intro(box); return; }
+  if (!owner) { box.append(calendar(blank(), false)); intro(box); return; }
   const mine = owner === ME(), m = model(owner);
   if (!S.cycle.v7 && mine) box.append(el('p', 'hint notice', 'El registro diario, el modo preciso y los aciertos aún se están preparando (schema9.sql).'));
   if (!m) {
-    box.append(el('p', 'q', 'Registra el primer día de tu último periodo para empezar.'));
+    if (!ui.month) ui.month = dayIn(TZ).slice(0, 7);
+    box.append(calendar(blank(), false), el('p', 'q', 'Registra el primer día de tu último periodo para empezar.'));
     const b = el('button', 'primary', 'Hoy me bajó'); b.type = 'button'; b.onclick = () => C.busy(b, () => addStart(dayIn(TZ)));
     box.append(b, otherDate(), importBox(true), settingsBox()); return;
   }
@@ -163,12 +164,18 @@ function view() {
   box.append(el('p', 'hint warn', 'Fechas estimadas con su historial. No es un método anticonceptivo ni sustituye a una médica.'));
 }
 
+const blank = () => { const t = dayIn(TZ); if (!ui.month) ui.month = t.slice(0, 7); return { days: [], today: t, predictable: false }; };
 function intro(box) {
-  const p = C.partner(), name = p ? p.name : 'Tu pareja';
-  box.append(el('p', 'q', 'Un calendario del ciclo, privado'));
-  box.append(el('p', 'hint', 'Quien tiene el periodo lo registra desde su propio teléfono; la app estima el próximo, los días fértiles y la fase de cada día.'));
-  box.append(el('p', 'hint', 'Si ' + name + ' es quien lo lleva, aquí verás su calendario y consejos para acompañarla cuando ella lo comparta contigo. No tienes que hacer nada.'));
-  const b = el('button', 'primary', 'Soy yo: registrar mi ciclo'); b.type = 'button';
+  const p = C.partner(), name = p ? p.name : 'Tu pareja', card = el('section', 'glass ck-intro');
+  card.append(el('p', 'ck-k', 'Calendario del ciclo'));
+  card.append(el('p', 'q', 'Aquí aparecerá el ciclo de ' + name + ' cuando lo comparta contigo'));
+  const ul = el('ul', 'ck-pts');
+  for (const t of ['En qué fase va y cuándo viene su próximo periodo', 'Cómo se siente y qué le ayudaría hoy', 'Ideas para acompañarla y un mensaje listo para mandar']) ul.append(el('li', null, t));
+  card.append(ul, el('p', 'hint', 'Ella lo registra desde su teléfono y decide si lo comparte. No tienes que hacer nada.'));
+  box.append(card);
+  box = el('section', 'ck-intro2'); $('cycleBody').append(box);
+  box.append(el('p', 'hint', '¿Eres tú quien tiene el periodo?'));
+  const b = el('button', 'primary ghost', 'Sí, registrar mi ciclo'); b.type = 'button';
   b.onclick = () => C.busy(b, async () => {
     const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, share: false, remind: true, tz: TZ });
     if (error) { fail(error); return; }
@@ -199,7 +206,7 @@ function dayInfo(m, mine) {
 function calendar(m, mine) {
   const info = dayInfo(m, mine), wrap = el('section', 'glass ck-cal');
   const [y, mo] = ui.month.split('-').map(Number);
-  const first = m.days[0].start_date.slice(0, 7), lastM = addDays(m.today, 100).slice(0, 7);
+  const first = (m.days[0] ? m.days[0].start_date : m.today).slice(0, 7), lastM = addDays(m.today, 100).slice(0, 7);
   const head = el('div', 'ck-head'), title = el('b', null, (t => t[0].toUpperCase() + t.slice(1))(new Date(y, mo - 1, 1).toLocaleDateString('es-MX', { month: 'long' })) + ' ' + y);
   const nav = (txt, delta, lbl) => {
     const b = el('button', 'ck-nav', txt); b.type = 'button'; b.setAttribute('aria-label', lbl);

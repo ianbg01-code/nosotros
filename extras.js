@@ -299,11 +299,16 @@ function renderAlbum() {
   box.replaceChildren();
   box.classList.toggle('none', !list.length);
   if (!list.length) { box.append(emptyState('Aquí vivirán sus fotos. Solo ustedes dos pueden verlas.', 'Subir la primera', () => { photoPriv = false; C.openSheet('photoAdd'); })); return; }
-  let month = '';
+  // Un mosaico por mes: 1 foto ocupa todo el ancho, 2 van a la mitad, 3 o más con la primera grande.
+  const groups = [];
   for (const p of list) {
     const m = C.parseDay(p.taken_on).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
-    if (m !== month) { month = m; box.append(el('h3', 'month', cap(m))); }
-    box.append(thumb(p));
+    if (!groups.length || groups[groups.length - 1].m !== m) groups.push({ m, ps: [] });
+    groups[groups.length - 1].ps.push(p);
+  }
+  for (const g of groups) {
+    const h = el('h3', 'month'); h.append(document.createTextNode(cap(g.m)), el('small', null, C.plural(g.ps.length, 'foto', 'fotos'))); box.append(h);
+    const sec = el('div', 'mosaic n' + Math.min(g.ps.length, 3)); g.ps.forEach(p => sec.append(thumb(p))); box.append(sec);
   }
 }
 let viewing = null;

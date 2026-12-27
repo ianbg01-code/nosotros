@@ -608,3 +608,36 @@ body:has(#tabbar:not([hidden]))::after{content:"";position:fixed;left:0;right:0;
 .ideasBox{margin-top:24px}
 .ideasBox>summary{font-size:16px;font-weight:700;padding:12px 0;cursor:pointer;list-style:none}
 #pane-fechas>.primary{width:100%}
+
+/* Ciclo sin datos todavía */
+.ck-intro{padding:18px 16px;border-radius:24px;margin-top:12px}
+.ck-intro .ck-k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ff9ec0;margin:0 0 6px}
+.ck-intro .q{margin:0 0 12px}
+.ck-pts{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.ck-pts li{position:relative;padding-left:18px;font-size:15px;line-height:1.35}
+.ck-pts li::before{content:"";position:absolute;left:2px;top:.5em;width:7px;height:7px;border-radius:50%;background:#ff7a9c}
+.ck-intro2{margin-top:24px;text-align:center}
+.ck-intro2 .primary{width:100%;margin-top:8px}
+
+/* Recuerdos: encabezado, segmentos y álbum en mosaico */
+#v-memories .top .add{background:#ff7a9c;border-color:transparent;color:#1a0f18;box-shadow:0 6px 18px rgba(255,122,156,.35)}
+.seg{min-height:48px;padding:4px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06)}
+.seg button{min-height:40px;font-size:15px;color:var(--soft)}
+.seg button svg{width:15px;height:15px;margin-right:4px;vertical-align:-2px}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:rgba(255,122,156,.2);color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,158,192,.45)}
+.grid#album{display:block}
+#album .month{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:700;color:#fff;margin:24px 2px 8px}
+#album .month:first-child{margin-top:16px}
+#album .month small{font-size:13px;font-weight:500;color:var(--soft)}
+.mosaic{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.mosaic .thumb{grid-column:span 2;border-radius:14px}
+.mosaic.n1 .thumb{grid-column:1/-1;aspect-ratio:4/3;border-radius:24px}
+.mosaic.n2 .thumb{grid-column:span 3;aspect-ratio:4/5}
+.mosaic.n3 .thumb:first-child{grid-column:span 4;grid-row:span 2;aspect-ratio:auto}
+/* Selector de secciones: 4 partes iguales, sin cortes en 320px */
+.seg.seg4{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.seg.seg4 button{padding:8px 2px;min-width:0;overflow:hidden;text-overflow:ellipsis;transition:background-color 200ms var(--ease-out),color 200ms var(--ease-out)}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:rgba(255,122,156,.28);box-shadow:inset 0 0 0 1px rgba(255,158,192,.6)}
+@media (max-width:360px){.seg.seg4 button{font-size:14px}.seg.seg4 button svg{display:none}}
+.mosaic.n1 .thumb{aspect-ratio:16/10}
+.mosaic.n2 .thumb{aspect-ratio:1}
