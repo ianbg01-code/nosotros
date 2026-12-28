@@ -65,6 +65,7 @@ function ownerId() {
   const p = C.partner();
   return p && S.cycle.settings.some(x => x.user_id === p.user_id && x.share) ? p.user_id : null;
 }
+const canLog = owner => owner === ME() || (owner && settingsOf(owner).share && settingsOf(owner).partner_log === true);
 const settingsOf = id => S.cycle.settings.find(x => x.user_id === id) || { share: false, remind: true, mode: 'normal' };
 function model(owner) {
   const days = S.cycle.days.filter(x => x.user_id === owner).sort((a, b) => a.start_date < b.start_date ? -1 : 1);
@@ -150,9 +151,9 @@ function view() {
     box.append(b, otherDate(), importBox(true), settingsBox()); return;
   }
   if (!ui.month) ui.month = m.today.slice(0, 7);
-  if (ui.sel && (ui.sel > m.today || !mine)) ui.sel = null;
+  if (ui.sel && (ui.sel > m.today || !canLog(owner))) ui.sel = null;
   if (mine) savePreds(m).catch(() => {});
-  box.append(calendar(m, mine), todayCard(m, mine));
+  box.append(calendar(m, mine, canLog(owner)), todayCard(m, mine, owner));
   if (mine) {
     if (m.days.length < 3 && !ui.open.has('imp')) {
       const nudge = el('button', 'link', '¿Tienes fechas anteriores en otra app? Importarlas'); nudge.type = 'button';
@@ -203,7 +204,7 @@ function dayInfo(m, mine) {
   const logs = new Set(mine ? S.cycle.logs.map(x => x.day) : []);
   return { per, est, rng, fert, ovu, logs };
 }
-function calendar(m, mine) {
+function calendar(m, mine, log = mine) {
   const info = dayInfo(m, mine), wrap = el('section', 'glass ck-cal');
   const [y, mo] = ui.month.split('-').map(Number);
   const first = (m.days[0] ? m.days[0].start_date : m.today).slice(0, 7), lastM = addDays(m.today, 100).slice(0, 7);
@@ -230,9 +231,9 @@ function calendar(m, mine) {
     if (info.ovu.has(d)) { b.classList.add('ovu'); tags.push('ovulación estimada'); }
     if (info.logs.has(d)) { b.classList.add('lg'); tags.push('con registro'); }
     if (d === m.today) { b.classList.add('now'); tags.push('hoy'); }
-    if (d === (ui.sel || m.today) && mine) b.setAttribute('aria-pressed', 'true');
+    if (d === (ui.sel || m.today) && log) b.setAttribute('aria-pressed', 'true');
     b.setAttribute('aria-label', dd + ' de ' + D(d).toLocaleDateString('es-MX', { month: 'long' }) + (tags.length ? ', ' + tags.join(', ') : ''));
-    if (!mine || d > m.today) b.disabled = true;
+    if (!log || d > m.today) b.disabled = true;
     else b.onclick = () => { ui.sel = d === m.today ? null : d; view(); };
     grid.append(b);
   }
@@ -265,11 +266,11 @@ function chips(map, sel, onTap, read) {
   }
   return w;
 }
-function todayCard(m, mine) {
+function todayCard(m, mine, owner) {
   const ph = PHASES[m.phase] || PHASES.sin_datos, card = el('section', 'glass ck-today');
   card.style.setProperty('--ph', ph.color);
-  const sel = mine && ui.sel;
-  if (sel) return pastDay(card, m, sel);
+  const sel = canLog(owner) && ui.sel;
+  if (sel) return pastDay(card, m, sel, owner);
   const top = el('div', 'ck-top'), txt = el('div');
   txt.append(el('small', 'ck-kick', mine ? 'Hoy' : 'Ciclo de ' + C.nameOf(m.last.user_id)), el('b', 'ck-phase', ph.name), el('p', 'ck-next', nextText(m, mine)));
   if (m.predictable && m.phase !== 'menstrual') {
@@ -294,26 +295,38 @@ function todayCard(m, mine) {
     }
     card.append(act);
     if (S.cycle.v7) card.append(logEditor(m.today, m));
-  } else partnerToday(card);
+  } else {
+    partnerToday(card);
+    // Con permiso de ella, la pareja puede anotar inicio y fin (nada más).
+    if (canLog(owner)) {
+      const act = el('div', 'ck-act');
+      const b = m.bleeding ? el('button', 'primary ghost', 'Ya se le quitó') : el('button', 'primary ghost', 'Le bajó hoy'); b.type = 'button';
+      b.onclick = () => C.busy(b, () => m.bleeding ? setEnd(m.last, m.today, owner) : addStart(m.today, owner));
+      act.append(b); card.append(act, el('p', 'hint', 'También puedes tocar un día pasado en el calendario. ' + C.nameOf(owner) + ' ve quién anotó cada fecha.'));
+    }
+  }
   return card;
 }
-function pastDay(card, m, d) {
+function pastDay(card, m, d, owner = ME()) {
+  const mine = owner === ME();
   card.append(el('small', 'ck-kick', 'Día elegido'), el('b', 'ck-phase', niceW(d)));
   const rec = m.days.find(x => x.start_date === d), within = [...m.days].reverse().find(x => x.start_date < d && between(x.start_date, d) <= 14);
   const act = el('div', 'ck-act');
   if (rec) {
-    card.append(el('p', 'ck-next', 'Aquí empezó un periodo.'));
-    const del = el('button', 'link danger', 'Quitar este inicio'); del.type = 'button';
-    del.onclick = async () => { if (!confirm('¿Quitar esta fecha?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', rec.id); if (error) fail(error); else { ui.sel = null; C.refreshSoon(); } };
-    act.append(del);
+    card.append(el('p', 'ck-next', 'Aquí empezó un periodo.' + (rec.added_by && rec.added_by !== rec.user_id ? ' Lo anotó ' + (rec.added_by === ME() ? 'tú' : C.nameOf(rec.added_by)) + '.' : '')));
+    if (mine || rec.added_by === ME()) {
+      const del = el('button', 'link danger', 'Quitar este inicio'); del.type = 'button';
+      del.onclick = async () => { if (!confirm('¿Quitar esta fecha?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', rec.id); if (error) fail(error); else { ui.sel = null; C.refreshSoon(); } };
+      act.append(del);
+    }
   } else {
-    const st = el('button', 'primary', 'Empezó este día'); st.type = 'button'; st.onclick = () => C.busy(st, () => addStart(d));
+    const st = el('button', 'primary', 'Empezó este día'); st.type = 'button'; st.onclick = () => C.busy(st, () => addStart(d, owner));
     act.append(st);
-    if (within) { const en = el('button', 'primary ghost', 'Terminó este día'); en.type = 'button'; en.onclick = () => C.busy(en, () => setEnd(within, d)); act.append(en); }
+    if (within) { const en = el('button', 'primary ghost', 'Terminó este día'); en.type = 'button'; en.onclick = () => C.busy(en, () => setEnd(within, d, owner)); act.append(en); }
   }
   const back = el('button', 'link', 'Volver a hoy'); back.type = 'button'; back.onclick = () => { ui.sel = null; view(); };
   act.append(back); card.append(act);
-  if (S.cycle.v7) { if (m.st.precise) card.append(preciseRow(d)); card.append(logEditor(d, m)); }
+  if (S.cycle.v7 && mine) { if (m.st.precise) card.append(preciseRow(d)); card.append(logEditor(d, m)); }
   return card;
 }
 
@@ -466,6 +479,7 @@ function history(d, m) {
     const parts = [];
     if (x.end_date) parts.push(C.plural(between(x.start_date, x.end_date) + 1, 'día', 'días') + ' de periodo');
     if (prev) { const g = between(prev.start_date, x.start_date); parts.push('ciclo de ' + g + ' días' + (g < 18 || g > 45 ? ' (no se usa)' : '')); }
+    if (x.added_by && x.added_by !== x.user_id) parts.push('lo anotó ' + C.nameOf(x.added_by));
     if (parts.length) t.append(el('small', null, parts.join(' · ')));
     const del = el('button'); del.type = 'button'; del.innerHTML = C.X_ICON; del.setAttribute('aria-label', 'Borrar ' + nice(x.start_date));
     del.onclick = async () => { if (!confirm('¿Borrar esta fecha?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); };
@@ -571,18 +585,20 @@ function otherDate() {
   f.onsubmit = e => { e.preventDefault(); C.busy(ok, () => addStart(inp.value)); };
   const w = el('div'); w.append(el('p', 'hint', 'Agregar el primer día de un periodo pasado:'), f); return w;
 }
-async function addStart(d) {
-  const mine = S.cycle.days.filter(x => x.user_id === ME()), near = mine.find(x => Math.abs(between(x.start_date, d)) < 15 && x.start_date !== d);
+async function addStart(d, owner = ME()) {
+  const hers = S.cycle.days.filter(x => x.user_id === owner), near = hers.find(x => Math.abs(between(x.start_date, d)) < 15 && x.start_date !== d);
   if (near && !confirm('Hay un periodo registrado el ' + nice(near.start_date) + '. ¿Es otro periodo distinto?')) return;
-  const { error } = await sb.from('cycle_days').insert({ couple_id: S.me.couple_id, user_id: ME(), start_date: d });
-  if (error) { fail(/duplicate|unique/i.test(error.message) ? new Error('Esa fecha ya está registrada') : error); return; }
+  const { error } = await sb.from('cycle_days').insert({ couple_id: S.me.couple_id, user_id: owner, start_date: d });
+  if (error) { fail(/duplicate|unique/i.test(error.message) ? new Error('Esa fecha ya está registrada') : /row-level|42501|permission/i.test(error.message) ? new Error(C.nameOf(owner) + ' ya no tiene activado que anotes fechas') : error); return; }
   ui.sel = null; C.toast('Registrado 🌸'); C.refreshSoon();
-  const st = settingsOf(ME());
-  if (st.share && d === dayIn(TZ)) C.notify('Hay una actualización en el calendario 🌸', 'ciclo');
+  if (owner !== ME()) C.notify('Se anotó una fecha en tu calendario 🌸', 'ciclo');
+  else if (settingsOf(ME()).share && d === dayIn(TZ)) C.notify('Hay una actualización en el calendario 🌸', 'ciclo');
 }
-async function setEnd(rec, d) {
+async function setEnd(rec, d, owner = ME()) {
   const { error } = await sb.from('cycle_days').update({ end_date: d }).eq('id', rec.id);
-  if (error) fail(error); else { ui.sel = null; C.toast('Guardado 🌸'); C.refreshSoon(); }
+  if (error) { fail(error); return; }
+  ui.sel = null; C.toast('Guardado 🌸'); C.refreshSoon();
+  if (owner !== ME()) C.notify('Se anotó una fecha en tu calendario 🌸', 'ciclo');
 }
 
 // ---------- compartir y ajustes ----------
@@ -610,6 +626,8 @@ function settingsBox() {
       toggle('Compartir mi ánimo', 'share_mood', null, true);
       toggle('Compartir síntomas y dolor', 'share_symptoms', '"Me ayudaría" siempre le llega si compartes. Puedes marcar un día como "solo para mí".', true);
       toggle('Avisarle cuando empiecen tus días fértiles', 'notify_fertile', 'El aviso dice "Hay una fase nueva en el calendario".');
+      if ('partner_log' in st) toggle('Permitir que ' + pn + ' anote cuándo te baja y cuándo se te quita', 'partner_log', 'Solo fechas de inicio y fin; nunca síntomas, notas ni temperatura. Te llega un aviso cuando anota algo, ves quién anotó cada fecha y puedes corregirla o borrarla.');
+      else if (st.user_id) b.append(el('p', 'hint', 'Para permitir que ' + pn + ' anote fechas falta correr schema10.sql en Supabase.'));
     }
     b.append(el('p', 'ck-lbl', 'Para ti'));
     toggle('Avisarme 2 días antes', 'remind', 'El aviso dice "tu próximo ciclo", sin más detalles.');

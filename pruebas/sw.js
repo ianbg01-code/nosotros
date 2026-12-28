@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8766/'); await p.waitForTimeout(1500);
   await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(1500);
-  const cached = await p.evaluate(async () => (await (await caches.open('nosotros-shell-v10')).keys()).map(r => new URL(r.url).pathname));
+  const cached = await p.evaluate(async () => (await (await caches.open('nosotros-shell-v11')).keys()).map(r => new URL(r.url).pathname));
   await ctx.setOffline(true);
   let offline;
   try { await p.reload({ timeout: 8000 }); await p.waitForTimeout(1200); offline = { title: await p.title(), scripts: await p.evaluate(() => typeof document.getElementById('s-home')), errs }; }

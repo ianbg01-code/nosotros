@@ -32,6 +32,8 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
+  - `supabase/schema9y10.sql` junta 9+10 (regenerar con `cat` si cambian).
+  - **schema10.sql** (la pareja anota inicio/fin con permiso de ella) va después de schema9. Prueba: `node pruebas/sqltest10.mjs` y `node pruebas/anota-ui.js` (mock `pl=1|0`).
   - **schema9.sql** (ciclo: registro diario `cycle_logs`, `cycle_predictions`, modo, compartir selectivo, `partner_cycle_today()`) va después de schema8. Re-correr schema5 restaura los avisos viejos del ciclo: volver a correr schema9.
 
 ## Navegación (rediseño)
@@ -49,7 +51,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - **Datos personales:** no mandar datos del usuario a servicios externos.
 - **Notificaciones:** siempre discretas; no muestran contenido privado en la pantalla bloqueada. Las del ciclo nunca dicen "periodo".
 - **Ciclo (dato de salud):**
-  - Solo la dueña escribe.
+  - Solo la dueña escribe. Excepción (schema10.sql): si ella activa Compartir y "Permitir que <pareja> anote" (`partner_log`), la pareja puede agregar inicios, marcar el fin y borrar solo lo que él anotó; nunca síntomas, notas, temperatura ni ajustes. `cycle_days.added_by` guarda quién anotó y a ella le llega un aviso discreto.
   - La pareja solo lo ve si ella activa "Compartir".
   - Ella puede borrar todo.
   - La app dice que los cálculos son estimados y que no sirven como método anticonceptivo.

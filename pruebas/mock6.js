@@ -34,7 +34,7 @@
     wish_bought:[{wish_id:1}],
     cycle_days: (()=>{ const cy=params.get('cy'); if(!cy) return []; const own=cy==='me'?A:B, back=+(params.get('d')||10); const d=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date(now-n*864e5));
       return [back,back+29,back+57,back+86].map((n,i)=>({id:i+1,user_id:own,start_date:d(n),end_date:(i||n>5)?d(n-5):null})); })(),
-    cycle_settings: params.get('cy')==='me'?[{user_id:A,share:true,remind:true,mode:'normal',precise:!!params.get('p'),share_mood:true,share_symptoms:true}]:params.get('cy')==='her'?[{user_id:B,share:true,remind:true,mode:'normal'}]:[],
+    cycle_settings: params.get('cy')==='me'?[{user_id:A,share:true,remind:true,mode:'normal',precise:!!params.get('p'),share_mood:true,share_symptoms:true,...(params.get('pl')?{partner_log:params.get('pl')==='1'}:{})}]:params.get('cy')==='her'?[{user_id:B,share:true,remind:true,mode:'normal',...(params.get('pl')?{partner_log:params.get('pl')==='1'}:{})}]:[],
     cycle_logs: params.get('cy')==='me'?(()=>{ const d=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date(now-n*864e5)), back=+(params.get('d')||10), t=[36.40,36.45,36.38,36.42,36.44,36.41,36.62,36.68,36.70,36.66];
       return [{user_id:A,day:d(0),flow:null,pain:1,moods:['sensible'],symptoms:['cabeza'],help:['abrazo'],note:null},...(params.get('p')?t.map((x,i)=>({user_id:A,day:d(back-8-i),temp:x,moods:[],symptoms:[],help:[]})).filter(r=>r.day<=d(0)&&r.day!==d(0)):[])]; })():[],
     cycle_predictions: [],
