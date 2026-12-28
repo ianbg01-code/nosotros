@@ -13,7 +13,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - GET devuelve la llave pública VAPID.
   - POST con el JWT del usuario manda un push a su pareja.
   - POST con el header `x-cron-secret` corre `due_reminders()`.
-- pg_cron `nosotros-recordatorios` a las 15:00 UTC (9 am en Monterrey). Su SQL se genera en `llaves.html`. No está confirmado que el usuario lo haya activado; se revisa con `select jobname, schedule, active from cron.job;`.
+- pg_cron `nosotros-recordatorios` a las 15:00 UTC (9 am en Monterrey). Su SQL se genera en `llaves.html`. Activo (confirmado por el usuario); se revisa con `select jobname, schedule, active from cron.job;`.
 - La CSP (meta en `index.html`) solo permite `'self'` y el origen de Supabase. Prohíbe scripts inline y APIs externas.
 
 ## Archivos
@@ -27,7 +27,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
 - `supabase/schema.sql` → `schema12.sql`: se corren en orden en el SQL Editor y son idempotentes.
-  - El usuario confirmó que corrió hasta **schema5**; lo demás sin confirmar. Mientras falte una tabla, la app muestra "Esta parte aún se está preparando".
+  - El usuario confirmó (28 dic 2026) que corrió todo hasta **schema12** en orden, que la función `notify` del repo está publicada con sus tres secretos, que el recordatorio de pg_cron está activo y que las URLs de Auth están bien. Si se cambia un schema, hay que volver a correrlo. Mientras falte una tabla, la app muestra "Esta parte aún se está preparando".
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) va después de schema6.
@@ -87,8 +87,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
 
 ## Pendiente / sin comprobar
-- Sin confirmar qué schemas corrió el usuario después de schema5. Orden completo: schema.sql → schema2…schema10 → schema11 → schema12 (idempotentes; si se repite uno anterior, se vuelven a correr 11 y 12).
-- Recuperar contraseña: en Supabase → Authentication → URL Configuration, la Site URL y Redirect URLs deben incluir `https://ianbg01-code.github.io/nosotros/`. El correo integrado de Supabase tiene un límite bajo por hora.
+- Orden de los schemas: schema.sql → schema2…schema10 → schema11 → schema12 (idempotentes; si se repite uno anterior, se vuelven a correr 11 y 12). El correo integrado de Supabase (recuperar contraseña) tiene un límite bajo por hora.
 - Faltan pruebas en teléfonos reales:
   - Grabar y escuchar voz en el iPhone (audio/mp4).
   - Vibración en Android.
