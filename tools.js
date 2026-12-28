@@ -37,7 +37,7 @@ function renderMeet() {
   if (card.hidden) { if (row) row.textContent = 'Pon la fecha y aparece la cuenta regresiva'; return; }
   const m = Math.max(0, Math.ceil(left / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
   $('meetKicker').textContent = left > 0 ? 'Nos vemos en' : 'Hoy nos vemos';
-  $('meetCount').textContent = left <= 0 ? '¡Ya casi! 💞' : d ? d + ' d ' + h + ' h' : h ? h + ' h ' + mm + ' min' : mm + ' min';
+  $('meetCount').textContent = left <= 0 ? '¡Ya casi!' : d ? d + ' d ' + h + ' h' : h ? h + ' h ' + mm + ' min' : mm + ' min';
   const when = at.toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   $('meetNote').textContent = (S.couple.meet_note ? S.couple.meet_note + ' · ' : '') + when;
   if (row) { const n = document.createElement('b'), sep = document.createElement('span'); n.textContent = $('meetCount').textContent; sep.className = 'sep'; sep.textContent = ' · '; row.replaceChildren(n, sep, when); }
@@ -48,7 +48,8 @@ const toLocalInput = d => { const p = n => String(n).padStart(2, '0'); return d.
 function bindMeet() {
   $('meetCard').onclick = () => C.openSheet('meet');
   new MutationObserver(() => {
-    if (!$('p-meet').classList.contains('on')) return;
+    // Solo al abrir (openSheet pone 'fresh'): al quitarse la clase 800 ms después se pisaba lo que ya estabas escribiendo.
+    if (!$('p-meet').classList.contains('on') || !$('p-meet').classList.contains('fresh')) return;
     const at = S.couple && S.couple.meet_at;
     $('meetAt').value = at ? toLocalInput(new Date(at)) : '';
     $('meetNoteIn').value = S.couple && S.couple.meet_note || '';
@@ -66,10 +67,10 @@ function bindMeet() {
     const d = new Date($('meetAt').value);
     if (isNaN(d) || d < Date.now()) { C.toast('Elige un día y hora que todavía no pasen'); return; }
     if (!await C.busy($('meetForm').querySelector('button'), () => save(d.toISOString(), $('meetNoteIn').value.trim() || null))) return;
-    C.closeSheet(); C.toast('Cuenta regresiva lista 💞');
+    C.closeSheet(); C.toast('Cuenta regresiva lista', 'i-heart');
     C.notify('Puso la fecha para verse 💞', 'nos-vemos');
   };
-  $('meetClear').onclick = async () => { if (!confirm('¿Quitar la fecha para verse? Se quita para los dos.')) return; if (await save(null, null)) { C.closeSheet(); C.toast('Fecha quitada'); } };
+  $('meetClear').onclick = async () => { if (!confirm('¿Quitar la fecha para verse? Se quita para los dos.')) return; if (await save(null, null)) { C.closeSheet(); C.toast('Fecha quitada', 'i-check'); } };
 }
 
 // ---------- lista compartida ----------
@@ -107,7 +108,7 @@ function bindShop() {
     const n = S.plans.filter(p => p.kind === 'compra' && p.done_on).length;
     if (!confirm('¿Quitar ' + C.plural(n, 'artículo comprado', 'artículos comprados') + '?')) return;
     const { error } = await sb.from('plans').delete().eq('couple_id', S.me.couple_id).eq('kind', 'compra').not('done_on', 'is', null);
-    if (error) fail(error); else { C.toast('Lista limpia ✨'); C.refreshSoon(); }
+    if (error) fail(error); else { C.toast('Lista limpia', 'i-sparkle'); C.refreshSoon(); }
   };
 }
 
@@ -122,7 +123,7 @@ function renderMoney() {
   $('mPaidThem').textContent = p ? p.name : 'Mi pareja';
   const open = S.expenses.filter(x => !x.settled), net = saldoDe(open);
   box.className = 'balance' + (net > 0 ? ' plus' : net < 0 ? ' minus' : '');
-  box.append(el('small', null, net > 0 ? pn + ' te debe' : net < 0 ? 'Le debes a ' + pn : 'Cuentas'), el('b', null, net ? money(Math.abs(net)) : 'Están a mano ✨'));
+  box.append(el('small', null, net > 0 ? pn + ' te debe' : net < 0 ? 'Le debes a ' + pn : 'Cuentas'), el('b', null, net ? money(Math.abs(net)) : 'Están a mano'));
   const row = (x, ul, canDel) => {
     const li = el('li'), t = el('div', 't', x.title);
     const who = x.paid_by === ME() ? 'Pagaste tú' : 'Pagó ' + C.nameOf(x.paid_by);
@@ -168,7 +169,7 @@ function bindMoney() {
     const row = { couple_id: S.me.couple_id, user_id: ME(), paid_by: paid() === 'me' ? ME() : p.user_id, title, amount, split: split(), spent_on: pickDay($('mDate').value) };
     const { error } = await C.busy($('moneyForm').querySelector('button[type=submit]'), () => sb.from('expenses').insert(row));
     if (error) { needs(error); return; }
-    $('mTitle').value = ''; $('mAmount').value = ''; $('mDate').value = ''; for (const i of ['mTitle', 'mAmount', 'mDate']) delete $(i).dataset.typed; C.toast('Gasto agregado'); C.refreshSoon();
+    $('mTitle').value = ''; $('mAmount').value = ''; $('mDate').value = ''; for (const i of ['mTitle', 'mAmount', 'mDate']) delete $(i).dataset.typed; C.toast('Gasto agregado', 'i-check'); C.refreshSoon();
     C.notify('Agregó algo en Cuentas', 'cuentas');
   };
   $('settleBtn').onclick = async () => {
@@ -176,7 +177,7 @@ function bindMoney() {
     const open = (S.expenses || []).filter(x => !x.settled), net = saldoDe(open);
     if (!confirm('¿Marcar ' + C.plural(open.length, 'gasto', 'gastos') + ' como saldado' + (open.length === 1 ? '' : 's') + (net ? ' (' + money(Math.abs(net)) + ' de diferencia)' : '') + '?')) return;
     const { error } = await sb.from('expenses').update({ settled: true }).in('id', open.map(x => x.id));
-    if (error) fail(error); else { C.toast('¡A mano! 🤝'); C.refreshSoon(); C.notify('Marcó las cuentas como saldadas 🤝', 'cuentas'); }
+    if (error) fail(error); else { C.toast('¡A mano!', 'i-check'); C.refreshSoon(); C.notify('Marcó las cuentas como saldadas 🤝', 'cuentas'); }
   };
 }
 
@@ -246,6 +247,6 @@ function bindBackup() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'nosotros-respaldo-' + today() + '.json';
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    C.toast('Respaldo descargado');
+    C.toast('Respaldo descargado', 'i-check');
   };
 }

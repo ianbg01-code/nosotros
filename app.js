@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY, TIME_ZONE } from './config.js';
-import { QUOTES, MOODS, ORDER, PRIVATE, PINGS, moodIcon } from './data.js';
+import { QUOTES, MOODS, ORDER, PRIVATE, PINGS, PING_IC, moodIcon } from './data.js';
 import * as X from './extras.js';
 import * as T from './tools.js';
 import * as Y from './cycle.js';
@@ -19,7 +19,7 @@ const S = { user: null, me: null, couple: null, members: [], moods: [], activity
 
 // ---------- utilidades ----------
 let toastTimer;
-function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => n.classList.remove('show'), 2600); }
+function toast(t, ic) { const n = $('toast'); n.replaceChildren(); if (ic) { const s = el('span', 'tIc'); s.innerHTML = '<svg aria-hidden="true"><use href="#' + ic + '"/></svg>'; n.append(s); } n.append(document.createTextNode(t)); n.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => n.classList.remove('show'), 2600); }
 function show(id) { for (const s of ['s-loading', 's-error', 's-auth', 's-setup', 's-home']) $(s).hidden = s !== id; $('tabbar').hidden = id !== 's-home'; }
 const X_ICON = '<svg aria-hidden="true"><use href="#i-x"/></svg>';
 async function busy(btn, fn) { btn.setAttribute('aria-busy', 'true'); try { return await fn(); } finally { btn.removeAttribute('aria-busy'); } }
@@ -117,7 +117,7 @@ $('joinForm').onsubmit = async e => {
   e.preventDefault();
   const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.replace(/[^0-9a-f]/gi, '').toUpperCase(), p_name: $('joinName').value.trim() });
   if (error) { $('setupMsg').textContent = errText(error); return; }
-  await boot(); toast('¡Ya están conectados! 💞');
+  await boot(); toast('¡Ya están conectados!', 'i-heart');
 };
 
 // ---------- carga de datos ----------
@@ -243,7 +243,7 @@ function renderHero() {
   $('quote').textContent = '“' + quoteOfDay() + '”';
   const ev = nextEvent();
   $('evLine').hidden = !ev;
-  if (ev) { const n = daysTo(ev.date); $('evName').textContent = ev.name; $('evWhen').textContent = n === 0 ? 'hoy 🎉' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
+  if (ev) { const n = daysTo(ev.date); $('evName').textContent = ev.name; $('evWhen').textContent = n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
   else { $('evName').textContent = ''; $('evWhen').textContent = ''; }
 }
 function moodTile(member, mine) {
@@ -271,7 +271,10 @@ function renderMoods() {
     if (m.user_id in lastMood && lastMood[m.user_id] !== k) tiles[i].classList.add('changed');
     lastMood[m.user_id] = k;
   });
+  // Repintar cambia los botones: si el foco estaba en el tuyo (p. ej. al cerrar la hoja), se conserva.
+  const conFoco = $('moods').contains(document.activeElement);
   $('moods').replaceChildren(...tiles);
+  if (conFoco) tiles[0].focus({ preventScroll: true });
 }
 // ---------- Lo que más usas: cada teléfono aprende de su dueño (solo se guarda en este teléfono) ----------
 const USO_KEY = 'nos-uso', DIA = 864e5;
@@ -294,7 +297,6 @@ document.addEventListener('click', e => {
   usar(b.dataset.plan ? 'plan:' + b.dataset.plan : b.dataset.go ? 'go:' + b.dataset.go : 'plan:' + b.dataset.pane);
 }, true);
 
-const PING_IC = { pienso: 'i-bubble', abrazo: 'i-hug', beso: 'i-kiss', noches: 'i-moon', dias: 'i-sun', extrano: 'i-miss', llegue: 'i-home', camino: 'i-car', llamame: 'i-phone', abrazoYa: 'i-hug' };
 const pingIcon = id => { const s = el('span', 'pingIc'); s.innerHTML = '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; return s; };
 function renderPings() {
   const btn = k => { const label = PINGS[k][1], b = el('button', 'ping'); b.type = 'button'; b.append(pingIcon(PING_IC[k] || 'i-heart'), document.createTextNode(label)); b.onclick = () => { sendPing(k, b); if (b.closest('.sheet')) closeSheet(); }; return b; };
@@ -336,7 +338,7 @@ function renderFeed() {
     const li = el('li'), dot = el('span', 'dot'), who = a.user_id === S.user.id ? 'Tú' : nameOf(a.user_id);
     let text;
     if (a.kind === 'mood' && MOODS[a.value]) { dot.style.background = MOODS[a.value][1]; dot.innerHTML = moodIcon(a.value); text = who + ': ' + MOODS[a.value][0]; }
-    else if (a.kind === 'ping' && PINGS[a.value]) { dot.textContent = PINGS[a.value][0]; text = who + ': ' + PINGS[a.value][1]; }
+    else if (a.kind === 'ping' && PINGS[a.value]) { dot.classList.add('dotToque'); dot.innerHTML = '<svg aria-hidden="true"><use href="#' + (PING_IC[a.value] || 'i-heart') + '"/></svg>'; text = who + ': ' + PINGS[a.value][1]; }
     else continue;
     li.append(dot, el('span', 't', text), el('small', null, ago(a.created_at)));
     if (feedReady && !seenAct.has(a.id)) li.classList.add('new');
@@ -375,7 +377,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); H.render(); }
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); renderAccesos(); H.render(); } // accesos otra vez: la tarjeta de vales se llena en K.render y no se repite ahí
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -412,7 +414,7 @@ async function setMood(k) {
   savingMood = false; document.querySelectorAll('.pick').forEach(b => { b.disabled = false; });
   if (error) { toast(errText(error)); return; }
   await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'mood', value: k });
-  closeSheet(); toast('Ánimo: ' + MOODS[k][0]); refreshSoon();
+  closeSheet(); toast('Ánimo: ' + MOODS[k][0], 'i-mood'); refreshSoon();
   // El aviso de "Entre tú y yo" no dice de qué sección es: se ve en la pantalla bloqueada.
   notify(PRIVATE.has(k) ? 'Te mandó algo 💌' : 'Cambió su ánimo 💭', 'mood');
 }
@@ -433,7 +435,7 @@ function burst(btn, emoji) {
 }
 let lastPing = 0;
 async function sendPing(k, btn) {
-  if (Date.now() - lastPing < 3000) { toast('Espera un momento 🙂'); return; }
+  if (Date.now() - lastPing < 3000) { toast('Espera un momento'); return; }
   lastPing = Date.now(); btn.disabled = true;
   const { error } = await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'ping', value: k });
   btn.disabled = false;
@@ -441,7 +443,7 @@ async function sendPing(k, btn) {
   if (navigator.vibrate) navigator.vibrate(8);
   btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 900);
   burst(btn, PINGS[k][0]);
-  toast(PINGS[k][0] + ' Enviado'); refreshSoon(); usar('ping:' + k);
+  toast('Enviado: ' + PINGS[k][1], PING_IC[k] || 'i-heart'); refreshSoon(); usar('ping:' + k);
   notify(PINGS[k][2], 'ping-' + k);
 }
 $('phraseForm').onsubmit = async e => {
@@ -449,13 +451,13 @@ $('phraseForm').onsubmit = async e => {
   const text = $('phraseText').value.trim(); if (!text) return;
   const { error } = await busy(e.submitter || $('phraseForm').querySelector('button'), () => sb.from('phrases').insert({ couple_id: S.me.couple_id, user_id: S.user.id, text }));
   if (error) { toast(errText(error)); return; }
-  $('phraseText').value = ''; toast('Frase guardada 💞'); refreshSoon();
+  $('phraseText').value = ''; toast('Frase guardada', 'i-heart'); refreshSoon();
 };
 $('eventForm').onsubmit = async e => {
   e.preventDefault();
   const { error } = await busy($('eventForm').querySelector('button'), () => sb.from('events').insert({ couple_id: S.me.couple_id, user_id: S.user.id, name: $('evNameIn').value.trim(), date: $('evDateIn').value, yearly: $('evYearly').checked }));
   if (error) { toast(errText(error)); return; }
-  $('evNameIn').value = ''; $('evDateIn').value = ''; toast('Fecha guardada 📅'); refreshSoon();
+  $('evNameIn').value = ''; $('evDateIn').value = ''; toast('Fecha guardada', 'i-cal'); refreshSoon();
 };
 $('setForm').onsubmit = async e => {
   e.preventDefault();
@@ -465,7 +467,7 @@ $('setForm').onsubmit = async e => {
     sb.from('couples').update({ start_date: $('startIn').value }).eq('id', S.me.couple_id)]));
   const err = r1.error || r2.error;
   if (err) { toast(errText(err)); return; }
-  toast('Guardado'); refreshSoon();
+  toast('Guardado', 'i-check'); refreshSoon();
 };
 
 // ---------- render diferido ----------
@@ -474,10 +476,13 @@ $('setForm').onsubmit = async e => {
 let renderPending = false;
 function editing() {
   const a = document.activeElement;
-  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  // Casillas y opciones no tienen texto a medias; un campo fijo sin texto pendiente (vacío tras Enter) tampoco detiene el repintado.
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'radio' && !(a.dataset.fijo && !(a.dataset.typed && a.value.trim()))) return true;
   if (ov.hidden) return false;
   // Solo cuenta lo que la persona escribió (no lo que llenó el código, como el nombre en Ajustes).
-  return [...sheet.querySelectorAll('[data-typed]')].some(i => i.value.trim() !== '');
+  // Los campos fijos (data-fijo) no se borran al repintar, así que no detienen el repintado: si no, tras escribir algo
+  // y tocar un botón de la lista (Ya fuimos, Quitar…) no se veía el cambio.
+  return [...sheet.querySelectorAll('[data-typed]:not([data-fijo])')].some(i => i.value.trim() !== '');
 }
 function renderNow() { if (editing()) { renderPending = true; return; } renderPending = false; renderAll(); }
 function flushRender() { if (renderPending && !editing()) { renderPending = false; renderAll(); } }
@@ -528,6 +533,8 @@ function closeSheet(e) {
   clearTimeout(closeTimer);
   sheet.querySelectorAll('[data-typed]').forEach(i => delete i.dataset.typed);
   closeTimer = setTimeout(() => { ov.hidden = true; X.sheetClosed(); flushRender(); }, 520);
+  // Si mientras tanto se repintó tu ánimo, el foco vuelve a la ficha nueva.
+  if (lastFocus && !lastFocus.isConnected && lastFocus.classList.contains('mood')) lastFocus = $('moods').querySelector('button');
   if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
 // Arrastre: mientras el dedo está abajo, la hoja sigue al dedo 1:1; al soltar se cierra por distancia o por velocidad.
@@ -614,7 +621,7 @@ async function renderPushState() {
   if (!pushSupported) { state.textContent = 'Este navegador no puede recibir notificaciones.'; btn.hidden = true; return; }
   if (Notification.permission === 'denied') { state.textContent = 'Las notificaciones están bloqueadas. Actívalas en los ajustes del teléfono para esta app.'; btn.hidden = true; return; }
   const sub = await currentSub();
-  state.textContent = sub ? 'Activadas en este teléfono ✅ Si dejan de llegar, toca "Reconectar".' : 'Te avisa cuando tu pareja te escriba, te mande un toque o haya algo nuevo. Los avisos no muestran nada privado.';
+  state.textContent = sub ? 'Activadas en este teléfono. Si dejan de llegar, toca "Reconectar".' : 'Te avisa cuando tu pareja te escriba, te mande un toque o haya algo nuevo. Los avisos no muestran nada privado.';
   btn.textContent = sub ? 'Reconectar' : 'Activar notificaciones';
   let off = $('pushOff');
   if (!off) { off = el('button', 'link', 'Desactivar en este teléfono'); off.type = 'button'; off.id = 'pushOff'; off.onclick = disablePush; btn.after(off); }
@@ -649,7 +656,7 @@ async function enablePush() {
     const j = sub.toJSON();
     const { error: e2 } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.user.id, couple_id: S.me.couple_id, p256dh: j.keys.p256dh, auth: j.keys.auth });
     if (e2) throw e2;
-    toast('Notificaciones activadas 🔔');
+    toast('Notificaciones activadas', 'i-bell');
   } catch (err) { toast(errText(err)); }
   renderPushState(); renderPushNudge();
 }
@@ -671,7 +678,7 @@ async function shareCode() {
     try { await navigator.share({ title: 'Nosotros', text: 'Únete a Nosotros conmigo. Código: ' + c, url: location.origin + location.pathname }); return; }
     catch (err) { if (err && err.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(c); toast('Código copiado 💞'); }
+  try { await navigator.clipboard.writeText(c); toast('Código copiado', 'i-heart'); }
   catch { toast('Tu código es ' + c); }
 }
 $('inviteShare').onclick = shareCode;
@@ -733,6 +740,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then
 buildPicker(); renderPings();
 const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones, showView: v => go(v), placePill: () => X.placePill() };
 X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX); H.setup(CTX);
+// Fijos: los campos que ya existen al arrancar (los de Ajustes no, porque el repintado los rellena).
+document.querySelectorAll('#sheet .panel:not(#p-settings) :is(input, textarea), #shopText').forEach(i => { i.dataset.fijo = '1'; });
 // Supabase repite SIGNED_IN al volver a la app; solo se arranca de nuevo si cambió la persona (antes recargaba todo con spinner).
 sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'SIGNED_OUT') boot();

@@ -395,7 +395,7 @@ function pastDay(card, m, d, owner = ME()) {
     card.append(el('p', 'ck-next', 'Aquí empezó un periodo.' + (rec.end_date ? ' Duró ' + C.plural(between(rec.start_date, rec.end_date) + 1, 'día', 'días') + '.' : '') + (rec.added_by && rec.added_by !== rec.user_id ? (rec.added_by === ME() ? ' Lo anotaste tú.' : ' Lo anotó ' + C.nameOf(rec.added_by) + '.') : '')));
     if (mine || rec.added_by === ME()) {
       const del = el('button', 'link danger', 'Quitar este inicio'); del.type = 'button';
-      del.onclick = async () => { if (!confirm('¿Quitar el periodo que empezó el ' + nice(rec.start_date) + '?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', rec.id); if (error) fail(error); else { ui.sel = ui.undo = null; C.toast('Fecha quitada'); C.refreshSoon(); } };
+      del.onclick = async () => { if (!confirm('¿Quitar el periodo que empezó el ' + nice(rec.start_date) + '?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', rec.id); if (error) fail(error); else { ui.sel = ui.undo = null; C.toast('Fecha quitada', 'i-check'); C.refreshSoon(); } };
       act.append(del);
     }
   } else {
@@ -418,7 +418,7 @@ async function saveLog(d, patch, done) {
   if (done) redrawSoon(); else view();
   const { error } = await sb.from('cycle_logs').upsert(row, { onConflict: 'user_id,day' });
   if (error) { fail(error); await load(); view(); }
-  else if (done) C.toast(done);
+  else if (done) C.toast(done, done.startsWith('¿') ? undefined : 'i-check');
 }
 function redrawSoon() {
   clearTimeout(ui.redraw);
@@ -529,7 +529,7 @@ function partnerBelow(box, m) {
     const b = el('div', 'ck-msg'); b.append(el('b', null, title));
     const txt = el('p', 'ck-quote', pick(list, 1, ui.rot[key])[0] || ''); txt.setAttribute('aria-live', 'polite'); b.append(txt);
     const row = el('div', 'row');
-    if (copy) { const cp = el('button', 'primary small', 'Copiar'); cp.type = 'button'; cp.onclick = async () => { try { await navigator.clipboard.writeText(txt.textContent); C.toast('Copiado. Pégalo en su chat 💌'); } catch { C.toast('No se pudo copiar. Mantén presionado el texto.'); } }; row.append(cp); }
+    if (copy) { const cp = el('button', 'primary small', 'Copiar'); cp.type = 'button'; cp.onclick = async () => { try { await navigator.clipboard.writeText(txt.textContent); C.toast('Copiado. Pégalo en su chat', 'i-letter'); } catch { C.toast('No se pudo copiar. Mantén presionado el texto.'); } }; row.append(cp); }
     if (list.length > 1) { const nx = el('button', 'link', 'Otro'); nx.type = 'button'; nx.setAttribute('aria-label', 'Otro ' + (key === 'msg' ? 'mensaje' : 'plan')); nx.onclick = () => { ui.rot[key]++; view(); }; row.append(nx); }
     b.append(row); return b;
   };
@@ -592,7 +592,7 @@ function history(d, m) {
     if (x.added_by && x.added_by !== x.user_id) parts.push('lo anotó ' + C.nameOf(x.added_by));
     if (parts.length) t.append(el('small', null, parts.join(' · ')));
     const del = el('button'); del.type = 'button'; del.innerHTML = C.X_ICON; del.setAttribute('aria-label', 'Borrar el periodo del ' + nice(x.start_date) + ' ' + x.start_date.slice(0, 4));
-    del.onclick = async () => { if (!confirm('¿Borrar el periodo del ' + nice(x.start_date) + ' ' + x.start_date.slice(0, 4) + '?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', x.id); if (error) fail(error); else { ui.undo = null; C.toast('Fecha borrada'); C.refreshSoon(); } };
+    del.onclick = async () => { if (!confirm('¿Borrar el periodo del ' + nice(x.start_date) + ' ' + x.start_date.slice(0, 4) + '?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', x.id); if (error) fail(error); else { ui.undo = null; C.toast('Fecha borrada', 'i-check'); C.refreshSoon(); } };
     li.append(t, del); ul.append(li);
   });
   d.append(ul, otherDate());
@@ -611,7 +611,7 @@ function doctor(d, m) {
   if (top.length) lines.push('Últimos 90 días: ' + top.map(([k, v]) => k + ' (' + C.plural(v, 'día', 'días') + ')').join(', '));
   const txt = lines.join('\n'), pre = el('pre', 'ck-pre', txt);
   const cp = el('button', 'primary ghost small', 'Copiar resumen'); cp.type = 'button';
-  cp.onclick = async () => { try { await navigator.clipboard.writeText(txt); C.toast('Copiado'); } catch { getSelection().selectAllChildren(pre); C.toast('Quedó seleccionado: cópialo desde el menú'); } };
+  cp.onclick = async () => { try { await navigator.clipboard.writeText(txt); C.toast('Copiado', 'i-check'); } catch { getSelection().selectAllChildren(pre); C.toast('Quedó seleccionado: cópialo desde el menú'); } };
   d.append(el('p', 'hint', 'Se arma en tu teléfono; las notas no se incluyen.'), pre, cp);
 }
 
@@ -693,7 +693,7 @@ function preview() {
     if (!pick.length) return;
     const { error } = await sb.from('cycle_days').upsert(pick, { onConflict: 'user_id,start_date', ignoreDuplicates: true });
     if (error) { fail(error); return; }
-    ui.imp = null; ui.impText = ''; ui.open.delete('imp'); C.toast((pick.length === 1 ? '1 periodo guardado' : pick.length + ' periodos guardados') + ' 🌸'); view(); C.refreshSoon();
+    ui.imp = null; ui.impText = ''; ui.open.delete('imp'); C.toast((pick.length === 1 ? '1 periodo guardado' : pick.length + ' periodos guardados'), 'i-flower'); view(); C.refreshSoon();
   });
   w.append(el('b', null, 'Revisa antes de guardar'), ul);
   if (note) w.append(el('p', 'hint warn', note));
@@ -714,7 +714,7 @@ async function addStart(d, owner = ME()) {
   if (near && !confirm('Ya hay un periodo que empezó el ' + nice(near.start_date) + '. ¿El del ' + nice(d) + ' es otro distinto?')) return;
   const { error } = await sb.from('cycle_days').insert({ couple_id: S.me.couple_id, user_id: owner, start_date: d });
   if (error) { fail(owner !== ME() && /row-level|42501|permission/i.test(error.message) ? new Error(C.nameOf(owner) + ' ya no tiene activado que anotes fechas') : error); return; }
-  ui.sel = null; ui.month = d.slice(0, 7); C.toast('Anotado: empezó el ' + nice(d) + ' 🌸');
+  ui.sel = null; ui.month = d.slice(0, 7); C.toast('Anotado: empezó el ' + nice(d), 'i-flower');
   offerUndo('Anotado el inicio del ' + nice(d), () => sb.from('cycle_days').delete().eq('user_id', owner).eq('start_date', d));
   C.refreshSoon();
   if (owner !== ME()) C.notify('Se anotó una fecha en tu calendario 🌸', 'ciclo');
@@ -725,7 +725,7 @@ async function setEnd(rec, d, owner = ME()) {
   const before = rec.end_date || null;
   const { error } = await sb.from('cycle_days').update({ end_date: d }).eq('id', rec.id);
   if (error) { fail(error); return; }
-  ui.sel = null; C.toast('Anotado: terminó el ' + nice(d) + ' 🌸');
+  ui.sel = null; C.toast('Anotado: terminó el ' + nice(d), 'i-flower');
   offerUndo('Anotado el fin del ' + nice(d), () => sb.from('cycle_days').update({ end_date: before }).eq('id', rec.id));
   C.refreshSoon();
   if (owner !== ME()) C.notify('Se anotó una fecha en tu calendario 🌸', 'ciclo');
@@ -744,7 +744,7 @@ function undoBar() {
     if (ui.undo !== u) return;
     const { error } = await u.run();
     if (error) { fail(error); return; }
-    ui.undo = null; w.replaceChildren(); C.toast('Deshecho'); C.refreshSoon();
+    ui.undo = null; w.replaceChildren(); C.toast('Deshecho', 'i-check'); C.refreshSoon();
   });
   w.append(el('span', null, u.text), b);
   return w;
@@ -757,7 +757,7 @@ function settingsBox() {
     const save = async (patch, ok) => {
       const { error } = await sb.from('cycle_settings').upsert({ user_id: ME(), couple_id: S.me.couple_id, ...patch, tz: TZ });
       if (error) { fail(error); return false; }
-      C.toast(ok || 'Guardado'); C.refreshSoon(); return true;
+      C.toast(ok || 'Guardado', 'i-check'); C.refreshSoon(); return true;
     };
     const toggle = (label, key, help, needs7) => {
       if (needs7 && !S.cycle.v7) return;
@@ -786,11 +786,11 @@ function settingsBox() {
     if (S.cycle.v7) {
       b.append(el('p', 'ck-lbl', 'Modo'));
       const seg = el('div', 'seg');
-      [['normal', 'Normal'], ['hormonal', 'Anticonceptivo hormonal'], ['paused', 'Pausa']].forEach(([v, t]) => {
+      [['normal', 'Normal'], ['hormonal', 'Hormonal'], ['paused', 'Pausa']].forEach(([v, t]) => {
         const x = el('button', null, t); x.type = 'button'; x.setAttribute('aria-pressed', String((st.mode || 'normal') === v));
         x.onclick = () => { if ((st.mode || 'normal') !== v) save({ mode: v }); }; seg.append(x);
       });
-      b.append(seg, el('p', 'hint', 'Hormonal: no se calculan días fértiles. Pausa: embarazo, lactancia o lo que sea; no se guarda el motivo.'));
+      b.append(seg, el('p', 'hint', 'Hormonal (píldora, implante, DIU hormonal…): no se calculan días fértiles. Pausa: embarazo, lactancia o lo que sea; no se guarda el motivo.'));
       toggle('Modo preciso (temperatura, LH, moco)', 'precise', PRECISE_TEXT.disclaimer, true);
       if (st.precise) b.append(el('p', 'hint', PRECISE_TEXT.temp), el('p', 'hint', PRECISE_TEXT.lh), el('p', 'hint', 'Tip: pon una alarma diaria en tu teléfono para tomarla a la misma hora.'));
     }
@@ -806,7 +806,7 @@ function settingsBox() {
       rs.forEach(r => { if (r.error && /does not exist|schema cache|Could not find/i.test(r.error.message || '')) r.error = null; });
       const r2 = await sb.from('cycle_settings').delete().eq('user_id', ME());
       const err = rs.find(r => r.error)?.error || r2.error;
-      if (err) fail(err); else { C.toast('Calendario borrado'); ui.month = ui.sel = ui.imp = ui.undo = null; ui.impText = ''; ui.own = false; await load(); render(); view(); }
+      if (err) fail(err); else { C.toast('Calendario borrado', 'i-check'); ui.month = ui.sel = ui.imp = ui.undo = null; ui.impText = ''; ui.own = false; await load(); render(); view(); }
     };
     b.append(wipe);
   });

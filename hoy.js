@@ -1,6 +1,6 @@
 // Corazón de Inicio: lo que tu pareja hizo en las últimas 24 horas (por si no viste los avisos).
 // Se arma con lo que la app ya cargó; no guarda nada en el servidor. Lo visto se recuerda en este teléfono.
-import { MOODS, PINGS } from './data.js';
+import { MOODS, PINGS, PING_IC } from './data.js';
 import { FEATURES } from './cuidado2.js';
 
 let C, S, $, el;
@@ -86,7 +86,7 @@ function marcar() {
 
 // Icono de cada aviso (las funciones de "Más" usan el suyo).
 const ICONO = { mood: 'i-mood', answer: 'i-bubble', letter: 'i-letter', note: 'i-letter', private: 'i-lock', photo: 'i-photo', moment: 'i-clock', plan: 'i-plan', date: 'i-sparkle', wish: 'i-gift', like: 'i-heart', expense: 'i-wallet', checkin: 'i-checkin' };
-const icono = k => k.startsWith('ping-') ? 'i-hug' : k.startsWith('f-') ? (FEATURES.find(f => f.id === k.slice(2)) || {}).icon || 'i-heart' : ICONO[k] || 'i-heart';
+const icono = k => k.startsWith('ping-') ? PING_IC[k.slice(5)] || 'i-hug' : k.startsWith('f-') ? (FEATURES.find(f => f.id === k.slice(2)) || {}).icon || 'i-heart' : ICONO[k] || 'i-heart';
 
 function pintar(list) {
   const p = C.partner(), box = $('hoyList'), visto = +localStorage.getItem(VISTO()) || 0;

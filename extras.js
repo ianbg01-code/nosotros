@@ -119,7 +119,7 @@ async function uploadPhoto(file, { caption = null, taken_on, priv = false }) {
   if (up2.error) {
     const again = await sb.storage.from('fotos').upload(tPath(path), big.blob, opts);
     if (again.error) console.warn('miniatura', again.error.message);
-    setTimeout(() => C.toast('Miniatura en respaldo: usamos la foto grande 📷'), 2800);
+    setTimeout(() => C.toast('Miniatura en respaldo: usamos la foto grande', 'i-photo'), 2800);
   }
   return data;
 }
@@ -205,6 +205,7 @@ function seg(id) {
       p.hidden = !on;
     });
     if (b.dataset.pane === 'private') openPrivateMsgs();
+    if (b.dataset.pane === 'private' || b.dataset.pane === 'pmsgs') toLastPriv();
   }));
 }
 function bindViews() { ['memSeg', 'planSeg', 'privSeg'].forEach(seg); }
@@ -287,7 +288,7 @@ function renderQuestion() {
       if (error && error.code !== '23505') { fail(error); return; }
       ta.value = ''; qKey = '';
       if (error) { C.toast('Ya habías contestado esa pregunta'); C.refreshSoon(); return; }
-      C.toast(d === ymd() ? 'Respuesta guardada 💬' : 'Guardada en la pregunta de ayer 💬'); C.refreshSoon(); sendSoft('Respondió la pregunta del día 💬', 'pregunta');
+      C.toast(d === ymd() ? 'Respuesta guardada' : 'Guardada en la pregunta de ayer', 'i-chat'); C.refreshSoon(); sendSoft('Respondió la pregunta del día 💬', 'pregunta');
     };
     body.append(f); if (past) body.append(past); return;
   }
@@ -352,7 +353,7 @@ function bindMemories() {
       await busyText($('photoSave'), 'Subiendo…', () => uploadPhoto(f, { caption: $('photoCap').value.trim() || null, taken_on: $('photoDate').value, priv: photoPriv }));
     } catch (err) { fail(err); return; }
     $('photoCap').value = ''; $('photoDate').value = ''; resetPhotoPick();
-    C.closeSheet(); C.toast(photoPriv ? 'Guardada en Privado 🔒' : 'Foto guardada 📷'); C.refreshSoon();
+    C.closeSheet(); C.toast(photoPriv ? 'Guardada en Privado' : 'Foto guardada', photoPriv ? 'i-lock' : 'i-photo'); C.refreshSoon();
     sendSoft(photoPriv ? 'Te mandó algo 💌' : 'Subió una foto nueva 📷', photoPriv ? 'privado' : 'foto');
   };
   $('momentForm').onsubmit = async e => {
@@ -370,7 +371,7 @@ function bindMemories() {
       });
     } catch (err) { fail(err); return; }
     $('momTitle').value = ''; $('momNote').value = ''; $('momDate').value = ''; resetMomPick();
-    C.closeSheet(); C.toast('Momento guardado 💞'); C.refreshSoon();
+    C.closeSheet(); C.toast('Momento guardado', 'i-heart'); C.refreshSoon();
   };
 }
 function renderAlbum() {
@@ -398,7 +399,7 @@ function openPhoto(p) {
   $('viewCap').textContent = p.caption || '';
   $('viewMeta').textContent = fmt(p.taken_on) + (p.user_id === ME() ? ' · la subiste tú' : ' · la subió ' + C.nameOf(p.user_id));
   $('viewDel').hidden = p.user_id !== ME();
-  privShown = !!p.private; C.openSheet('photo', p.private ? 'Foto privada' : 'Foto');
+  $('p-photo').dataset.priv = p.private ? '1' : ''; C.openSheet('photo', p.private ? 'Foto privada' : 'Foto');
 }
 function bindDel() {
   $('viewDel').onclick = async () => {
@@ -414,7 +415,7 @@ function bindDel() {
 function renderTimeline() {
   const ol = $('timeline'); ol.replaceChildren();
   const items = S.moments.map(m => ({ date: m.date, title: m.title, note: m.note, photo: m.photo_id && photoById(m.photo_id), id: m.id }));
-  if (S.couple && S.couple.start_date) items.push({ date: S.couple.start_date, title: 'Empezamos 💞', start: true });
+  if (S.couple && S.couple.start_date) items.push({ date: S.couple.start_date, title: 'Empezamos', start: true });
   for (const p of S.plans) if (p.done_on && (!p.kind || p.kind === 'plan' || p.kind === 'cita')) items.push({ date: p.done_on, title: p.title, note: 'De su lista de cosas por hacer', photo: p.photo_id && photoById(p.photo_id), plan: true });
   items.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (b.start ? 1 : 0) - (a.start ? 1 : 0));
   let year = '';
@@ -468,7 +469,7 @@ function bindLetters() {
     const { error } = await busyText(btn, 'Enviando…', () => sb.from('letters').insert(row));
     if (error) { fail(error); return; }
     $('wBody').value = ''; $('wTitle').value = ''; $('wDate').value = '';
-    C.closeSheet(); C.toast(k === 'nota' ? 'Notita escondida 🤫' : 'Carta enviada 💌'); C.refreshSoon();
+    C.closeSheet(); C.toast(k === 'nota' ? 'Notita escondida' : 'Carta enviada', k === 'nota' ? 'i-lock' : 'i-letter'); C.refreshSoon();
     sendSoft(k === 'fecha' ? 'Te escribió una carta 💌 Se abre el ' + fmt(row.open_at.slice(0, 10)) : k === 'cuando' ? 'Te dejó una carta para un momento especial 💌' : 'Tienes una sorpresa en la app 💌', 'carta');
   };
   $('readDel').onclick = async () => {
@@ -516,14 +517,14 @@ function readLetter(l) {
   $('readMeta').textContent = (mine ? 'Para ' + (p ? p.name : 'tu pareja') : 'De ' + C.nameOf(l.user_id)) + ' · ' + fmt(ymd(new Date(l.created_at)));
   $('readTitle').textContent = l.title || (l.kind === 'privada' ? 'Solo para ustedes' : l.kind === 'nota' ? 'Notita' : l.when_text ? 'Para ' + l.when_text : 'Carta');
   $('readBody').textContent = l.body;
-  privShown = l.kind === 'privada'; C.openSheet('read', l.kind === 'privada' ? 'Mensaje' : 'Carta');
+  $('p-read').dataset.priv = l.kind === 'privada' ? '1' : ''; C.openSheet('read', l.kind === 'privada' ? 'Mensaje' : 'Carta');
 }
 function renderLetters() {
   const inn = $('lettersIn'), out = $('lettersOut'); inn.replaceChildren(); out.replaceChildren();
   const sealed = S.sealed.filter(l => l.kind === 'carta');
   const toMe = S.letters.filter(l => l.to_user === ME() && l.kind !== 'privada');
   for (const l of sealed) {
-    if (l.open_at) inn.append(letterRow('i-lock', l.title || 'Carta sellada', 'De ' + l.from_name + ' · ' + untilText(l.open_at), () => C.toast('Todavía no. ' + untilText(l.open_at) + ' 🤫'), 'locked'));
+    if (l.open_at) inn.append(letterRow('i-lock', l.title || 'Carta sellada', 'De ' + l.from_name + ' · ' + untilText(l.open_at), () => C.toast('Todavía no. ' + untilText(l.open_at), 'i-hourglass'), 'locked'));
     else inn.append(letterRow('i-letter', l.title || 'Carta', 'De ' + l.from_name + ' · Ábrela ' + (l.when_text || 'cuando quieras'), () => { if (confirm('¿Abrir "' + (l.title || 'la carta') + '"? Ábrela ' + (l.when_text || 'cuando quieras') + '.')) openAndRead(l.id); }, 'ready'));
   }
   for (const l of toMe.filter(l => !l.opened_at)) inn.append(letterRow('i-letter', l.title || 'Carta', 'De ' + C.nameOf(l.user_id) + ' · ¡Ya puedes abrirla!', () => openAndRead(l.id), 'ready new'));
@@ -578,17 +579,17 @@ const doneSeen = new Set(); let plansReady = false;
 let donePlan = null, resetDonePick, spinPick = null;
 function bindPlans() {
   resetDonePick = bindPick('doneFile', 'donePrev', 'donePickText', 'Agregar la foto de ese día (opcional)');
-  const addPlan = (form, input, kind, msg) => { $(form).onsubmit = async e => {
+  const addPlan = (form, input, kind, msg, ic) => { $(form).onsubmit = async e => {
     e.preventDefault();
     const title = $(input).value.trim(); if (!title) { C.toast('Escribe algo primero'); return; }
     if (S.plans.some(p => p.kind === kind && !p.done_on && p.title.toLowerCase() === title.toLowerCase())) { C.toast('Eso ya está en la lista'); return; }
     if (sending($(form).querySelector('button'))) return;
     const { error } = await C.busy($(form).querySelector('button'), () => sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title, kind }));
     if (error) { fail(error); return; }
-    $(input).value = ''; C.toast(msg); C.refreshSoon();
+    $(input).value = ''; C.toast(msg, ic); C.refreshSoon();
   }; };
-  addPlan('planForm', 'planText', 'plan', 'Agregado a la lista ✅');
-  addPlan('dateForm', 'dateText', 'cita', 'Idea agregada a la ruleta 🎡');
+  addPlan('planForm', 'planText', 'plan', 'Agregado a la lista', 'i-check');
+  addPlan('dateForm', 'dateText', 'cita', 'Idea agregada a la ruleta', 'i-sparkle');
   $('doneForm').onsubmit = async e => {
     e.preventDefault();
     const p = donePlan, btn = $('doneForm').querySelector('button[type=submit]'); if (!p || sending(btn)) return;
@@ -600,14 +601,14 @@ function bindPlans() {
         if (error) { await dropPhoto(ph); throw error; }
       });
     } catch (err) { fail(err); return; }
-    resetDonePick(); C.closeSheet(); C.toast('¡Hecho! 🎉'); C.refreshSoon();
+    resetDonePick(); C.closeSheet(); C.toast('¡Hecho!', 'i-sparkle'); C.refreshSoon();
   };
   $('spinBtn').onclick = spin;
   $('spinKeep').onclick = async () => {
     if (!spinPick || sending($('spinKeep'))) return;
     const { error } = await C.busy($('spinKeep'), () => sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title: spinPick, kind: 'plan' }));
     if (error) { fail(error); return; }
-    $('spinKeep').hidden = true; C.toast('Agregado a "Juntos" ✅'); C.refreshSoon();
+    $('spinKeep').hidden = true; C.toast('Agregado a "Juntos"', 'i-check'); C.refreshSoon();
   };
   $('wishAdd').onclick = () => C.openSheet('wish');
   $('wishForm').onsubmit = async e => {
@@ -619,7 +620,7 @@ function bindPlans() {
     const { error } = await C.busy($('wishForm').querySelector('button'), () => sb.from('wishes').insert({ couple_id: S.me.couple_id, user_id: ME(), title, link, note: $('wishNote').value.trim() || null }));
     if (error) { fail(error); return; }
     $('wishTitle').value = ''; $('wishLink').value = ''; $('wishNote').value = '';
-    C.closeSheet(); C.toast('Deseo guardado 🎁'); C.refreshSoon();
+    C.closeSheet(); C.toast('Deseo guardado', 'i-gift'); C.refreshSoon();
   };
   $('likeForm').onsubmit = async e => {
     e.preventDefault();
@@ -627,7 +628,7 @@ function bindPlans() {
     if (sending($('likeForm').querySelector('button'))) return;
     const { error } = await C.busy($('likeForm').querySelector('button'), () => sb.from('likes').insert({ couple_id: S.me.couple_id, user_id: ME(), text }));
     if (error) { fail(error); return; }
-    $('likeIn').value = ''; C.toast('Guardado 💗'); C.refreshSoon();
+    $('likeIn').value = ''; C.toast('Guardado', 'i-heart'); C.refreshSoon();
     sendSoft('Escribió algo que le gusta de ti 💗', 'me-gusta');
   };
 }
@@ -721,6 +722,7 @@ async function spin() {
   spinPick = pick; spinning = false; $('spinBtn').disabled = false; $('spinBtn').textContent = 'Girar otra vez';
   $('spinKeep').hidden = S.plans.some(p => p.kind === 'plan' && p.title === pick);
 }
+const wishIc = done => { const s = el('span', 'wIc' + (done ? ' on' : '')); s.innerHTML = '<svg aria-hidden="true"><use href="#' + (done ? 'i-check' : 'i-gift') + '"/></svg>'; return s; };
 function renderWishes() {
   const p = C.partner();
   $('wishPartnerTitle').textContent = p ? 'Lo que quiere ' + p.name : 'Lo que quiere tu pareja';
@@ -733,14 +735,14 @@ function renderWishes() {
     tg.onclick = async () => {
       if (sending(tg)) return;
       const { error } = await C.busy(tg, () => bought ? sb.from('wish_bought').delete().eq('wish_id', w.id) : sb.from('wish_bought').insert({ wish_id: w.id, couple_id: S.me.couple_id, user_id: ME() }));
-      if (error) fail(error); else { C.toast(bought ? 'Desmarcado' : 'Guardado. ' + (p ? p.name : 'Tu pareja') + ' no lo ve 🤫'); C.refreshSoon(); }
+      if (error) fail(error); else { C.toast(bought ? 'Desmarcado' : 'Guardado. ' + (p ? p.name : 'Tu pareja') + ' no lo ve'); C.refreshSoon(); }
     };
-    li.append(box); const a = linkOf(w); if (a) li.append(a); li.append(tg); theirs.append(li);
+    li.prepend(wishIc(bought)); li.append(box); const a = linkOf(w); if (a) li.append(a); li.append(tg); theirs.append(li);
   }
   if (!theirs.children.length) theirs.append(el('li', 'none', p ? p.name + ' aún no agrega deseos.' : 'Cuando tu pareja se una, aquí verás sus deseos.'));
   for (const w of S.wishes.filter(w => w.user_id === ME())) {
     const li = el('li'), box = el('div', 't', w.title); if (w.note) box.append(el('small', null, w.note));
-    li.append(box); const a = linkOf(w); if (a) li.append(a);
+    li.append(wishIc(false), box); const a = linkOf(w); if (a) li.append(a);
     li.append(delBtn('Borrar "' + w.title + '"', () => sb.from('wishes').delete().eq('id', w.id))); mine.append(li);
   }
   if (!mine.children.length) mine.append(el('li', 'none', 'Agrega cosas que te gustaría tener. Tu pareja las verá.'));
@@ -763,7 +765,7 @@ function renderCalendar() {
   const t = C.today0(), end = new Date(t.getFullYear() + 1, t.getMonth(), t.getDate()), items = [];
   for (const e of S.events) { const o = C.nextOcc(e.date, e.yearly); if (o) items.push({ name: e.name, date: o }); }
   for (const m of C.milestones()) items.push(m);
-  for (const l of S.sealed) if (l.open_at) items.push({ name: 'Se abre una carta de ' + l.from_name + ' 💌', date: C.parseDay(ymd(new Date(l.open_at))) });
+  for (const l of S.sealed) if (l.open_at) items.push({ name: 'Se abre una carta de ' + l.from_name, date: C.parseDay(ymd(new Date(l.open_at))) });
   for (const l of S.letters) if (l.user_id === ME() && l.open_at && !canOpen(l)) items.push({ name: 'Se abre tu carta "' + (l.title || 'Carta') + '"', date: C.parseDay(ymd(new Date(l.open_at))) });
   const list = items.filter(i => i.date >= t && i.date <= end).sort((a, b) => a.date - b.date);
   const box = $('calList'); box.replaceChildren();
@@ -782,7 +784,7 @@ function renderCalendar() {
 }
 
 // ---------- privado (candado en este teléfono) ----------
-let privShown = false, unlocked = false, pinMode = null, pinBuf = '', pinFirst = '', pinFails = +localStorage.getItem('pinFails') || 0, pinWait = +localStorage.getItem('pinWait') || 0, afterUnlock = null;
+let unlocked = false, pinMode = null, pinBuf = '', pinFirst = '', pinFails = +localStorage.getItem('pinFails') || 0, pinWait = +localStorage.getItem('pinWait') || 0, afterUnlock = null;
 const lockKey = () => 'nosotros-candado-' + S.user.id;
 const getLock = () => { try { return JSON.parse(localStorage.getItem(lockKey()) || 'null'); } catch { return null; } };
 const setLock = v => v ? localStorage.setItem(lockKey(), JSON.stringify(v)) : localStorage.removeItem(lockKey());
@@ -803,9 +805,17 @@ export function lockPrivate() {
   if (!unlocked) return;
   unlocked = false; renderPrivate();
   if (!$('pane-private').hidden) selectPane('memSeg', 'album');
-  // Una foto o mensaje privado abierto no se queda a la vista al volver a la app.
-  if (privShown && ($('p-photo').classList.contains('on') || $('p-read').classList.contains('on'))) { $('viewImg').removeAttribute('src'); $('readBody') && ($('readBody').textContent = ''); C.closeSheet(); }
-  privShown = false;
+  clearPrivateSheets();
+}
+// Nada privado se queda en la página: ni a la vista ni en una hoja que ya se cerró.
+function clearPrivateSheets() {
+  for (const [panel, ids] of [['p-read', ['readMeta', 'readTitle', 'readBody']], ['p-photo', ['viewCap', 'viewMeta']]]) {
+    if (!$(panel).dataset.priv) continue;
+    $(panel).dataset.priv = '';
+    ids.forEach(i => { $(i).textContent = ''; });
+    if (panel === 'p-photo') { $('viewImg').removeAttribute('src'); $('viewImg').alt = 'Foto'; viewing = null; } else reading = null;
+    if ($(panel).classList.contains('on')) C.closeSheet();
+  }
 }
 function startPin(mode, then) {
   pinMode = mode; pinBuf = ''; pinFirst = ''; afterUnlock = then;
@@ -906,10 +916,14 @@ function bindPrivate() {
   $('pinBio').onclick = bioUnlock;
   $('pinForgot').onclick = forgotPin;
   $('pinPassForm').onsubmit = e => { e.preventDefault(); const v = $('pinPass').value; if (v) C.busy($('pinPassForm').querySelector('button'), () => checkPass(v)); };
-  $('privLock').onclick = () => { lockPrivate(); C.toast('Privado cerrado 🔒'); };
+  // Al cerrar a propósito también se suelta lo que estaba a medias (mensaje o foto sin guardar).
+  $('privLock').onclick = () => {
+    $('privMsg').value = ''; $('privMsg').style.height = ''; if (photoPriv) photoMode(false);
+    lockPrivate(); C.toast('Privado cerrado', 'i-lock');
+  };
   $('privPhotoAdd').onclick = () => { photoMode(true); C.openSheet('photoAdd', 'Foto privada'); };
   // Crear o cambiar el PIN desde Ajustes no deja Privado abierto.
-  const relock = () => { unlocked = false; renderPrivate(); C.toast('PIN guardado 🔒'); };
+  const relock = () => { unlocked = false; renderPrivate(); C.toast('PIN guardado', 'i-lock'); };
   $('lockReset').onclick = () => {
     if (!getLock()) { startPin('create', relock); return; }
     startPin('unlock', () => { unlocked = false; startPin('create', relock); });
@@ -919,6 +933,8 @@ function bindPrivate() {
     if (lock.cred) { delete lock.cred; setLock(lock); C.toast('Face ID / huella desactivado'); renderLockSettings(); }
     else await enableBio();
   };
+  // El campo crece con lo que se escribe (hasta 120 px) y se regresa a una línea al enviar.
+  $('privMsg').oninput = e => { const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; };
   $('privMsgForm').onsubmit = async e => {
     e.preventDefault();
     const p = C.partner(); if (!p) { C.toast('Primero conecta a tu pareja'); return; }
@@ -926,7 +942,7 @@ function bindPrivate() {
     if (sending($('privMsgForm').querySelector('button'))) return;
     const { error } = await C.busy($('privMsgForm').querySelector('button'), () => sb.from('letters').insert({ couple_id: S.me.couple_id, user_id: ME(), to_user: p.user_id, kind: 'privada', body }));
     if (error) { fail(error); return; }
-    $('privMsg').value = ''; C.toast('Enviado 🔒'); C.refreshSoon(); sendSoft('Te mandó algo 💌', 'privado');
+    $('privMsg').value = ''; $('privMsg').style.height = ''; C.toast('Enviado', 'i-lock'); C.refreshSoon(); sendSoft('Te mandó algo 💌', 'privado');
   };
 }
 // Los mensajes privados nuevos se marcan como leídos cuando Privado está a la vista.
@@ -956,25 +972,25 @@ function privDot() {
 }
 function renderPrivate() {
   const grid = $('privAlbum');
+  const atEnd = nearEnd();
   grid.replaceChildren(); $('privMsgs').replaceChildren();
   privDot();
   if (!unlocked) return;
   const ph = S.photos.filter(p => p.private);
   for (const p of ph) grid.append(thumb(p));
   if (!ph.length) grid.append(el('p', 'hint', 'Las fotos de aquí no salen en el álbum ni en "Hace un año".'));
-  renderMsgs();
+  renderMsgs(atEnd);
   openPrivateMsgs();
 }
 const when = ts => Date.now() - new Date(ts) < 7 * 864e5 ? C.ago(ts) : fmtShort(ymd(new Date(ts)));
-function renderMsgs() {
+// ¿Se está viendo el final de la conversación? Se mide antes de repintar.
+const nearEnd = () => $('privMsgForm').getBoundingClientRect().bottom - innerHeight < 120;
+function renderMsgs(atEnd = nearEnd()) {
   const msgs = $('privMsgs'); msgs.replaceChildren();
   if (!unlocked) return;
-  const list = S.letters.filter(l => l.kind === 'privada');
+  // Como chat: el más viejo arriba y el más nuevo justo arriba del campo para escribir.
+  const list = S.letters.filter(l => l.kind === 'privada').slice().reverse();
   const waiting = S.sealed.filter(l => l.kind === 'privada').length;
-  if (waiting && msgsFailed) {
-    const li = el('li'), b = el('button', 'primary ghost', 'No se pudo abrir. Reintentar'); b.type = 'button'; b.onclick = () => { msgsFailed = false; renderMsgs(); openPrivateMsgs(); };
-    li.append(b); msgs.append(li);
-  } else if (waiting) msgs.append(el('li', 'none', 'Abriendo ' + C.plural(waiting, 'mensaje nuevo', 'mensajes nuevos') + '…'));
   for (const l of list) {
     const li = el('li', 'bubble' + (l.user_id === ME() ? ' me' : ''));
     li.append(el('p', null, l.body), el('small', null, (l.user_id === ME() ? 'Tú' : C.nameOf(l.user_id)) + ' · ' + when(l.created_at)));
@@ -983,8 +999,18 @@ function renderMsgs() {
     li.onkeydown = e => { if (e.key === 'Enter') readLetter(l); };
     msgs.append(li);
   }
+  if (waiting && msgsFailed) {
+    const li = el('li'), b = el('button', 'primary ghost', 'No se pudo abrir. Reintentar'); b.type = 'button'; b.onclick = () => { msgsFailed = false; renderMsgs(); openPrivateMsgs(); };
+    li.append(b); msgs.append(li);
+  } else if (waiting) msgs.append(el('li', 'none', 'Abriendo ' + C.plural(waiting, 'mensaje nuevo', 'mensajes nuevos') + '…'));
   if (!list.length && !waiting) msgs.append(el('li', 'none', 'Aquí pueden mandarse cosas solo para ustedes. Se notifican sin decir qué es.'));
+  // Uno nuevo baja la vista solo si ya se estaba abajo (o es propio); si se lee más arriba, no se mueve.
+  const newest = list[list.length - 1];
+  if (newest && newest.id !== lastPriv) { lastPriv = newest.id; if (atEnd || newest.user_id === ME()) toLastPriv(); }
 }
+// Baja al final de la conversación (si está oculta, no hace nada).
+let lastPriv = '';
+const toLastPriv = () => requestAnimationFrame(() => { if (unlocked && $('privMsgForm').offsetParent) $('privMsgForm').scrollIntoView({ block: 'end' }); });
 async function renderLockSettings() {
   const lock = getLock();
   $('lockState').textContent = lock ? 'Privado tiene candado en este teléfono' + (lock.cred ? ', con Face ID / huella.' : '.') + ' Cada quien pone el suyo en su teléfono.'

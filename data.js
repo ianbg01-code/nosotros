@@ -236,3 +236,6 @@ export const PINGS = {
   llamame: ['📞', 'Llámame', 'Quiere que le llames 📞'],
   abrazoYa: ['🫂', 'Necesito un abrazo ya', 'Necesita un abrazo ya 🫂 Escríbele o llámale']
 };
+
+// Icono (símbolo de index.html) de cada toque: botones, "Lo último", toasts y el corazón de Hoy.
+export const PING_IC = { pienso: 'i-bubble', abrazo: 'i-hug', beso: 'i-kiss', noches: 'i-moon', dias: 'i-sun', extrano: 'i-miss', llegue: 'i-home', camino: 'i-car', llamame: 'i-phone', abrazoYa: 'i-hug' };

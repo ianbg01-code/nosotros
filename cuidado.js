@@ -28,7 +28,7 @@ function form(root, defs, tag, max, btnText, onSave) {
     const falta = Object.entries(v).find(([, x]) => !x);
     if (defs !== FIELDS && falta) { C.toast('Contesta las 3 preguntas'); ins[falta[0]].focus(); return; }
     if (defs === FIELDS && !Object.values(v).some(Boolean)) { C.toast('Escribe al menos una cosa'); ins[defs[0][0]].focus(); return; }
-    await C.busy(b, async () => { if (await onSave(v)) { for (const k in ins) { delete ins[k].dataset.dirty; delete ins[k].dataset.typed; } C.toast('Guardado'); C.refreshSoon(); } });
+    await C.busy(b, async () => { if (await onSave(v)) { for (const k in ins) { delete ins[k].dataset.dirty; delete ins[k].dataset.typed; } C.toast('Guardado', 'i-check'); C.refreshSoon(); } });
   };
   root.append(f);
   return ins;

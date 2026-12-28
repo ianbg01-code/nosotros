@@ -341,7 +341,8 @@ details.opening>*:not(summary){animation:viewIn 240ms var(--ease-out)}
 #pingAll .ping:last-child{grid-column:1/-1;flex-direction:row;gap:8px;min-height:56px;background:rgba(255,158,192,.18)}
 /* pregunta del día */
 #qCard textarea{min-height:46px}
-#qCard textarea:focus{min-height:96px}
+/* Se queda grande si ya hay texto: si se encogiera al tocar "Responder", el botón se movería y el toque se perdería. */
+#qCard textarea:focus,#qCard textarea:not(:placeholder-shown){min-height:96px}
 #qCard .qForm .primary{display:block;width:auto;margin:8px 0 0 auto}
 .ans.them{margin-right:24px;margin-left:0}
 .ans:not(.them){margin-left:24px}
@@ -522,7 +523,6 @@ details.secBox[open]>summary::after,details.qPast[open]>summary::after,.ck-guide
 .ckEdit{margin-top:14px}
 .ckEdit form{padding-bottom:12px}
 /* Ajustes */
-#p-settings .boxT .btnIc{width:18px;height:18px;margin-right:8px;vertical-align:-3px;color:var(--soft)}
 /* Próxima vez */
 .meetBig{text-align:center;padding:8px 0}
 .meetBig .count{font-size:40px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}

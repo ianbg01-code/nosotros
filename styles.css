@@ -734,3 +734,94 @@ details.addBox[open] > summary{margin-bottom:10px}
 .ck-tel{display:inline-block;padding:14px 4px;margin:-14px 0;color:var(--accent);font-weight:600;white-space:nowrap}
 .ck-intro2 .hint,.cyc>.q{text-wrap:balance}
 @media (prefers-reduced-motion:reduce){.ck-d,.ck-chip{transition:none}.ck-d:active,.ck-chip:active{transform:none}.ck-undo:not(:empty){animation:none}}
+
+/* pend-p3 */
+#p-reto{--vacio:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.5%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2021V3.5%27%2F%3E%3Cpath%20d%3D%27M5%204.5c3-1.6%205%201.6%208%200s5%201.6%206%20.8v8.7c-1%20.8-3-.8-6%20.8s-5-1.6-8%200%27%2F%3E%3C%2Fsvg%3E")}
+/* fin pend-p3 */
+/* pend-p4 */
+#privMsgs{margin-bottom:10px}
+/* El margen de desplazamiento deja el campo arriba de la barra de abajo. */
+#privMsgForm{margin:10px 0 0;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
+#privMsgForm.privComposer{display:flex;align-items:flex-end;gap:8px;padding:4px 4px 4px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.08)}
+#privMsgForm.privComposer:focus-within{border-color:rgba(255,158,192,.55)}
+#privMsgForm textarea{flex:1;min-width:0;min-height:44px;max-height:120px;margin:0;padding:11px 0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.35;resize:none;overflow-y:auto;outline:none}
+#privMsgForm textarea::placeholder{color:var(--soft)}
+.privSend{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#2a1f3a;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1),opacity 160ms}
+.privSend svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.privSend:active{transform:scale(.94)}
+.privSend[aria-busy=true]{opacity:.6;pointer-events:none}
+.srOnly{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){.privSend{transition:none}.privSend:active{transform:none}}
+/* fin pend-p4 */
+/* pend-p5 */
+#wishPartner>li>.wIc,#wishMine>li>.wIc{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:var(--accent)}
+#wishPartner>li>.wIc svg,#wishMine>li>.wIc svg{width:16px;height:16px}
+#wishPartner>li>.wIc.on{background:rgba(255,255,255,.06);color:var(--soft)}
+/* El texto toma el espacio libre: junto al icono no queda flotando al centro. */
+#wishPartner>li>.t,#wishMine>li>.t{flex:1;min-width:0}
+/* iPhone SE: icono chico y fila apretada para que no se partan palabras. */
+@media (max-width:340px){
+#wishPartner>li,#wishMine>li{gap:6px;padding-left:10px;padding-right:8px}
+#wishPartner>li>.wIc,#wishMine>li>.wIc{width:22px;height:22px}
+#wishPartner>li>.wIc svg,#wishMine>li>.wIc svg{width:14px;height:14px}
+#wishPartner .buy{max-width:90px;padding:6px 8px;line-height:1.2}
+}
+/* fin pend-p5 */
+/* pend-p1 */
+.toast{display:flex;align-items:center;justify-content:center;gap:8px}
+.toast .tIc{display:inline-grid;place-items:center;flex:none}
+.toast .tIc svg{width:18px;height:18px;color:#ff9ec0}
+.feed .dot.dotToque{background:rgba(255,158,192,.14);color:#ff9ec0}
+.feed .dot.dotToque svg{width:18px;height:18px}
+.tradNum b svg{display:block;width:28px;height:28px}
+/* fin pend-p1 */
+/* pend-p2 */
+/* Ajustes en filas agrupadas (estilo ajustes de iPhone/Android) */
+#p-settings{padding-bottom:28px}
+#p-settings .sg{margin-top:22px}
+#p-settings .sg:first-child{margin-top:6px}
+#p-settings .sgT{display:flex;align-items:center;gap:8px;margin:0 6px 8px;font-size:13px;font-weight:600;color:var(--soft);letter-spacing:.01em}
+#p-settings .sgT .btnIc{width:16px;height:16px;margin:0;flex:none;color:var(--soft)}
+#p-settings .sgCard{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden}
+#p-settings .sgCard>*+*{border-top:1px solid rgba(255,255,255,.09)}
+#p-settings .sgRow,#p-settings .sgForm{padding:12px 16px;margin:0}
+#p-settings .sgRowT{margin:0;font-size:15px;font-weight:600;color:#fff}
+#p-settings .sgCard .code{margin:6px 0 0;font-size:24px}
+#p-settings .sgCard .hint{margin-top:6px;font-size:13px}
+#p-settings .sgCard label{margin:12px 0 6px}
+#p-settings .sgCard label:first-child{margin-top:0}
+#p-settings .sgCard input[type=text],#p-settings .sgCard input[type=date]{min-height:44px}
+#p-settings .sgCard .primary{margin-top:14px;min-height:44px;border-radius:12px}
+#p-settings .sgAct{display:flex;align-items:center;width:100%;min-height:44px;margin:0;padding:12px 16px;border:0;border-radius:0;background:none;color:#fff;font:inherit;font-size:16px;font-weight:500;text-align:left;cursor:pointer;box-shadow:none}
+#p-settings .sgRow>.sgAct{padding:12px 0 0;margin:0;color:var(--accent, #ffb3c4);font-weight:600}
+#p-settings .sgAct.danger{color:#ffb3c4;justify-content:center;text-align:center}
+#p-settings .sgAct:active{opacity:.6;transform:scale(.99)}
+#p-settings #pushOff.link{display:block;width:100%;min-height:44px;margin:0;padding:10px 0 0;text-align:left;text-decoration:none;color:var(--soft);font-size:14px}
+#p-settings [hidden]{display:none!important}
+#p-settings .sgCard>[hidden]:first-child+*{border-top:0}
+@media (prefers-reduced-motion:reduce){#p-settings .sgAct{transition:none}#p-settings .sgAct:active{transform:none}}
+/* fin pend-p2 */
+
+/* pend-v1 */
+/* En iPhone SE "Cremoso" no cabía en los segmentos de 4 opciones. */
+@media (max-width:360px){.ck-today .seg button{font-size:13px;padding-left:2px;padding-right:2px}}
+/* "911" solo medía 27 px de ancho. */
+.ck-tel{min-width:44px;text-align:center}
+/* fin pend-v1 */
+/* pend-v2 */
+#privAlbum .hint{grid-column:1/-1}
+/* En el chat, el aviso sube para no tapar el campo de escribir. */
+body:has(#v-memories:not([hidden]) #pane-private:not([hidden]) #pane-pmsgs:not([hidden])) .toast{bottom:calc(env(safe-area-inset-bottom, 0px) + 168px)}
+/* fin pend-v2 */
+/* pend-v3 */
+/* Cuentas: la opción larga se parte en dos líneas (en iPhone SE se salía). */
+#mSplit button{white-space:normal;line-height:1.2;padding:6px 8px}
+/* Lugares visitados: el texto usa todo el ancho y el botón baja. */
+.list li.lugaresCard{flex-wrap:wrap;row-gap:6px}
+.list li.lugaresCard>div:first-child{flex:1 1 100%}
+.list li.lugaresCard>.lugaresAct{margin-left:auto}
+/* Tradición hecha: Hecha, Deshacer y borrar en la misma fila. */
+.list li.tradLi>.tradAcc{gap:4px}
+.sheet .tradAcc .primary.hecha:disabled{padding-inline:10px}
+.sheet .tradAcc>.undoLink{padding-inline:4px;min-width:44px}
+/* fin pend-v3 */
