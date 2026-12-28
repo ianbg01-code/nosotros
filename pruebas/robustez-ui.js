@@ -145,7 +145,7 @@ const text = (p, sel) => p.textContent(sel);
       await p.tap(`.pick[data-k="${normK}"]`);
       await sleep(900);
       const n2 = await p.evaluate(() => window.__notify[window.__notify.length - 1]);
-      check('C6 el resto de ánimos sigue igual', /^Ahora: /.test(n2), `cuerpo="${n2}"`);
+      check('C6 el resto de ánimos tampoco dice cuál', n2 === 'Cambió su ánimo 💭', `cuerpo="${n2}"`);
       await ctx.close();
     }
   } catch (e) {

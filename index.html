@@ -318,7 +318,7 @@
 
   <div class="pane" id="pane-fechas" hidden>
     <button type="button" class="glass meetRow" data-open="meet"><svg aria-hidden="true"><use href="#i-send"/></svg><span><b>Próxima vez que nos vemos</b><small id="meetRowTxt">Pon la fecha y aparece la cuenta regresiva</small></span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button class="primary" type="button" data-open="events">Agregar o ver fechas</button>
+      <button class="primary ghost" type="button" data-open="events">Agregar o ver fechas</button>
       <p class="hint">Les llega un aviso el día antes y el mismo día (a las 9 de la mañana).</p>
       <div id="calList"></div>
   </div>
@@ -541,6 +541,10 @@
       <div class="pad" id="pinPad"></div>
       <button class="link" type="button" id="pinBio" hidden>Usar Face ID / huella</button>
       <button class="link" type="button" id="pinForgot" hidden>Olvidé mi PIN</button>
+      <form class="row" id="pinPassForm" hidden>
+        <input id="pinPass" type="password" autocomplete="current-password" placeholder="Contraseña de tu cuenta" aria-label="Contraseña de tu cuenta" required>
+        <button class="primary small" type="submit">Cambiar PIN</button>
+      </form>
     </div>
 
     <div class="panel" id="p-meet">
@@ -561,6 +565,7 @@
 
     <div class="panel" id="p-money">
       <div class="balance" id="balance"></div>
+      <details class="secBox addBox" id="moneyAdd"><summary>Agregar un gasto</summary>
       <form id="moneyForm">
         <label for="mTitle">¿En qué?</label>
         <input id="mTitle" type="text" maxlength="80" placeholder="Cena, súper, gasolina…" required>
@@ -574,6 +579,7 @@
         <div class="seg" role="radiogroup" id="mSplit"><button type="button" role="radio" data-v="mitad" aria-checked="true" aria-selected="true">Mitad y mitad</button><button type="button" role="radio" data-v="todo" aria-checked="false" aria-selected="false">Lo debe el otro</button></div>
         <button class="primary" type="submit">Agregar gasto</button>
       </form>
+      </details>
       <h3 class="month">Pendientes</h3>
       <ul class="list" id="moneyList"></ul>
       <button class="primary ghost" type="button" id="settleBtn" hidden>Ya quedamos a mano</button>

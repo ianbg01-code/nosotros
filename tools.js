@@ -61,7 +61,7 @@ function bindMeet() {
     if (isNaN(d) || d < Date.now()) { C.toast('Elige un día y hora que todavía no pasen'); return; }
     if (!await C.busy($('meetForm').querySelector('button'), () => save(d.toISOString(), $('meetNoteIn').value.trim() || null))) return;
     C.closeSheet(); C.toast('Cuenta regresiva lista 💞');
-    C.notify('Puso la fecha para verse: ' + d.toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' 💞', 'nos-vemos');
+    C.notify('Puso la fecha para verse 💞', 'nos-vemos');
   };
   $('meetClear').onclick = async () => { if (await save(null, null)) { C.closeSheet(); C.toast('Fecha quitada'); } };
 }
@@ -148,7 +148,7 @@ function bindMoney() {
     const { error } = await C.busy($('moneyForm').querySelector('button[type=submit]'), () => sb.from('expenses').insert(row));
     if (error) { fail(error); return; }
     $('mTitle').value = ''; $('mAmount').value = ''; $('mDate').value = ''; C.toast('Gasto agregado'); C.refreshSoon();
-    C.notify('Agregó un gasto: ' + title + ' ' + money(amount), 'cuentas');
+    C.notify('Agregó algo en Cuentas', 'cuentas');
   };
   $('settleBtn').onclick = async () => {
     if (!confirm('¿Marcar todo como saldado?')) return;
@@ -183,13 +183,15 @@ function bindBackup() {
       frases: S.phrases.map(p => ({ de: who(p.user_id), texto: p.text })),
       fechas: S.events.map(e => ({ nombre: e.name, fecha: e.date, cada_ano: e.yearly })),
       momentos: S.moments.map(m => ({ titulo: m.title, fecha: m.date, nota: m.note })),
-      cartas: S.letters.map(l => ({ de: who(l.user_id), para: who(l.to_user), tipo: l.kind, titulo: l.title, cuando: l.when_text, abre: l.open_at, texto: l.body, escrita: l.created_at })),
+      // Lo de Privado no va en el respaldo (queda en un archivo sin PIN).
+      cartas: S.letters.filter(l => l.kind !== 'privada').map(l => ({ de: who(l.user_id), para: who(l.to_user), tipo: l.kind, titulo: l.title, cuando: l.when_text, abre: l.open_at, texto: l.body, escrita: l.created_at })),
       preguntas: S.answers.map(a => ({ dia: a.qday, de: who(a.user_id), respuesta: a.answer })),
       planes: S.plans.map(p => ({ tipo: p.kind, titulo: p.title, hecho: p.done_on })),
       deseos: S.wishes.map(w => ({ de: who(w.user_id), titulo: w.title, link: w.link, nota: w.note })),
       me_gusta: S.likes.map(l => ({ de: who(l.user_id), texto: l.text })),
       cuentas: (S.expenses || []).map(x => ({ concepto: x.title, monto: +x.amount, pago: who(x.paid_by), division: x.split, fecha: x.spent_on, saldado: x.settled })),
-      fotos: S.photos.length
+      fotos: S.photos.filter(p => !p.private).length,
+      nota: 'Por privacidad, el respaldo no incluye Privado ni las fotos (solo cuántas hay).'
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'nosotros-respaldo-' + today() + '.json';

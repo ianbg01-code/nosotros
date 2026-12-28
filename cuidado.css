@@ -178,3 +178,5 @@
 .seg.energy button:active{transform:scale(.95)}
 .seg.energy button[aria-pressed=true]{color:#fff;font-weight:700}
 @media (prefers-reduced-motion:reduce){.seg.energy .eThumb{transition:opacity 150ms}}
+
+.voiceBox > .row:first-child{margin-top:0}

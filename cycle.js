@@ -647,9 +647,11 @@ function settingsBox() {
       if (!confirm('¿Borrar todas tus fechas, registros y ajustes del ciclo? No se puede deshacer.')) return;
       const rs = await Promise.all([
         sb.from('cycle_days').delete().eq('user_id', ME()),
-        S.cycle.v7 ? sb.from('cycle_logs').delete().eq('user_id', ME()) : { error: null },
-        S.cycle.v7 ? sb.from('cycle_predictions').delete().eq('user_id', ME()) : { error: null },
+        sb.from('cycle_logs').delete().eq('user_id', ME()),
+        sb.from('cycle_predictions').delete().eq('user_id', ME()),
       ]);
+      // Se intenta borrar todo aunque la carga haya fallado; solo se perdona la tabla que no existe.
+      rs.forEach(r => { if (r.error && /does not exist|schema cache|Could not find/i.test(r.error.message || '')) r.error = null; });
       const r2 = await sb.from('cycle_settings').delete().eq('user_id', ME());
       const err = rs.find(r => r.error)?.error || r2.error;
       if (err) fail(err); else { C.toast('Calendario borrado'); ui.month = ui.sel = null; await load(); render(); view(); }

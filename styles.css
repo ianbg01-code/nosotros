@@ -115,9 +115,9 @@ button.mood:active{transform:scale(.97)}
 .list{list-style:none;padding:0;margin-top:14px;display:grid;gap:6px}
 .list li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);font-size:15px;overflow-wrap:anywhere}
 .list small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
-.list button{flex:none;border:0;background:none;color:var(--soft);cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.list button:not(.primary){flex:none;border:0;background:none;color:var(--soft);cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
 .list button svg{width:18px;height:18px}
-.list button:active{background:rgba(255,255,255,.1)}
+.list button:not(.primary):active{background:rgba(255,255,255,.1)}
 .box{margin-top:18px;padding:14px;border-radius:16px;background:rgba(255,255,255,.07)}
 .code{font-size:28px;font-weight:700;letter-spacing:.12em;margin-top:6px;font-family:ui-monospace,monospace;user-select:all}
 
@@ -661,3 +661,27 @@ body:has(#tabbar:not([hidden]))::after{content:"";position:fixed;left:0;right:0;
 .hoyEmpty{text-align:center;padding:16px 0}
 #v-home>.hero:first-of-type{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.hoyBtn.on svg{animation:none}}
+
+/* ---------- Revisión: diseño ---------- */
+.sheet form:not(.row):not(.seg){display:flex;flex-direction:column;gap:8px}
+.sheet form:not(.row) > *{margin-top:0;margin-bottom:0}
+.sheet form:not(.row) > .primary{margin-top:6px}
+.lugaresKind,.lugaresFiltro,.quizSeg{margin:12px 0}
+.row.stars{gap:2px;justify-content:center}
+.star{width:44px;height:44px;border:0;background:none;color:var(--soft);font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;border-radius:12px}
+.star[aria-pressed=true]{color:#ffc56b}
+.star:active{transform:scale(.92)}
+.sheet .list a,.sheet .hint a{color:var(--accent)}
+.sheet h2.sub{font-size:12px;font-weight:700;letter-spacing:.14em}
+.sheet h2.sub::before{display:inline-block;width:6px;height:6px;border-radius:0;margin:0;transform:rotate(45deg)}
+li.none.plain{padding:12px}
+li.none.plain::before{display:none}
+details.addBox{margin:12px 0}
+details.addBox[open] > summary{margin-bottom:10px}
+.cyc > details.secBox{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:0 14px;margin:8px 0}
+.cyc > details.secBox + details.secBox{border-top:1px solid rgba(255,255,255,.08)}
+@media (max-width:360px){
+  .top h1{font-size:21px}
+  .hero{padding-top:14px;padding-bottom:14px}
+}
+.overlay:not(.open){pointer-events:none}

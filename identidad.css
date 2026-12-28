@@ -14,16 +14,16 @@
   --c-menta:#8fe3b0;    /* Juegos */
   --c-cielo:#8ec5ff;    /* App */
 }
-.menu[data-grupo=dia]{--acc:var(--c-ambar)}
-.menu[data-grupo=nosotros]{--acc:var(--c-rosa)}
+.menu[data-grupo=juntos]{--acc:var(--c-ambar)}
+.menu[data-grupo=cuidar]{--acc:var(--c-rosa)}
 .menu[data-grupo=fechas]{--acc:var(--c-violeta)}
 .menu[data-grupo=juegos]{--acc:var(--c-menta)}
-.menu[data-grupo=app]{--acc:var(--c-cielo)}
-h2.sub:has(+ .menu[data-grupo=dia]){--acc:var(--c-ambar)}
-h2.sub:has(+ .menu[data-grupo=nosotros]){--acc:var(--c-rosa)}
+.menu[data-grupo=casa]{--acc:var(--c-cielo)}
+h2.sub:has(+ .menu[data-grupo=juntos]){--acc:var(--c-ambar)}
+h2.sub:has(+ .menu[data-grupo=cuidar]){--acc:var(--c-rosa)}
 h2.sub:has(+ .menu[data-grupo=fechas]){--acc:var(--c-violeta)}
 h2.sub:has(+ .menu[data-grupo=juegos]){--acc:var(--c-menta)}
-h2.sub:has(+ .menu[data-grupo=app]){--acc:var(--c-cielo)}
+h2.sub:has(+ .menu[data-grupo=casa]){--acc:var(--c-cielo)}
 /* cada pantalla con su propio matiz en el punto de la cabecera */
 #v-home>.top{--acc:var(--c-rosa)}
 #v-memories>.top{--acc:var(--c-violeta)}

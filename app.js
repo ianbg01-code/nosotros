@@ -66,7 +66,14 @@ $('authForm').onsubmit = async e => {
   } finally { $('authBtn').disabled = false; }
 };
 async function logout() {
+  if (!confirm('¿Cerrar sesión en este teléfono? Dejarán de llegarte avisos aquí.')) return;
   if (S.channel) sb.removeChannel(S.channel);
+  // Apaga los avisos de este teléfono para que no sigan llegando sin sesión.
+  try {
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  } catch (e) { console.warn('push', e); }
   Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-')).forEach(k => localStorage.removeItem(k));
   await sb.auth.signOut(); location.reload();
 }
@@ -267,7 +274,8 @@ function renderPings() {
 }
 function renderAccesos() {
   const nav = document.querySelector('.accesos'); if (!nav) return;
-  const rows = [...document.querySelectorAll('#v-more nav.menu:not(.hubApp) button')].filter(b => !b.hidden && (b.dataset.open || b.dataset.plan || b.dataset.go));
+  const rows = [...document.querySelectorAll('#v-more nav.menu:not(.hubApp) button')].filter(b => !b.hidden && (b.dataset.open || b.dataset.plan || b.dataset.go))
+    .filter(b => !(b.dataset.open === 'vales' && $('valesHome') && !$('valesHome').hidden)); // ya está en la tarjeta de hoy
   const keyOf = b => b.dataset.open ? 'open:' + b.dataset.open : b.dataset.plan ? 'plan:' + b.dataset.plan : 'go:' + b.dataset.go;
   const byKey = new Map(rows.map(b => [keyOf(b), b]));
   if (!ordenAccesos || ordenAccesos.some(k => !byKey.has(k))) {
@@ -369,7 +377,7 @@ async function setMood(k) {
   await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'mood', value: k });
   closeSheet(); toast('Ánimo: ' + MOODS[k][0]); refreshSoon();
   // El aviso de "Entre tú y yo" no dice de qué sección es: se ve en la pantalla bloqueada.
-  notify(PRIVATE.has(k) ? 'Te mandó algo 💌' : 'Ahora: ' + MOODS[k][0], 'mood');
+  notify(PRIVATE.has(k) ? 'Te mandó algo 💌' : 'Cambió su ánimo 💭', 'mood');
 }
 // Tres emojis suben desde el botón: confirma que el toque salió.
 function burst(btn, emoji) {
@@ -430,8 +438,8 @@ function editing() {
   const a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   if (ov.hidden) return false;
-  return [...sheet.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')]
-    .some(i => i.value.trim() !== '' && i.value !== i.defaultValue);
+  // Solo cuenta lo que la persona escribió (no lo que llenó el código, como el nombre en Ajustes).
+  return [...sheet.querySelectorAll('[data-typed]')].some(i => i.value.trim() !== '');
 }
 function renderNow() { if (editing()) { renderPending = true; return; } renderPending = false; renderAll(); }
 function flushRender() { if (renderPending && !editing()) { renderPending = false; renderAll(); } }
@@ -445,6 +453,8 @@ const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fe
   manual: 'Manual de uso', checkin: 'Check-in semanal', pings: 'Mandar un toque', likes: 'Lo que nos gusta', hoy: 'Hoy' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
+sheet.addEventListener('input', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')) e.target.dataset.typed = '1'; });
+sheet.addEventListener('submit', e => setTimeout(() => e.target.querySelectorAll('[data-typed]').forEach(i => { if (!i.value.trim()) delete i.dataset.typed; }), 0));
 // Formularios y elecciones cortas suben desde abajo; todo lo demás es pantalla completa con "regresar".
 const SHEET_ONLY = new Set(['hoy', 'pings', 'mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
 const pushed = { sheet: false }; let ignorePop = false;
@@ -474,6 +484,7 @@ function closeSheet(e) {
   ov.classList.remove('open', 'dragging');
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
   clearTimeout(closeTimer);
+  sheet.querySelectorAll('[data-typed]').forEach(i => delete i.dataset.typed);
   closeTimer = setTimeout(() => { ov.hidden = true; X.sheetClosed(); flushRender(); }, 520);
   if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }

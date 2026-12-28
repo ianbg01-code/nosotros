@@ -69,6 +69,7 @@ const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
 const li = (...c) => { const l = el('li'); l.append(...c); return l; };
 const xBtn = (label, fn) => { const b = el('button'); b.type = 'button'; b.innerHTML = C.X_ICON; b.setAttribute('aria-label', label); b.onclick = fn; return b; };
 const sub = t => el('h3', 'sub', t);
+const FOLD = { paseos: 'Anotar un paseo', lugares: 'Agregar un lugar', recetas: 'Agregar una receta', tradiciones: 'Agregar una tradición', cancion: 'Elegir mi canción de la semana' };
 function formRow(ph, max, btn, onSubmit) {
   const f = el('form', 'row'), i = el('input'); i.type = 'text'; i.maxLength = max; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true;
   const b = el('button', 'primary small', btn); b.type = 'submit';
@@ -83,6 +84,9 @@ export function setup(ctx) {
     const root = f.mount ? f.mount() : sheetFeature(f);
     f.inner = gate(root, !!f.quiet);
     f.build(f.inner);
+    // Lo guardado va primero; el formulario se pliega (abierto si aún no hay nada).
+    const fm = FOLD[f.id] && [...f.inner.children].find(x => x.tagName === 'FORM');
+    if (fm) { const d = el('details', 'secBox addBox'); d.append(el('summary', null, FOLD[f.id])); fm.replaceWith(d); d.append(fm); f.fold = d; }
   }
 }
 export async function load() {
@@ -94,7 +98,11 @@ export async function load() {
 }
 export function render() {
   if (!S.members.length) return;
-  for (const f of FEATURES) { f.inner.gate(!!f.s); if (f.s) { try { f.render(f.s); } catch (e) { console.warn(f.id, e); } } }
+  for (const f of FEATURES) {
+    f.inner.gate(!!f.s); if (!f.s) continue;
+    try { f.render(f.s); } catch (e) { console.warn(f.id, e); }
+    if (f.fold && !f.fold.dataset.set) { f.fold.dataset.set = '1'; const s = f.s, n = Array.isArray(s) ? s.length : (s.recipes || s.t || [1]).length; f.fold.open = !n; }
+  }
   renderValesHome();
 }
 
@@ -570,7 +578,7 @@ FEATURES.push((() => {
       mine.replaceChildren(ul(...a.map(v => row(v, pn))));
       theirs.replaceChildren(ul(...b.map(v => row(v))));
       if (!a.length) mine.firstChild.append(el('li', 'none', 'Aún no tienes vales de ' + pn + '.'));
-      if (!b.length) theirs.firstChild.append(el('li', 'none', 'Aún no has regalado ninguno.'));
+      if (!b.length) theirs.firstChild.append(el('li', 'none' + (a.length ? '' : ' plain'), 'Aún no has regalado ninguno.'));
     },
   };
 })());
@@ -591,8 +599,8 @@ FEATURES.push((() => {
       form = el('form'); place = el('input'); place.type = 'text'; place.maxLength = 80; place.placeholder = 'Lugar (café, parque, restaurante…)'; place.setAttribute('aria-label', 'Lugar'); place.required = true;
       note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Nota (opcional)'; note.setAttribute('aria-label', 'Nota');
       when = el('input'); when.type = 'date'; when.max = today(); when.setAttribute('aria-label', 'Fecha del paseo');
-      const sr = el('div', 'row'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
-      for (let i = 1; i <= 5; i++) { const b = el('button', 'ghost', '☆'); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
+      const sr = el('div', 'row stars'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
+      for (let i = 1; i <= 5; i++) { const b = el('button', 'star', '☆'); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
       btn = el('button', 'primary', 'Guardar paseo'); btn.type = 'submit';
       form.append(place, note, when, sr, btn);
       form.onsubmit = async e => {
@@ -987,7 +995,7 @@ FEATURES.push((() => {
     async load() {
       const [a, b] = await Promise.all([
         sb.from('routine_items').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: true }).limit(20),
-        sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).limit(20000),
+        sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).order('day', { ascending: false }).limit(1000),
       ]);
       if (a.error || b.error) return null;
       const checks = b.data || [];

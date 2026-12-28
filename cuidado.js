@@ -44,7 +44,7 @@ export function setup(ctx) {
     const { error } = await sb.from('manuals').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, ...v }, { onConflict: 'user_id' });
     if (error) { fail(error); return false; } return true;
   });
-  cHead = el('p', 'cc-week'); cb.append(cHead);
+  cHead = el('p', 'hint'); cb.append(cHead);
   cIns = form(cb, QS, 'textarea', 400, 'Guardar mi check-in', async v => {
     const { error } = await sb.from('checkins').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, week: weekKey(), ...v }, { onConflict: 'user_id,week' });
     if (error) { fail(error); return false; } return true;

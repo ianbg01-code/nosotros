@@ -188,7 +188,7 @@ begin
   ), cand as (
     select n.couple_id, n.user_id as target, n.today,
       'ciclo-' || n.user_id || '-ella-' || n.next_start as k,
-      'En 2 días podría empezar tu próximo ciclo 🌸' as msg
+      'Revisa tu calendario en estos días 🌸' as msg
     from nxt n where n.remind and n.next_start - 2 = n.today
     union all
     select n.couple_id, m.user_id, n.today,
