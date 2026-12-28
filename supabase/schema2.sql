@@ -233,6 +233,7 @@ language sql immutable as $$
 $$;
 
 -- Devuelve los avisos de hoy (una sola vez por día) para cada teléfono. Solo la usa el servidor.
+-- Ojo: si vuelven a correr este archivo, al final corran otra vez schema11.sql.
 create or replace function public.due_reminders()
 returns table (endpoint text, p256dh text, auth text, title text, body text, tag text)
 language plpgsql security definer set search_path = public as $$

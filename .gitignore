@@ -3,3 +3,4 @@ node_modules/
 .claude/settings.local.json
 pruebas/shots-hoy/
 pruebas/node_modules
+.claude/worktrees/

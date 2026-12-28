@@ -201,6 +201,7 @@ end $$;
 revoke execute on function public.cycle_reminders() from public, anon, authenticated;
 
 -- El recordatorio diario ahora junta las fechas de siempre y los avisos del ciclo.
+-- Ojo: si vuelven a correr este archivo, después corran schema9.sql y al final schema11.sql.
 do $$
 begin
   if not exists (

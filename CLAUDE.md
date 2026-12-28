@@ -32,6 +32,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
+  - **schema11.sql** (avisos y seguridad del servidor: `notify_due()`, reintentos, límite de envíos `notify_allow()`, `push_subs` válidos y con tope, máximo dos por pareja, funciones con permisos elevados cerradas a anónimos) va AL FINAL; si se repite cualquier schema anterior, se vuelve a correr. La función `notify` se publica con "Verify JWT" apagado (ella misma revisa sesión y secreto). Pruebas: `node pruebas/m4-sql.mjs`, `m4-notify.mjs`, `m4-llaves.mjs`.
   - `supabase/schema9y10.sql` junta 9+10 (regenerar con `cat` si cambian).
   - **schema10.sql** (la pareja anota inicio/fin con permiso de ella) va después de schema9. Prueba: `node pruebas/sqltest10.mjs` y `node pruebas/anota-ui.js` (mock `pl=1|0`).
   - **schema9.sql** (ciclo: registro diario `cycle_logs`, `cycle_predictions`, modo, compartir selectivo, `partner_cycle_today()`) va después de schema8. Re-correr schema5 restaura los avisos viejos del ciclo: volver a correr schema9.
