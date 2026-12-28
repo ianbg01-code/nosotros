@@ -120,7 +120,7 @@ async function logout() {
     if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
   } catch (e) { console.warn('push', e); }
   // Al salir se borran las copias y los hábitos guardados en este teléfono: en un teléfono compartido no deben quedar a la vista.
-  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k.startsWith('nos-portada-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
   await sb.auth.signOut(); location.reload();
 }
 $('logout').onclick = logout; $('setupOut').onclick = logout;

@@ -228,7 +228,7 @@ export function render() {
     $('yearAgo').hidden = true; $('likeCard').hidden = true;
     return;
   }
-  renderQuestion(); renderYearAgo(); renderLike();
+  renderQuestion(); renderYearAgo(); renderLike(); renderPortada();
   renderAlbum(); renderTimeline(); renderLetters(); renderPlans(); renderDates(); renderWishes(); renderLikes();
   renderCalendar(); renderPrivate(); renderLockSettings();
   // Después de recargar (no solo al abrir) para que la notita salga al volver a la app.
@@ -343,7 +343,42 @@ function renderLike() {
 let photoPriv = false, resetPhotoPick, resetMomPick;
 // Al cambiar entre foto privada y del álbum se suelta la foto elegida, para que no termine en el lugar equivocado.
 const photoMode = priv => { if (photoPriv !== priv && resetPhotoPick) { resetPhotoPick(); $('photoCap').value = ''; } photoPriv = priv; };
+// ---------- portada: una foto de ustedes a pantalla completa arriba de Inicio ----------
+// Se elige en el visor ("Usar de portada"); se guarda solo en este teléfono. Sin elección: la foto más reciente.
+// Nunca una foto privada.
+const portadaKey = () => 'nos-portada-' + (S.me && S.me.couple_id);
+function portadaFoto() {
+  let pick = ''; try { pick = localStorage.getItem(portadaKey()) || ''; } catch { /* sin almacenamiento */ }
+  if (pick === 'ninguna') return null;
+  const pub = S.photos.filter(p => !p.private);
+  return pub.find(p => p.id === pick) || pub.slice().sort((a, b) => (b.taken_on || '').localeCompare(a.taken_on || '') || (b.created_at || '').localeCompare(a.created_at || ''))[0] || null;
+}
+function renderPortada() {
+  const box = $('portada'), img = $('portadaImg'), p = portadaFoto(), url = p ? photoUrl(p) : '';
+  box.hidden = !url; $('v-home').classList.toggle('conPortada', !!url);
+  if (!url) { img.removeAttribute('src'); img.classList.remove('lista'); return; }
+  if (img.dataset.id === p.id && img.getAttribute('src')) return;
+  img.classList.remove('lista'); img.dataset.id = p.id;
+  img.onload = () => img.classList.add('lista');
+  img.onerror = () => { box.hidden = true; $('v-home').classList.remove('conPortada'); };
+  img.src = url;
+}
+function coverLabel(p) {
+  const actual = portadaFoto();
+  $('viewCover').hidden = !!p.private;
+  $('viewCover').textContent = actual && actual.id === p.id ? 'Quitar de la portada' : 'Usar de portada en Inicio';
+}
+function bindCover() {
+  $('viewCover').onclick = () => {
+    const p = viewing; if (!p || p.private) return;
+    const actual = portadaFoto(), quitar = actual && actual.id === p.id;
+    try { localStorage.setItem(portadaKey(), quitar ? 'ninguna' : p.id); } catch { /* sin almacenamiento */ }
+    renderPortada(); coverLabel(p);
+    C.toast(quitar ? 'Inicio queda sin portada' : 'Lista: ahora es la portada de Inicio', 'i-photo');
+  };
+}
 function bindMemories() {
+  bindCover();
   $('memAdd').onclick = () => {
     if (!$('pane-letters').hidden) { if (!C.partner()) { C.toast('Primero conecta a tu pareja'); return; } C.openSheet('write'); return; }
     if (!$('pane-private').hidden) { photoMode(true); C.openSheet('photoAdd', 'Foto privada'); return; }
@@ -415,6 +450,7 @@ function openPhoto(p) {
   $('viewCap').textContent = p.caption || '';
   $('viewMeta').textContent = fmt(p.taken_on) + (p.user_id === ME() ? ' · la subiste tú' : ' · la subió ' + C.nameOf(p.user_id));
   $('viewDel').hidden = p.user_id !== ME();
+  coverLabel(p);
   $('p-photo').dataset.priv = p.private ? '1' : ''; C.openSheet('photo', p.private ? 'Foto privada' : 'Foto');
 }
 function bindDel() {

@@ -1,0 +1,96 @@
+/* ==========================================================================
+   Sistema de diseño (se carga al final: manda sobre styles, cuidado e identidad)
+   1. Escala tipográfica   2. Cuadrícula de 8 puntos   3. Jerarquía (tinta en 3 niveles)
+   4. Vidrio en 3 capas    5. Luz ambiental por hora   6. Portada a pantalla completa
+   Las hojas d-*.css de cada sección usan SOLO estos tokens.
+   ========================================================================== */
+
+/* ---------- 1-3. Tokens ---------- */
+:root{
+  /* Escala tipográfica (base 15, razón ~1.2, redondeada a enteros) */
+  --t-cap:12px;      /* etiquetas, kicker, barra inferior */
+  --t-meta:13px;     /* datos secundarios, ayudas */
+  --t-body:15px;     /* texto de filas y tarjetas */
+  --t-lead:17px;     /* texto principal, preguntas */
+  --t-h3:20px;       /* título de tarjeta o de hoja */
+  --t-h2:24px;       /* título de sección grande */
+  --t-h1:28px;       /* título de pantalla */
+  --t-xl:34px;       /* números destacados */
+  --t-display:48px;  /* el héroe: uno por pantalla */
+  --lh-tight:1.15; --lh-snug:1.3; --lh-body:1.45;
+  /* Cuadrícula de 8 (4 solo para ajustes finos dentro de un componente) */
+  --g-half:4px; --g1:8px; --g2:16px; --g3:24px; --g4:32px; --g5:40px; --g6:48px; --g8:64px;
+  --r-s:8px; --r-m:16px; --r-l:24px; --r-pill:999px;
+  /* Jerarquía de tinta: 1 lo que se lee primero, 2 apoyo, 3 lo que casi no importa */
+  --ink-1:#fff; --ink-2:rgba(255,255,255,.74); --ink-3:rgba(255,255,255,.56);
+  /* Vidrio en capas: 0 sobre el fondo · 1 elevado · 2 flotante */
+  --v0-bg:rgba(255,255,255,.055); --v0-line:rgba(255,255,255,.10);
+  --v1-bg:rgba(255,255,255,.085); --v1-line:rgba(255,255,255,.15); --v1-blur:blur(16px) saturate(140%);
+  --v2-bg:rgba(28,24,40,.62);     --v2-line:rgba(255,255,255,.17); --v2-blur:blur(24px) saturate(170%);
+  --v-hi:inset 0 1px 0 rgba(255,255,255,.10);
+  --sombra-1:0 8px 24px rgba(0,0,0,.22);
+  --sombra-2:0 16px 40px rgba(0,0,0,.36);
+}
+
+/* ---------- 1. Tipografía base ---------- */
+body{font-size:var(--t-body);line-height:var(--lh-body)}
+.top h1{font-size:var(--t-h1);line-height:var(--lh-tight)}
+.sheet h2{font-size:var(--t-h3);line-height:var(--lh-snug)}
+.sub{font-size:var(--t-cap);margin:var(--g4) var(--g-half) var(--g1)}
+.kicker{font-size:var(--t-cap)}
+.hint{font-size:var(--t-meta);color:var(--ink-3)}
+.soft{color:var(--ink-2)}
+label{font-size:var(--t-meta)}
+.q{font-size:var(--t-lead);line-height:var(--lh-snug)}
+.big{font-size:var(--t-display);line-height:1.05}
+.tabbar button{font-size:var(--t-cap)}
+.primary{font-size:var(--t-body)}
+
+/* ---------- 2. Cuadrícula: márgenes de pantalla y ritmo vertical ---------- */
+.screen{padding-left:var(--g2);padding-right:var(--g2)}
+.glass{border-radius:var(--r-l)}
+.view>.glass,.view>article,.view>section{margin-top:var(--g2)}
+
+/* ---------- 4. Vidrio en capas ---------- */
+/* capa 0: tarjetas comunes, sin desenfoque (rápido en teléfonos viejos) */
+.glass{background:var(--v0-bg);border:1px solid var(--v0-line);box-shadow:var(--v-hi)}
+/* capa 1: lo importante de cada pantalla */
+.hero.glass,.today,.capa1{background:var(--v1-bg);border:1px solid var(--v1-line);
+  -webkit-backdrop-filter:var(--v1-blur);backdrop-filter:var(--v1-blur);box-shadow:var(--v-hi),var(--sombra-1)}
+/* capa 2: lo que flota sobre todo */
+.tabbar,.toast,.capa2{background:var(--v2-bg);border:1px solid var(--v2-line);
+  -webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur);box-shadow:var(--v-hi),var(--sombra-2)}
+.sheet{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -16px 48px rgba(0,0,0,.4)}
+@media (prefers-reduced-transparency:reduce){
+  .glass,.hero.glass,.today,.capa1,.tabbar,.toast,.capa2{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* ---------- 5. Luz ambiental (luz.js pone data-luz en <html>) ---------- */
+:root,[data-luz=noche]{--amb-base:#110f1a;--amb-a:rgba(255,122,172,.24);--amb-b:rgba(122,79,208,.28);--amb-c:rgba(208,80,143,.13);--amb-acc:#ff9ec0}
+[data-luz=madrugada]{--amb-base:#0c0b16;--amb-a:rgba(92,104,214,.20);--amb-b:rgba(122,79,208,.20);--amb-c:rgba(208,80,143,.07);--amb-acc:#b7a0ff}
+[data-luz=amanecer]{--amb-base:#15111c;--amb-a:rgba(255,176,130,.28);--amb-b:rgba(255,122,172,.18);--amb-c:rgba(122,79,208,.14);--amb-acc:#ffb38a}
+[data-luz=dia]{--amb-base:#13121f;--amb-a:rgba(255,140,180,.20);--amb-b:rgba(110,160,255,.24);--amb-c:rgba(143,227,176,.08);--amb-acc:#8ec5ff}
+[data-luz=atardecer]{--amb-base:#160f1a;--amb-a:rgba(255,150,90,.30);--amb-b:rgba(230,80,140,.24);--amb-c:rgba(122,79,208,.16);--amb-acc:#ffb36b}
+html{background:var(--amb-base)}
+body{background-color:var(--amb-base);
+  background-image:radial-gradient(70% 38% at 88% 0,var(--amb-a),transparent 70%),
+    radial-gradient(70% 40% at 0 12%,var(--amb-b),transparent 70%),
+    radial-gradient(60% 40% at 100% 85%,var(--amb-c),transparent 70%)}
+body:has(#tabbar:not([hidden]))::after{background:linear-gradient(color-mix(in srgb,var(--amb-base) 0%,transparent),color-mix(in srgb,var(--amb-base) 94%,transparent) 62%)}
+.mom::before{box-shadow:0 0 0 3px var(--amb-base)}
+/* el punto de la cabecera de Inicio toma el color de la hora */
+#v-home>.top{--acc:var(--amb-acc)}
+
+/* ---------- 6. Portada: una foto de ustedes a pantalla completa arriba de Inicio ---------- */
+#v-home{position:relative}
+.portada{position:absolute;z-index:0;left:50%;width:100vw;transform:translateX(-50%);
+  top:calc(-1 * (env(safe-area-inset-top) + 20px));height:min(68vh,560px);overflow:hidden;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.portada img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 600ms var(--ease-out)}
+.portada img.lista{opacity:.92}
+.portada::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.42),transparent 30%,transparent 55%,var(--amb-base))}
+#v-home>:not(.portada){position:relative;z-index:1}
+#v-home.conPortada>.top h1,#v-home.conPortada .hero{text-shadow:0 1px 12px rgba(0,0,0,.45)}
+#v-home.conPortada .hero.glass{margin-top:calc(min(68vh,560px) - 300px);background:var(--v2-bg);border-color:var(--v2-line);
+  -webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur);box-shadow:var(--v-hi),var(--sombra-2)}
+@media (prefers-reduced-motion:reduce){.portada img{transition:none}}
