@@ -12,6 +12,8 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+// Animación de entrada de un solo uso: se quita la clase para que repintar no vuelva a animar las filas.
+const entra = (n, c) => { n.classList.remove(c); void n.offsetWidth; n.classList.add(c); clearTimeout(n['t_' + c]); n['t_' + c] = setTimeout(() => n.classList.remove(c), 800); };
 const S = { user: null, me: null, couple: null, members: [], moods: [], activity: [], phrases: [], events: [], streak: 0, channel: null,
   photos: [], moments: [], expenses: [], letters: [], sealed: [], answers: [], plans: [], wishes: [], bought: [], likes: [], v2: true };
 
@@ -235,7 +237,7 @@ function renderHero() {
     if (r.y) parts.push(plural(r.y, 'año', 'años'));
     if (r.mo) parts.push(plural(r.mo, 'mes', 'meses'));
     parts.push(plural(r.d, 'día', 'días'));
-    $('elapsed').textContent = parts.map(x => x.replace(' ', '\u00a0')).join(', ');
+    $('elapsed').replaceChildren(...parts.flatMap((x, i) => { const [n, u] = x.split(' '); const s = el('small', null, u + (i < parts.length - 1 ? ',' : '')); return [n + '\u00a0', s, i < parts.length - 1 ? ' ' : '']; }));
     countDays(Math.round((today0() - start) / 864e5));
   } else { $('since').textContent = 'Pon su fecha en Ajustes'; $('elapsed').textContent = '—'; $('total').textContent = ''; }
   $('quote').textContent = '“' + quoteOfDay() + '”';
@@ -292,14 +294,16 @@ document.addEventListener('click', e => {
   usar(b.dataset.plan ? 'plan:' + b.dataset.plan : b.dataset.go ? 'go:' + b.dataset.go : 'plan:' + b.dataset.pane);
 }, true);
 
+const PING_IC = { pienso: 'i-bubble', abrazo: 'i-hug', beso: 'i-kiss', noches: 'i-moon', dias: 'i-sun', extrano: 'i-miss', llegue: 'i-home', camino: 'i-car', llamame: 'i-phone', abrazoYa: 'i-hug' };
+const pingIcon = id => { const s = el('span', 'pingIc'); s.innerHTML = '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; return s; };
 function renderPings() {
-  const btn = k => { const [emo, label] = PINGS[k], b = el('button', 'ping'); b.type = 'button'; b.append(el('span', null, emo), document.createTextNode(label)); b.onclick = () => { sendPing(k, b); if (b.closest('.sheet')) closeSheet(); }; return b; };
+  const btn = k => { const label = PINGS[k][1], b = el('button', 'ping'); b.type = 'button'; b.append(pingIcon(PING_IC[k] || 'i-heart'), document.createTextNode(label)); b.onclick = () => { sendPing(k, b); if (b.closest('.sheet')) closeSheet(); }; return b; };
   if (!ordenToques) {
     const saludo = { m: 'dias', t: 'pienso', n: 'noches' }[franja()];
     ordenToques = top(Object.keys(PINGS).map(k => 'ping:' + k), k => k === 'ping:' + saludo ? 2.5 : k === 'ping:abrazo' ? 2 : k === 'ping:beso' ? 1.8 : 0, 3).map(k => k.replace('ping:', ''));
   }
   const box = $('pings'); box.replaceChildren(...ordenToques.map(btn));
-  const all = el('button', 'ping pingAll'); all.type = 'button'; all.append(el('span', null, '•••'), document.createTextNode('Todos')); all.onclick = () => openSheet('pings');
+  const all = el('button', 'ping pingAll'); all.type = 'button'; all.append(pingIcon('i-more'), document.createTextNode('Todos')); all.onclick = () => openSheet('pings');
   box.append(all);
   $('pingAll').replaceChildren(...Object.keys(PINGS).map(btn));
 }
@@ -326,7 +330,7 @@ const seenAct = new Set();
 let feedReady = false;
 function renderFeed() {
   const ul = $('feed'); ul.replaceChildren();
-  const items = S.activity.slice(0, 5);
+  const items = S.activity.slice(0, 3);
   if (!items.length) { ul.append(el('li', null, 'Aquí aparecerán sus ánimos y toques.')); return; }
   for (const a of items) {
     const li = el('li'), dot = el('span', 'dot'), who = a.user_id === S.user.id ? 'Tú' : nameOf(a.user_id);
@@ -354,6 +358,7 @@ function renderPhrases() {
 }
 function renderEvents() {
   const ul = $('eventList'); ul.replaceChildren();
+  if (!S.events.length) $('evAdd').open = true;
   if (!S.events.length) { ul.append(el('li', null, 'Aún no agregan fechas.')); return; }
   for (const e of S.events) {
     const li = el('li'), box = el('div', null, e.name), x = el('button'); x.innerHTML = X_ICON;
@@ -401,6 +406,7 @@ let savingMood = false;
 async function setMood(k) {
   if (savingMood) return;
   savingMood = true; document.querySelectorAll('.pick').forEach(b => { b.disabled = true; });
+  if (navigator.vibrate) navigator.vibrate(8);
   const now = new Date().toISOString();
   const { error } = await sb.from('moods').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, mood: k, updated_at: now });
   savingMood = false; document.querySelectorAll('.pick').forEach(b => { b.disabled = false; });
@@ -432,6 +438,7 @@ async function sendPing(k, btn) {
   const { error } = await sb.from('activity').insert({ couple_id: S.me.couple_id, user_id: S.user.id, kind: 'ping', value: k });
   btn.disabled = false;
   if (error) { toast(errText(error)); return; }
+  if (navigator.vibrate) navigator.vibrate(8);
   btn.classList.add('sent'); setTimeout(() => btn.classList.remove('sent'), 900);
   burst(btn, PINGS[k][0]);
   toast(PINGS[k][0] + ' Enviado'); refreshSoon(); usar('ping:' + k);
@@ -495,6 +502,7 @@ function openSheet(name, title) {
   if (name === 'private') { X.openPrivate(); return; }
   $('sheetTitle').textContent = title || TITLES[name];
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
+  entra($('p-' + name), 'fresh');
   const full = !SHEET_ONLY.has(name);
   if (full !== sheet.classList.contains('full') && !ov.hidden) { ov.classList.remove('open'); ov.hidden = true; }
   sheet.classList.toggle('full', full);
@@ -550,6 +558,8 @@ function closeSheet(e) {
   grab.addEventListener('pointerup', end);
   grab.addEventListener('pointercancel', end);
 })();
+// Los desplegables solo animan cuando los abre la persona (no cuando la pantalla se repinta).
+document.addEventListener('click', e => { const s = e.target.closest('summary'); if (s && !s.parentElement.open) entra(s.parentElement, 'opening'); });
 // Atrás de Android desde Ciclo, Recuerdos, Planes o Más regresa a Inicio en vez de cerrar la app.
 let tabPushed = false;
 const go = (v, fromPop) => {
@@ -565,13 +575,13 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-plan
 let hubOpen = null;
 function openHub(k) {
   document.querySelector('.hubHome').hidden = true;
-  document.querySelectorAll('.hub').forEach(h => { const on = h.id === 'hub-' + k; h.hidden = !on; if (on) { h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter'); } });
+  document.querySelectorAll('.hub').forEach(h => { const on = h.id === 'hub-' + k; h.hidden = !on; if (on) entra(h, 'enter'); });
   hubOpen = k; window.scrollTo(0, 0); history.pushState({ nos: 'hub' }, '');
 }
 function closeHub(fromPop) {
   if (!hubOpen) return;
   document.querySelectorAll('.hub').forEach(h => { h.hidden = true; });
-  const home = document.querySelector('.hubHome'); home.hidden = false; home.classList.remove('enter'); void home.offsetWidth; home.classList.add('enter');
+  const home = document.querySelector('.hubHome'); home.hidden = false; entra(home, 'enter');
   hubOpen = null; window.scrollTo(0, 0);
   if (!fromPop && history.state && history.state.nos === 'hub') { ignorePop = true; history.back(); }
 }

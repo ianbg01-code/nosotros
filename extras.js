@@ -165,6 +165,7 @@ async function busyText(btn, text, fn) {
 }
 
 // ---------- vistas ----------
+const entra = (n, c) => { n.classList.remove(c); void n.offsetWidth; n.classList.add(c); clearTimeout(n['t_' + c]); n['t_' + c] = setTimeout(() => n.classList.remove(c), 800); };
 let view = 'home';
 const scrolls = {};
 export function showView(v) {
@@ -177,7 +178,7 @@ export function showView(v) {
   // aria-current="page" solo en la pestaña activa; toggleAttribute dejaba aria-current="" (no se anuncia).
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   window.scrollTo(0, scrolls[v] || 0);
-  const cur = $('v-' + v); cur.classList.remove('enter'); void cur.offsetWidth; cur.classList.add('enter');
+  entra($('v-' + v), 'enter');
   placePill();
 }
 // La pastilla de la barra se desliza hasta la pestaña activa.
@@ -200,7 +201,7 @@ function seg(id) {
     const scope = box.parentElement;
     scope.querySelectorAll(':scope > .pane').forEach(p => {
       const on = p.id === 'pane-' + b.dataset.pane;
-      if (on && p.hidden) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
+      if (on && p.hidden) entra(p, 'enter');
       p.hidden = !on;
     });
     if (b.dataset.pane === 'private') openPrivateMsgs();
@@ -274,7 +275,7 @@ function renderQuestion() {
   const body = $('qBody'); body.replaceChildren();
   const past = pastAnswers(d);
   if (!mine) {
-    const f = el('form', 'qForm'), ta = el('textarea'); ta.maxLength = 500; ta.rows = 2; ta.required = true;
+    const f = el('form', 'qForm'), ta = el('textarea'); ta.maxLength = 500; ta.rows = 1; ta.required = true;
     ta.placeholder = 'Tu respuesta'; ta.setAttribute('aria-label', 'Tu respuesta'); ta.dataset.day = d; ta.value = draft;
     const b = el('button', 'primary', 'Responder'); b.type = 'submit';
     f.append(ta, b, el('p', 'hint', p ? 'Verás lo que respondió ' + p.name + ' cuando contestes tú.' : 'Cuando tu pareja se una, verán sus respuestas.'));
@@ -642,10 +643,19 @@ function delBtn(label, fn, ask = '¿' + label + '?') {
   x.onclick = async () => { if (sending(x) || !confirm(ask)) return; const { error } = await C.busy(x, fn); if (error) fail(error); else { C.toast('Borrado'); C.refreshSoon(); } };
   return x;
 }
+let doneOpen = false;
 function renderPlans() {
   const ul = $('planList'); ul.replaceChildren();
   const list = S.plans.filter(p => p.kind === 'plan');
   const todo = list.filter(p => !p.done_on), done = list.filter(p => p.done_on).sort((a, b) => a.done_on < b.done_on ? 1 : -1);
+  // Lo ya hecho queda junto y plegado, para que arriba solo se vea lo pendiente.
+  let doneBox = null;
+  if (done.length) {
+    const d = el('details', 'secBox doneBox'), s = el('summary', null, 'Ya lo hicimos (' + done.length + ')');
+    doneBox = el('ul', 'list checks'); d.append(s, doneBox); d.open = doneOpen; d.ontoggle = () => { doneOpen = d.open; };
+    const old = $('doneList'); d.id = 'doneList'; if (old) old.replaceWith(d); else ul.after(d);
+    if (done.some(p => plansReady && !doneSeen.has(p.id))) d.open = true;
+  } else $('doneList')?.remove();
   for (const p of [...todo, ...done]) {
     const li = el('li', p.done_on ? 'done' : ''), ck = el('button', 'ck');
     if (p.done_on && plansReady && !doneSeen.has(p.id)) li.classList.add('justdone');
@@ -665,7 +675,7 @@ function renderPlans() {
     const ph = p.photo_id && photoById(p.photo_id);
     if (ph) li.append(thumb(ph));
     li.append(delBtn('Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id), '¿Borrar "' + p.title + '"?' + (ph ? ' La foto se queda en el álbum.' : '')));
-    ul.append(li);
+    (p.done_on ? doneBox : ul).append(li);
   }
   if (!list.length) ul.append(el('li', 'none', 'Viajes, comidas, locuras… lo que quieran hacer juntos.'));
   plansReady = true;

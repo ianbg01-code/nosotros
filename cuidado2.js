@@ -58,6 +58,7 @@ function sheetFeature(f) {
   b.querySelector('span').textContent = f.title;
   // Grupo del menú de Más y fila antes de la cual va (sin fila ancla: al final del grupo).
   const [grupo, antes] = LUGAR[f.id] || LUGAR_DEFAULT;
+  panel.dataset.grupo = grupo;
   const nav = document.querySelector('#v-more nav.menu[data-grupo=' + grupo + ']');
   const ref = antes && nav.querySelector('[data-open=' + antes + ']');
   if (ref) ref.before(b); else nav.append(b);
@@ -74,9 +75,16 @@ const LUGAR = {
 };
 const ul = (...c) => { const u = el('ul', 'list'); u.append(...c); return u; };
 const li = (...c) => { const l = el('li'); l.append(...c); return l; };
+// Encabezado propio de cada hoja: icono grande y la descripción al lado.
+export function featHead(root, icon) {
+  const p = root.querySelector(':scope>p.hint'); if (!p) return;
+  const h = el('div', 'featHead'), ic = el('span', 'featIc'); ic.append(ico(icon)); h.append(ic); p.replaceWith(h); h.append(p); root.prepend(h);
+}
 const xBtn = (label, fn) => { const b = el('button'); b.type = 'button'; b.innerHTML = C.X_ICON; b.setAttribute('aria-label', label); b.onclick = fn; return b; };
 const sub = t => el('h3', 'sub', t);
-const FOLD = { paseos: 'Anotar un paseo', lugares: 'Agregar un lugar', recetas: 'Agregar una receta', tradiciones: 'Agregar una tradición', cancion: 'Elegir mi canción de la semana' };
+const ico = id => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), u = document.createElementNS(NS, 'use'); s.setAttribute('class', 'btnIc'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#' + id); s.append(u); return s; };
+const label = (b, id, text) => b.replaceChildren(ico(id), document.createTextNode(text));
+const FOLD = { paseos: 'Anotar un paseo', lugares: 'Agregar un lugar', recetas: 'Agregar una receta', tradiciones: 'Agregar una tradición', cancion: 'Elegir mi canción de la semana', ahorro: 'Crear una meta', rutina: 'Agregar un paso' };
 function formRow(ph, max, btn, onSubmit) {
   const f = el('form', 'row'), i = el('input'); i.type = 'text'; i.maxLength = max; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true;
   const b = el('button', 'primary small', btn); b.type = 'submit';
@@ -119,6 +127,7 @@ export function setup(ctx) {
     const root = f.mount ? f.mount() : sheetFeature(f);
     f.inner = gate(root, !!f.quiet);
     f.build(f.inner);
+    if (!f.mount) featHead(f.inner, f.icon);
     // Lo guardado va primero; el formulario se pliega (abierto si aún no hay nada).
     const fm = FOLD[f.id] && [...f.inner.children].find(x => x.tagName === 'FORM');
     if (fm) { const d = el('details', 'secBox addBox'); d.append(el('summary', null, FOLD[f.id])); fm.replaceWith(d); d.append(fm); f.fold = d; }
@@ -137,7 +146,7 @@ export function render() {
   for (const f of FEATURES) {
     f.inner.gate(!!f.s, f.off); if (!f.s) continue;
     try { f.render(f.s); } catch (e) { console.warn(f.id, e); }
-    if (f.fold && !f.fold.dataset.set) { f.fold.dataset.set = '1'; const s = f.s, n = Array.isArray(s) ? s.length : (s.recipes || s.t || [1]).length; f.fold.open = !n; }
+    if (f.fold && !f.fold.dataset.set) { f.fold.dataset.set = '1'; const s = f.s, n = Array.isArray(s) ? s.length : (s.recipes || s.t || s.g || s.items || [1]).length; f.fold.open = !n; }
   }
   renderValesHome();
 }
@@ -183,10 +192,11 @@ FEATURES.push((() => {
       const mine = rows.find(r => r.user_id === ME() && r.day === today()), them = rows.filter(r => r.user_id === THEM()), pn = (C.partner() || {}).name || 'Tu pareja';
       if (!inp.dataset.dirty && document.activeElement !== inp) inp.value = mine ? mine.text : '';
       btn.textContent = mine ? 'Actualizar la de hoy' : 'Guardar de hoy';
-      jar.replaceChildren(el('p', 'hint', pn + ' ha puesto ' + C.plural(them.length, 'papelito', 'papelitos') + ' para ti.'));
+      const art = el('div', 'jarArt'); art.setAttribute('aria-hidden', 'true'); art.append(ico('i-jar'), el('b', null, String(them.length)));
+      jar.replaceChildren(art, el('p', 'hint center', pn + ' ha puesto ' + C.plural(them.length, 'papelito', 'papelitos') + ' para ti.'));
       const open = el('button', 'primary ghost', 'Sacar un papelito'); open.type = 'button'; open.disabled = !them.length;
       // No repite el papelito que acabas de leer.
-      open.onclick = () => { const o = them.filter(r => '“' + r.text + '” · ' + nice(r.day) !== pick.textContent), l = o.length ? o : them, r = l[Math.floor(Math.random() * l.length)]; pick.textContent = '“' + r.text + '” · ' + nice(r.day); };
+      open.onclick = () => { const o = them.filter(r => '“' + r.text + '” · ' + nice(r.day) !== pick.textContent), l = o.length ? o : them, r = l[Math.floor(Math.random() * l.length)]; pick.textContent = '“' + r.text + '” · ' + nice(r.day); pick.classList.remove('sale'); void pick.offsetWidth; pick.classList.add('sale'); };
       jar.append(open, pick);
       if (mine) { const q = el('button', 'undoLink', 'Quitar la de hoy'); q.type = 'button'; q.onclick = async () => { if (!confirm('¿Quitar tu papelito de hoy?')) return; delete inp.dataset.dirty; inp.value = ''; await borrar('thanks', d => d.eq('user_id', ME()).eq('day', today())); }; jar.append(q); }
       list.replaceChildren(...(them.slice(0, 30).map(r => { const t = el('div', null, r.text); t.append(el('small', null, nice(r.day))); return li(t); })));
@@ -197,7 +207,7 @@ FEATURES.push((() => {
 
 // ---------- Semáforo de energía (junto al ánimo, en Inicio) ----------
 FEATURES.push((() => {
-  const LV = [['alta', '🔋 Con batería'], ['media', '🌗 A medias'], ['baja', '🫥 Necesito espacio']];
+  const LV = [['alta', 'Con batería'], ['media', 'A medias'], ['baja', 'Necesito espacio']];
   let line, thumb, btns = {}, shown = null, pend = null;
   const show = v => {
     shown = v; const i = LV.findIndex(x => x[0] === v);
@@ -252,7 +262,7 @@ FEATURES.push((() => {
     const a = hhmm(mt), b = pt && hhmm(pt);
     // Si marcan la misma hora (misma ciudad) no aporta nada.
     line.parentNode.hidden = !(a && b && a !== b);
-    if (a && b) line.textContent = '🕐 Tú ' + a + ' · ' + p.name + ' ' + b;
+    if (a && b) line.textContent = 'Tú ' + a + ' · ' + p.name + ' ' + b;
   };
   return {
     id: 'relojes', quiet: true, mount: home, tables: [],
@@ -313,7 +323,7 @@ FEATURES.push((() => {
 
 // ---------- Reto de la semana: plans con kind 'reto' (título = lunes de la semana) ----------
 FEATURES.push((() => {
-  let q, btn, done, count;
+  let q, btn, done, count, num;
   const idx = w => Math.floor(Date.UTC(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10)) / 6048e5);
   return {
     id: 'reto', title: 'Reto de la semana', icon: 'i-trophy', tables: [],
@@ -325,7 +335,7 @@ FEATURES.push((() => {
         if (error && error.code !== '23505') needs(error); else { if (!error) C.toast('¡Reto cumplido! 🎉'); C.refreshSoon(); }
       });
       root.append(el('p', 'hint', 'Uno distinto cada semana, para los dos.'), el('div', 'box', null), done, count);
-      root.querySelector('.box').append(q, btn);
+      num = el('p', 'heroNum'); root.querySelector('.box').append(q, btn); root.querySelector('.box').after(num);
     },
     render() {
       const w = weekKey(), mine = S.plans.filter(p => p.kind === 'reto'), cur = mine.find(p => p.title === w);
@@ -334,7 +344,9 @@ FEATURES.push((() => {
       const weeks = new Set(mine.map(p => p.title)); let k = 0, d = new Date(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10));
       if (!weeks.has(w)) d.setDate(d.getDate() - 7);
       while (weeks.has(dstr(d))) { k++; d.setDate(d.getDate() - 7); }
+      num.replaceChildren(el('b', null, String(mine.length)), document.createTextNode(mine.length === 1 ? ' reto cumplido' : ' retos cumplidos')); num.hidden = !mine.length;
       count.textContent = (k >= 2 ? 'Llevan ' + k + ' semanas seguidas 🔥 · ' : '') + 'Retos cumplidos en total: ' + mine.length;
+      count.hidden = k < 2;
       if (cur && cur.user_id === ME()) done.append(' ', undoLink(() => borrar('plans', d => d.eq('id', cur.id))));
     },
   };
@@ -384,7 +396,7 @@ FEATURES.push((() => {
       const mine = i => rows.find(r => r.user_id === ME() && r.idx === i), theirs = i => rows.find(r => r.user_id !== ME() && r.idx === i);
       const pick = async (i, k, b) => {
         const card = b.closest('.estoCard'); if (card.classList.contains('going')) return;
-        card.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k });
+        b.classList.add('chosen'); card.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k });
         if (error && error.code !== '23505') { card.classList.remove('going'); needs(error); } else C.refreshSoon();
       };
       // Primero los que tu pareja ya contestó (ves el resultado al momento), luego el resto en orden.
@@ -458,10 +470,10 @@ FEATURES.push((() => {
         } else {
           row.append(el('p', 'hint', 'Tú dijiste: ' + mg.guess), el('p', null, 'Respuesta: ' + (ans(x.id) || '…')));
           if (mg.ok == null) {
-            const seg = el('div', 'seg');
-            for (const [v, t] of [[true, '✓ Acerté'], [false, '✗ No acerté']]) { const b = el('button', null, t); b.type = 'button'; b.onclick = async () => { const { error } = await sb.from('quiz_guess').update({ ok: v }).eq('quiz_id', x.id).eq('user_id', ME()); if (error) fail(error); else C.refreshSoon(); }; seg.append(b); }
+            const seg = el('div', 'row quizMark');
+            for (const [v, t] of [[true, '✓ Acerté'], [false, '✗ No acerté']]) { const b = el('button', 'primary ghost small', t); b.type = 'button'; b.onclick = async () => { const { error } = await sb.from('quiz_guess').update({ ok: v }).eq('quiz_id', x.id).eq('user_id', ME()); if (error) fail(error); else C.refreshSoon(); }; seg.append(b); }
             row.append(seg);
-          } else row.append(el('p', 'hint', mg.ok ? '✓ ¡Acertaste!' : '✗ Esta vez no'));
+          } else { row.append(el('p', 'hint', mg.ok ? '✓ ¡Acertaste!' : '✗ Esta vez no')); if (mg.ok) row.classList.add('hit'); }
         }
         return row;
       }));
@@ -504,13 +516,13 @@ FEATURES.push((() => {
     render({ g, a }) {
       box.replaceChildren(...g.map(x => {
         const adds = a.filter(y => y.goal_id === x.id).sort((p, q) => q.id - p.id), got = sumar(adds), pct = Math.min(100, Math.round(got / x.target * 100));
-        const card = el('div', 'box'), bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; bar.append(fill); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', pct + '% de la meta');
+        const card = el('div', 'box'), bar = el('div', 'bar'), fill = el('i'); fill.style.transform = 'scaleX(' + pct / 100 + ')'; if (got >= x.target) bar.classList.add('full'); bar.append(fill); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', pct + '% de la meta');
         const who = [S.me, C.partner()].filter(Boolean).map(m => (m.user_id === ME() ? 'Tú' : m.name) + ' ' + money(sumar(adds.filter(y => y.user_id === m.user_id)))).join(' · ');
         const head = el('div', 'goalHead'); head.append(el('b', null, x.title));
         // Solo quien la creó puede borrarla (la base no deja a la otra persona).
         if (x.user_id === ME()) head.append(xBtn('Quitar meta ' + x.title, async () => { if (!confirm('¿Quitar esta meta? También se borran todos sus aportes.')) return; await borrar('goals', d => d.eq('id', x.id)); }));
         card.append(head, bar, el('p', 'hint', money(got) + ' de ' + money(x.target) + ' (' + pct + '%)' + (got >= x.target ? ' · ¡Meta cumplida! 🎉' : ' · faltan ' + money((Math.round(x.target * 100) - Math.round(got * 100)) / 100))), el('p', 'hint', who));
-        const f = el('form', 'row'), i = numIn('Aportar $'), b = el('button', 'primary small', 'Aportar'); b.type = 'submit'; f.append(i, b);
+        const f = el('form', 'row'), i = numIn('Aportar $'), b = el('button', 'primary ghost small', 'Aportar'); b.type = 'submit'; f.append(i, b);
         f.onsubmit = async e => { e.preventDefault(); const v = parseMoney(i.value); if (!v) { C.toast(MONEY_HELP); return; } if (v >= 1e6) { C.toast('El aporte es demasiado grande'); return; } await C.busy(b, async () => { const { error } = await insertRow('goal_adds', { goal_id: x.id, amount: v }); if (error) needs(error); else { i.value = ''; C.toast('Aporte guardado'); C.refreshSoon(); } }); };
         card.append(f);
         if (adds.length) {
@@ -538,7 +550,7 @@ FEATURES.push((() => {
   let starting = false, discard = false, rec, chunks, stream, timer, t0, blob, mime, preview, recBtn, status, sendRow, list, player, prevUrl;
   const canRec = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const stopTracks = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
-  const reset = () => { clearInterval(timer); blob = null; if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = null; preview.removeAttribute('src'); preview.hidden = true; sendRow.hidden = true; recBtn.textContent = '🎙️ Grabar'; recBtn.hidden = false; status.textContent = ''; };
+  const reset = () => { clearInterval(timer); blob = null; if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = null; preview.removeAttribute('src'); preview.hidden = true; sendRow.hidden = true; label(recBtn, 'i-mic', 'Grabar'); recBtn.hidden = false; status.textContent = ''; };
   const stop = () => { if (rec && rec.state === 'recording') rec.stop(); };
   // Cerrar la hoja o salir de la app apaga el micrófono y descarta lo grabado.
   const cancel = () => { if (starting) discard = true; if (rec && rec.state === 'recording') { discard = true; rec.stop(); stopTracks(); } };
@@ -561,7 +573,7 @@ FEATURES.push((() => {
       if (prevUrl) URL.revokeObjectURL(prevUrl);
       prevUrl = URL.createObjectURL(blob); preview.src = prevUrl; preview.hidden = false; sendRow.hidden = false; recBtn.hidden = true; status.textContent = blob.secs + ' s';
     };
-    t0 = Date.now(); rec.start(); recBtn.textContent = '⏹ Detener'; status.textContent = '0 s';
+    t0 = Date.now(); rec.start(); label(recBtn, 'i-stop', 'Detener'); status.textContent = '0 s';
     timer = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); status.textContent = s + ' s de ' + MAX; if (s >= MAX) stop(); }, 250);
   }
   async function send(btn) {
@@ -583,7 +595,7 @@ FEATURES.push((() => {
     },
     build(root) {
       root.append(el('p', 'hint', 'Graba hasta 30 segundos. Solo ustedes dos pueden escucharlo.'));
-      const box = el('div', 'box voiceBox'); recBtn = el('button', 'primary', '🎙️ Grabar'); recBtn.type = 'button'; status = el('p', 'hint cdoLine');
+      const box = el('div', 'box voiceBox'); recBtn = el('button', 'primary recBtn'); label(recBtn, 'i-mic', 'Grabar'); recBtn.type = 'button'; status = el('p', 'hint cdoLine');
       preview = el('audio'); preview.controls = true; preview.hidden = true; preview.className = 'voiceAudio';
       sendRow = el('div', 'row'); sendRow.hidden = true;
       const ok = el('button', 'primary small', 'Enviar'), no = el('button', 'primary ghost small', 'Descartar'); ok.type = no.type = 'button';
@@ -599,7 +611,7 @@ FEATURES.push((() => {
     },
     render(rows) {
       list.replaceChildren(...rows.map(v => {
-        const play = el('button', 'voicePlay'); play.type = 'button'; play.textContent = '▶'; play.setAttribute('aria-label', 'Escuchar mensaje de ' + C.nameOf(v.user_id) + ', ' + v.secs + ' segundos, ' + C.ago(v.created_at));
+        const play = el('button', 'voicePlay'); play.type = 'button'; play.append(ico('i-play')); play.setAttribute('aria-label', 'Escuchar mensaje de ' + C.nameOf(v.user_id) + ', ' + v.secs + ' segundos, ' + C.ago(v.created_at));
         play.onclick = async () => {
           const { data, error } = await sb.storage.from('voz').createSignedUrl(v.path, 300);
           if (error || !data) { fail(error || 'No se pudo cargar'); return; }
@@ -669,7 +681,7 @@ FEATURES.push((() => {
 // ---------- Bitácora de paseos (schema7.sql) ----------
 FEATURES.push((() => {
   let count, list, place, note, when, stars = 0, starBtns = [], btn, form;
-  const paint = () => starBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i < stars); b.textContent = i < stars ? '★' : '☆'; });
+  const paint = () => starBtns.forEach((b, i) => b.setAttribute('aria-pressed', i < stars));
   return {
     id: 'paseos', title: 'Bitácora de paseos', icon: 'i-steps', tables: ['walks'],
     async load() {
@@ -678,12 +690,12 @@ FEATURES.push((() => {
     },
     build(root) {
       root.append(el('p', 'hint', 'Anoten a dónde salieron juntos: lugar, cómo les fue y una nota. Con el tiempo es su historia de citas.'));
-      count = el('p', 'q center');
+      count = el('p', 'q center heroNum');
       form = el('form'); place = el('input'); place.type = 'text'; place.maxLength = 80; place.placeholder = 'Lugar (café, parque, restaurante…)'; place.setAttribute('aria-label', 'Lugar'); place.required = true;
       note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Nota (opcional)'; note.setAttribute('aria-label', 'Nota');
       when = el('input'); when.type = 'date'; when.max = today(); when.id = 'walkDay'; const whenL = el('label', null, '¿Qué día fue? (vacío = hoy)'); whenL.htmlFor = 'walkDay';
       const sr = el('div', 'row stars'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
-      for (let i = 1; i <= 5; i++) { const b = el('button', 'star', '☆'); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
+      for (let i = 1; i <= 5; i++) { const b = el('button', 'star'); b.append(ico('i-star')); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
       btn = el('button', 'primary', 'Guardar paseo'); btn.type = 'submit';
       form.append(place, note, whenL, when, sr, btn);
       form.onsubmit = async e => {
@@ -699,9 +711,12 @@ FEATURES.push((() => {
     },
     render(rows) {
       const y = today().slice(0, 4), n = rows.filter(r => r.day.slice(0, 4) === y).length;
-      count.textContent = n ? C.plural(n, 'paseo', 'paseos') + ' juntos en ' + y : 'Todavía no hay paseos este año';
+      if (n) count.replaceChildren(el('b', null, String(n)), document.createTextNode(' ' + (n === 1 ? 'paseo' : 'paseos') + ' juntos en ' + y)); else count.textContent = 'Todavía no hay paseos este año';
       list.replaceChildren(...rows.slice(0, 60).map(r => {
-        const t = el('div', null, r.place); t.append(el('small', null, nice(r.day) + (r.day.slice(0, 4) !== y ? ' ' + r.day.slice(0, 4) : '') + (r.stars ? ' · ' + '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) : '') + (r.note ? ' · ' + r.note : '')));
+        const t = el('div', null, r.place); const sm = el('small', null, nice(r.day) + (r.day.slice(0, 4) !== y ? ' ' + r.day.slice(0, 4) : ''));
+        if (r.stars) sm.append(' · ', el('span', 'starsTxt', '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)));
+        if (r.note) sm.append(' · ' + r.note);
+        t.append(sm);
         const l = li(t);
         if (r.user_id === ME()) l.append(xBtn('Borrar paseo: ' + r.place, async () => { if (!confirm('¿Borrar este paseo?')) return; const { error } = await sb.from('walks').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); }));
         return l;
@@ -728,7 +743,8 @@ FEATURES.push((() => {
         if (error) { needs(error); return false; }
         C.toast('Guardado en tu caja 💛'); return true;
       });
-      need = el('button', 'primary ghost', 'Lo necesito'); need.type = 'button'; pick = el('p', 'q center');
+      form.querySelector('button').classList.add('ghost');
+      need = el('button', 'primary', 'Lo necesito'); need.type = 'button'; pick = el('p', 'q center');
       mine = el('div'); theirs = el('div');
       root.append(form, need, pick, sub('Tu caja'), mine, theirs);
     },
@@ -813,13 +829,13 @@ FEATURES.push((() => {
     },
     render(s) {
       const tiles = [];
-      for (const [n, label] of s.items) if (n !== null) tiles.push([n, label]);
-      if (s.dias !== null) { tiles.push([s.dias, 'días juntos'], [s.meses, 'meses juntos']); }
-      if (s.racha !== null) tiles.push([s.racha, 'días de racha']);
+      if (s.dias !== null) tiles.push([s.dias, 'días juntos'], [s.meses, 'meses juntos']);
+      for (const [n, label] of s.items) if (n) tiles.push([n, label]);
+      if (s.racha) tiles.push([s.racha, 'días de racha']);
       const total = s.items.reduce((a, [n]) => a + (n || 0), 0);
       const frase = total ? FRASES[total % FRASES.length] : 'Este año apenas empieza. Cada paso cuenta.';
       const grid = el('div', 'anoGrid');
-      for (const [n, label] of tiles) { const d = el('div', 'anoTile'); d.append(el('strong', 'anoNum', String(n)), el('span', 'anoLabel', label)); grid.append(d); }
+      for (const [n, label] of tiles) { const d = el('div', 'anoTile' + (label === 'días juntos' ? ' wide' : '')); d.append(el('strong', 'anoNum', String(n)), el('span', 'anoLabel', label)); grid.append(d); }
       const kick = el('p', 'anoKicker', 'Nuestro ' + s.y);
       otro.hidden = !s.enero; otro.textContent = 'Ver ' + (verNuevo ? s.y - 1 : s.y + 1);
       const pie = el('p', 'anoFrase', frase);
@@ -871,10 +887,15 @@ FEATURES.push((() => {
       list.replaceChildren(...info.slice(0, 100).map(({ r, n, last }) => {
         const t = el('div', null, r.title);
         t.append(el('small', null, n ? 'Cocinada ' + C.plural(n, 'vez', 'veces') + ' · última vez ' + nice(last) : 'Todavía no la cocinan'));
-        if (r.notes) t.append(el('p', 'recipeNotes', r.notes));
+        if (r.notes) {
+          const n2 = el('p', 'recipeNotes', r.notes); n2.tabIndex = 0; n2.setAttribute('role', 'button'); n2.setAttribute('aria-expanded', 'false');
+          n2.onclick = () => n2.setAttribute('aria-expanded', String(n2.classList.toggle('open')));
+          n2.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); n2.click(); } };
+          t.append(n2);
+        }
         const l = li(t); l.classList.add('recipeItem');
         const hoy = cooks.filter(c => c.recipe_id === r.id && c.day === today()), mia = hoy.find(c => c.user_id === ME());
-        const cook = el('button', 'primary small cookBtn', hoy.length ? '✓ Cocinada hoy' : '🍳 La cocinamos hoy'); cook.type = 'button'; cook.disabled = !!hoy.length;
+        const cook = el('button', 'primary small cookBtn'); label(cook, hoy.length ? 'i-check' : 'i-pot', hoy.length ? 'Cocinada hoy' : 'La cocinamos hoy'); cook.type = 'button'; cook.disabled = !!hoy.length;
         cook.onclick = () => C.busy(cook, async () => {
           const { error } = await insertRow('recipe_cooks', { recipe_id: r.id, day: today() });
           if (error) needs(error); else { C.toast('¡Qué rico! 🍽️'); C.refreshSoon(); }
@@ -899,7 +920,7 @@ FEATURES.push((() => {
   const card = (r, who) => {
     const box = el('div', 'song-card'); box.append(el('small', null, who), el('div', null, r.title + (r.artist ? ' — ' + r.artist : '')));
     if (r.note) box.append(el('small', null, r.note));
-    if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Abrir enlace'; box.append(a); }
+    if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Abrir enlace'; a.className = 'primary ghost small songLink'; box.append(a); }
     return box;
   };
   const fill = m => { title.value = m ? m.title : ''; artist.value = (m && m.artist) || ''; url.value = (m && m.url) || ''; note.value = (m && m.note) || ''; };
@@ -980,15 +1001,15 @@ FEATURES.push((() => {
       const b = el('button', 'primary small lugaresAct', 'Ya fuimos'); b.type = 'button'; b.onclick = () => C.busy(b, () => mark(p, true));
       const c = card(p), cb = el('button', 'primary ghost small lugaresCita'); cb.type = 'button';
       const yaCita = S.plans.some(x => x.kind === 'cita' && x.title === 'Ir a ' + p.name);
-      cb.textContent = yaCita ? 'Ya está en la ruleta de citas' : 'Usar para nuestra próxima cita';
+      cb.textContent = yaCita ? 'Ya en la ruleta' : 'Para cita';
+      cb.setAttribute('aria-label', yaCita ? p.name + ' ya está en la ruleta de citas' : 'Usar ' + p.name + ' para nuestra próxima cita');
       cb.disabled = yaCita;
       cb.onclick = () => C.busy(cb, async () => {
         if (S.plans.some(x => x.kind === 'cita' && x.title === 'Ir a ' + p.name)) return;
         const { error } = await sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title: 'Ir a ' + p.name, kind: 'cita' });
         if (error) fail(error); else { C.toast('Listo, ya está en la ruleta 🎡'); C.refreshSoon(); }
       });
-      c.append(cb);
-      const l = li(c, b); l.className = 'lugaresCard lugaresPend';
+      const l = li(c, cb, b); l.className = 'lugaresCard lugaresPend';
       if (p.user_id === ME()) l.append(xBtn('Quitar ' + p.name, async () => { if (!confirm('¿Quitar este lugar?')) return; const { error } = await sb.from('todo_places').delete().eq('id', p.id); if (error) fail(error); else C.refreshSoon(); }));
       return l;
     }));
@@ -1060,7 +1081,7 @@ FEATURES.push((() => {
     while (day >= limite && completo(s, day)) { n++; day = addDays(day, -1); }
     return n;
   }
-  let cur = null, box, prog, done, streakLine, form, label, slotIn, addBtn;
+  let cur = null, bars, box, prog, done, streakLine, form, label, slotIn, addBtn;
   const lists = {};
 
   async function toggle(it, on) {
@@ -1099,7 +1120,8 @@ FEATURES.push((() => {
     build(root) {
       root.append(el('p', 'hint', 'Pasos pequeños que cada quien hace cada día. Tu pareja ve cuántos llevas, no cuáles.'));
       box = el('div', 'box routineBox'); prog = el('p', 'q center'); done = el('p', 'q center routineDone'); done.hidden = true; streakLine = el('p', 'hint cdoLine');
-      box.append(prog, done, streakLine);
+      bars = el('div', 'rutBars'); bars.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 2; i++) { const b = el('div', 'bar'); b.append(el('i')); bars.append(b); }
+      box.append(prog, bars, done, streakLine);
       form = el('form', 'row routineAdd');
       label = el('input'); label.type = 'text'; label.maxLength = 60; label.placeholder = 'Nuevo paso, ej. tomar agua'; label.setAttribute('aria-label', 'Nuevo paso'); label.required = true;
       slotIn = el('select'); slotIn.setAttribute('aria-label', 'Parte del día');
@@ -1125,6 +1147,8 @@ FEATURES.push((() => {
       const mine = act.filter(it => s.set.has(key(ME(), it.id, t))).length;
       const theirs = THEM() ? act.filter(it => s.set.has(key(THEM(), it.id, t))).length : 0;
       prog.textContent = s.items.length ? 'Tú: ' + mine + ' de ' + act.length + ' · ' + pn + ': ' + theirs + ' de ' + act.length : 'Agreguen sus primeros pasos abajo.';
+      bars.hidden = !act.length;
+      [mine, theirs].forEach((v, i) => { bars.children[i].firstChild.style.transform = 'scaleX(' + (act.length ? v / act.length : 0) + ')'; });
       const hoy = completo(s, t);
       done.textContent = 'Día completo 💞'; done.hidden = !hoy;
       const r = racha(s);
@@ -1199,9 +1223,10 @@ FEATURES.push((() => {
         cuerpo.append(el('small', null, f.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) + ' · ' + cuando));
         if (t.note) cuerpo.append(el('small', null, t.note));
         cuerpo.append(el('small', null, hechas.length ? 'La hicimos ' + C.plural(hechas.length, 'vez', 'veces') : 'Todavía no la hemos hecho'));
-        const l = li(cuerpo), acc = el('div', 'row tradAcc');
+        const num = el('span', 'tradNum'); num.setAttribute('aria-hidden', 'true'); num.append(el('b', null, dias ? String(dias) : '🎉'), el('small', null, !dias ? 'hoy' : dias === 1 ? 'día' : 'días'));
+        const l = li(num, cuerpo), acc = el('div', 'row tradAcc');
         l.classList.add('tradLi');
-        const b = el('button', 'primary small', ya ? (an === anio ? '✔ Hecha este año' : '✔ Hecha en ' + an) : (an === anio ? 'La hicimos este año' : 'La hicimos (' + an + ')')); b.type = 'button'; b.disabled = ya;
+        const b = el('button', 'primary small', ya ? (an === anio ? '✔ Hecha este año' : '✔ Hecha en ' + an) : (an === anio ? 'La hicimos este año' : 'La hicimos (' + an + ')')); b.type = 'button'; b.disabled = ya; if (ya) b.classList.add('hecha');
         if (!ya) b.onclick = () => C.busy(b, async () => {
           const { error } = await insertRow('tradition_done', { tradition_id: t.id, year: an });
           if (error) {

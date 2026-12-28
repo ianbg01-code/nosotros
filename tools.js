@@ -32,6 +32,7 @@ function renderMeet() {
   const card = $('meetCard'), at = S.couple && S.couple.meet_at ? new Date(S.couple.meet_at) : null;
   const left = at ? at - Date.now() : 0;
   card.hidden = !at || left < -12 * 3600e3;
+  $('meetBig').hidden = card.hidden;
   const row = $('meetRowTxt');
   if (card.hidden) { if (row) row.textContent = 'Pon la fecha y aparece la cuenta regresiva'; return; }
   const m = Math.max(0, Math.ceil(left / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
@@ -39,7 +40,8 @@ function renderMeet() {
   $('meetCount').textContent = left <= 0 ? '¡Ya casi! 💞' : d ? d + ' d ' + h + ' h' : h ? h + ' h ' + mm + ' min' : mm + ' min';
   const when = at.toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   $('meetNote').textContent = (S.couple.meet_note ? S.couple.meet_note + ' · ' : '') + when;
-  if (row) row.textContent = $('meetCount').textContent + ' · ' + when;
+  if (row) { const n = document.createElement('b'), sep = document.createElement('span'); n.textContent = $('meetCount').textContent; sep.className = 'sep'; sep.textContent = ' · '; row.replaceChildren(n, sep, when); }
+  $('meetBigN').textContent = $('meetCount').textContent; $('meetBigW').textContent = $('meetNote').textContent;
   card.setAttribute('aria-label', 'Próxima vez que se ven: ' + $('meetCount').textContent + ', ' + when + '. Cambiar');
 }
 const toLocalInput = d => { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); };
@@ -51,6 +53,7 @@ function bindMeet() {
     $('meetAt').value = at ? toLocalInput(new Date(at)) : '';
     $('meetNoteIn').value = S.couple && S.couple.meet_note || '';
     $('meetClear').hidden = !at;
+    const hay = !$('meetBig').hidden; $('meetEdit').open = !hay; $('meetEdit').querySelector('summary').hidden = !hay;
     $('meetAt').min = toLocalInput(new Date());
   }).observe($('p-meet'), { attributes: true });
   const save = async (meet_at, meet_note) => {

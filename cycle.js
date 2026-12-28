@@ -45,7 +45,7 @@ const SYMS = { cabeza: 'Dolor de cabeza', espalda: 'Dolor de espalda', hinchazon
 const HELP = { abrazo: 'Un abrazo', platicar: 'Platicar', espacio: 'Espacio', distraccion: 'Distraerme', antojo: 'Un antojo', descanso: 'Descansar' };
 
 // Estado de la vista que sobrevive a cada render.
-const ui = { month: null, sel: null, open: new Set(), rot: { msg: 0, plan: 0 }, imp: null, impText: '', saved: '', own: false, undo: null, down: false, redraw: 0 };
+const ui = { month: null, sel: null, open: new Set(), rot: { msg: 0, plan: 0 }, imp: null, impText: '', saved: '', own: false, undo: null, down: false, redraw: 0, dir: 0, pop: null };
 
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx); $('cycleCard').onclick = () => C.showView('cycle');
@@ -200,11 +200,11 @@ function draw(box) {
   if (!ui.month) ui.month = m.today.slice(0, 7);
   if (ui.sel && (ui.sel > m.today || !canLog(owner))) ui.sel = null;
   if (mine) savePreds(m).catch(() => {});
-  box.append(calendar(m, mine, canLog(owner)), todayCard(m, mine, owner));
+  box.append(todayCard(m, mine, owner), calendar(m, mine, canLog(owner)));
   if (mine) {
     if (m.days.length < 3 && !ui.open.has('imp')) {
       const nudge = el('button', 'link', '¿Tienes fechas anteriores en otra app? Importarlas'); nudge.type = 'button';
-      nudge.onclick = () => { ui.open.add('imp'); view(); $('cycleBody').querySelector('[data-k="imp"]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+      nudge.onclick = () => { ui.open.add('mas'); ui.open.add('imp'); view(); $('cycleBody').querySelector('[data-k="imp"]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
       box.append(nudge);
     }
     ownerBelow(box, m);
@@ -271,11 +271,13 @@ function calendar(m, mine, log = mine) {
     const b = el('button', 'ck-nav', txt); b.type = 'button'; b.setAttribute('aria-label', lbl);
     const t = new Date(y, mo - 1 + delta, 1), key = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0');
     b.disabled = key < first || key > lastM;
-    b.onclick = () => { ui.month = key; view(); };
+    b.onclick = () => { ui.month = key; ui.dir = delta; view(); };
     return b;
   };
   head.append(nav('‹', -1, 'Mes anterior'), title, nav('›', 1, 'Mes siguiente'));
   const grid = el('div', 'ck-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Calendario de ' + monthName);
+  // Al cambiar de mes, los días entran del lado hacia donde se avanzó (una sola vez).
+  if (ui.dir) { grid.style.setProperty('--dx', ui.dir * 28 + 'px'); grid.classList.add('slide'); ui.dir = 0; }
   for (const w of ['L', 'M', 'M', 'J', 'V', 'S', 'D']) { const h = el('span', 'ck-wd', w); h.setAttribute('aria-hidden', 'true'); grid.append(h); }
   const off = (new Date(y, mo - 1, 1).getDay() + 6) % 7, n = new Date(y, mo, 0).getDate();
   for (let i = 0; i < off; i++) grid.append(el('span'));
@@ -291,9 +293,10 @@ function calendar(m, mine, log = mine) {
     if (info.logs.has(d)) { b.classList.add('lg'); tags.push('con registro'); }
     if (d === m.today) { b.classList.add('now'); tags.push('hoy'); }
     if (d === (ui.sel || m.today) && log) b.setAttribute('aria-pressed', 'true');
+    if (d === ui.pop) { b.classList.add('pop'); ui.pop = null; }
     b.setAttribute('aria-label', niceW(d) + (tags.length ? ', ' + tags.join(', ') : ''));
     if (!log || d > m.today) b.disabled = true;
-    else b.onclick = () => { ui.sel = d === m.today ? null : d; view(); };
+    else b.onclick = () => { ui.sel = d === m.today ? null : d; ui.pop = d; view(); };
     grid.append(b);
   }
   const lg = el('div', 'ck-legend');
@@ -301,8 +304,16 @@ function calendar(m, mine, log = mine) {
   if (m.predictable) keys.push(['est', 'Estimado'], ['rng', 'Posible periodo']);
   if (info.fert.size) keys.push(['fert', 'Fértil'], ['maybe', 'Quizá fértil'], ['ovu', 'Ovulación']);
   if (info.logs.size) keys.push(['lg', 'Con registro']);
-  keys.forEach(([k, t]) => { const s = el('span'); s.append(el('i', k), document.createTextNode(t)); lg.append(s); });
+  const item = ([k, t]) => { const s = el('span'); s.append(el('i', k), document.createTextNode(t)); return s; };
+  const fija = ['per', 'est', 'fert', 'ovu'], extra = keys.filter(([k]) => !fija.includes(k));
+  keys.filter(([k]) => fija.includes(k)).forEach(k => lg.append(item(k)));
   if (ui.month !== m.today.slice(0, 7) || ui.sel) { const b = el('button', 'link', 'Hoy'); b.type = 'button'; b.onclick = () => { ui.month = m.today.slice(0, 7); ui.sel = null; view(); }; lg.append(b); }
+  if (extra.length) {
+    // Las marcas secundarias quedan detrás del "?".
+    const d = el('details', 'ck-more'); d.open = ui.open.has('lg'); d.ontoggle = () => { d.open ? ui.open.add('lg') : ui.open.delete('lg'); };
+    const s = el('summary', null, 'Más marcas');
+    const box = el('div'); extra.forEach(k => box.append(item(k))); d.append(s, box); lg.append(d);
+  }
   wrap.append(head, grid, lg);
   return wrap;
 }
@@ -496,28 +507,34 @@ function ownerBelow(box, m) {
   const c = content(m);
   box.append(tipsBox('Para ti hoy', pick(c.her, 2)));
   box.append(details('why', '¿Por qué me siento así?', d => { const ul = el('ul', 'tips'); c.why.forEach(t => ul.append(el('li', null, t))); d.append(ul); }));
-  if (S.cycle.v7 && m.st.precise && m.mode === 'normal') box.append(details('chart', 'Mi temperatura', d => d.append(tempChart(m))));
-  if (m.mode === 'normal') box.append(details('acc', 'Mis aciertos', d => accuracy(d, m)));
-  box.append(details('hist', 'Historial (' + m.days.length + ')', d => history(d, m)));
-  box.append(details('doc', 'Resumen para la médica', d => doctor(d, m)));
-  box.append(importBox(false));
-  box.append(details('sig', 'Cuándo consultar', signals));
-  box.append(settingsBox());
+  // Todo lo que se consulta de vez en cuando queda junto, en un solo desplegable.
+  const g = details('mas', 'Más de mi ciclo', () => {});
+  g.classList.add('ck-group'); g.dataset.f = 1;
+  if (S.cycle.v7 && m.st.precise && m.mode === 'normal') g.append(details('chart', 'Mi temperatura', d => d.append(tempChart(m))));
+  if (m.mode === 'normal') g.append(details('acc', 'Mis aciertos', d => accuracy(d, m)));
+  g.append(details('hist', 'Historial (' + m.days.length + ')', d => history(d, m)));
+  g.append(details('doc', 'Resumen para la médica', d => doctor(d, m)));
+  g.append(importBox(false));
+  g.append(details('sig', 'Cuándo consultar', signals));
+  g.append(settingsBox());
+  box.append(g);
 }
 function partnerBelow(box, m) {
   const c = content(m), t = S.cycle.ptoday, first = [];
   // Los consejos dicen "hoy": lo de ayer ya se ve arriba, pero no los dispara.
   if (t && t.day === m.today) { (t.help || []).forEach(k => HELP_TIPS[k] && first.push(HELP_TIPS[k])); if (t.pain) first.push(SYM_TIPS.dolor); (t.moods || []).concat(t.symptoms || []).forEach(k => SYM_TIPS[k] && first.push(SYM_TIPS[k])); }
-  box.append(tipsBox('Cómo acompañarla hoy', [...first.slice(0, 2), ...pick(c.him, 3 - Math.min(2, first.length))]));
+  const one = el('div', 'box ck-care');
+  one.append(tipsBox('Cómo acompañarla hoy', [...first.slice(0, 2), ...pick(c.him, 3 - Math.min(2, first.length))]));
   const card = (title, list, key, copy) => {
-    const b = el('div', 'box ck-msg'); b.append(el('b', null, title));
+    const b = el('div', 'ck-msg'); b.append(el('b', null, title));
     const txt = el('p', 'ck-quote', pick(list, 1, ui.rot[key])[0] || ''); txt.setAttribute('aria-live', 'polite'); b.append(txt);
     const row = el('div', 'row');
-    if (copy) { const cp = el('button', 'primary ghost small', 'Copiar'); cp.type = 'button'; cp.onclick = async () => { try { await navigator.clipboard.writeText(txt.textContent); C.toast('Copiado. Pégalo en su chat 💌'); } catch { C.toast('No se pudo copiar. Mantén presionado el texto.'); } }; row.append(cp); }
-    if (list.length > 1) { const nx = el('button', 'primary ghost small', 'Otro'); nx.type = 'button'; nx.setAttribute('aria-label', 'Otro ' + (key === 'msg' ? 'mensaje' : 'plan')); nx.onclick = () => { ui.rot[key]++; view(); }; row.append(nx); }
+    if (copy) { const cp = el('button', 'primary small', 'Copiar'); cp.type = 'button'; cp.onclick = async () => { try { await navigator.clipboard.writeText(txt.textContent); C.toast('Copiado. Pégalo en su chat 💌'); } catch { C.toast('No se pudo copiar. Mantén presionado el texto.'); } }; row.append(cp); }
+    if (list.length > 1) { const nx = el('button', 'link', 'Otro'); nx.type = 'button'; nx.setAttribute('aria-label', 'Otro ' + (key === 'msg' ? 'mensaje' : 'plan')); nx.onclick = () => { ui.rot[key]++; view(); }; row.append(nx); }
     b.append(row); return b;
   };
-  box.append(card('Mensaje para mandarle', c.msgs, 'msg', true), card('Plan para hoy', c.plans, 'plan', false));
+  one.append(card('Mensaje para mandarle', c.msgs, 'msg', true), card('Plan para hoy', c.plans, 'plan', false));
+  box.append(one);
   box.append(details('why', 'Por qué se puede sentir así', d => { const ul = el('ul', 'tips'); c.why.forEach(x => ul.append(el('li', null, x))); d.append(ul); }));
   box.append(details('more', 'Más ideas', d => { const ul = el('ul', 'tips'); c.him.forEach(x => ul.append(el('li', null, x))); d.append(ul); }));
   box.append(details('sig', 'Cuándo buscar ayuda', signals));

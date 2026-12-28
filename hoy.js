@@ -84,13 +84,19 @@ function marcar() {
   if (p) btn.setAttribute('aria-label', 'Lo de hoy de ' + p.name);
 }
 
+// Icono de cada aviso (las funciones de "Más" usan el suyo).
+const ICONO = { mood: 'i-mood', answer: 'i-bubble', letter: 'i-letter', note: 'i-letter', private: 'i-lock', photo: 'i-photo', moment: 'i-clock', plan: 'i-plan', date: 'i-sparkle', wish: 'i-gift', like: 'i-heart', expense: 'i-wallet', checkin: 'i-checkin' };
+const icono = k => k.startsWith('ping-') ? 'i-hug' : k.startsWith('f-') ? (FEATURES.find(f => f.id === k.slice(2)) || {}).icon || 'i-heart' : ICONO[k] || 'i-heart';
+
 function pintar(list) {
   const p = C.partner(), box = $('hoyList'), visto = +localStorage.getItem(VISTO()) || 0;
   box.replaceChildren();
   if (!list.length) { box.append(el('p', 'hint hoyEmpty', p.name + ' aún no ha hecho nada por aquí en las últimas 24 horas.')); return; }
   for (const it of list) {
     const b = el('button', 'hoyItem' + (it.t > visto ? ' nuevo' : '')); b.type = 'button';
-    b.append(el('span', 'hoyDot'), el('span', 'hoyT', it.text), el('small', null, C.ago(new Date(it.t).toISOString())));
+    const ic = el('span', 'hoyIc'); ic.innerHTML = '<svg aria-hidden="true"><use href="#' + icono(it.key) + '"/></svg>';
+    b.style.setProperty('--i', Math.min(box.children.length, 8));
+    b.append(ic, el('span', 'hoyT', it.text), el('small', null, C.ago(new Date(it.t).toISOString())));
     if (it.go) b.onclick = () => ir(it.go); else b.disabled = true;
     box.append(b);
   }

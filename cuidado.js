@@ -1,6 +1,6 @@
 // Cuidado: "Mi manual de uso" y "Check-in semanal". La base (RLS) decide qué se puede leer.
 import * as F from './cuidado2.js';
-import { gate, weekKey, isMissing } from './cuidado2.js';
+import { gate, weekKey, isMissing, featHead } from './cuidado2.js';
 
 export const TABLES = ['manuals', 'checkins', ...F.TABLES];
 let C, sb, S, $, el;
@@ -12,8 +12,9 @@ const fail = e => C.toast(isMissing(e) ? 'Esta parte aún se está preparando' :
 function form(root, defs, tag, max, btnText, onSave) {
   const f = el('form'), ins = {};
   for (const [k, label] of defs) {
-    const l = el('label', null, label); l.htmlFor = root.id + '-' + k;
-    const i = el(tag === 'input' ? 'input' : 'textarea'); i.id = root.id + '-' + k; i.maxLength = max;
+    const base = root.id === 'ckMine' ? 'chk' : root.id;
+    const l = el('label', null, label); l.htmlFor = base + '-' + k;
+    const i = el(tag === 'input' ? 'input' : 'textarea'); i.id = base + '-' + k; i.maxLength = max;
     if (tag === 'input') i.type = 'text'; else i.rows = 3;
     i.oninput = () => { i.dataset.dirty = '1'; };
     f.append(l, i); ins[k] = i;
@@ -34,20 +35,22 @@ function form(root, defs, tag, max, btnText, onSave) {
 }
 function fill(ins, row) { for (const k in ins) if (!ins[k].dataset.dirty && document.activeElement !== ins[k]) ins[k].value = row ? row[k] || '' : ''; }
 
-let mMine, mIns, cIns, mThem, cThem, cHead, mGate, cGate, off = false;
+let mMine, mIns, cIns, mThem, cThem, cHead, cMine, mGate, cGate, off = false;
 
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx); F.setup(ctx);
   const mb = mGate = gate($('manualBody')), cb = cGate = gate($('checkinBody')); mb.id = 'mnlBox'; cb.id = 'chk';
   mb.append(el('p', 'hint', 'Frases cortas para saber cómo cuidarse. Solo cada quien edita el suyo.'));
+  featHead(mb, 'i-book');
   mThem = el('div', 'box'); mb.append(mThem);
   mMine = el('details', 'secBox mnlMine'); mMine.id = 'mnl'; mMine.append(el('summary', null, 'Mi manual')); mb.append(mMine);
   mIns = form(mMine, FIELDS, 'input', 200, 'Guardar mi manual', async v => {
     const { error } = await sb.from('manuals').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, ...v }, { onConflict: 'user_id' });
     if (error) { fail(error); return false; } return true;
   });
-  cHead = el('p', 'hint'); cb.append(cHead);
-  cIns = form(cb, QS, 'textarea', 400, 'Guardar mi check-in', async v => {
+  cHead = el('p', 'hint'); cb.append(cHead); featHead(cb, 'i-checkin');
+  cMine = el('details', 'secBox ckEdit'); cMine.id = 'ckMine'; cMine.append(el('summary', null, 'Mi check-in')); cb.append(cMine);
+  cIns = form(cMine, QS, 'textarea', 400, 'Guardar mi check-in', async v => {
     const { error } = await sb.from('checkins').upsert({ user_id: S.user.id, couple_id: S.me.couple_id, week: weekKey(), ...v }, { onConflict: 'user_id,week' });
     if (error) { fail(error); return false; } return true;
   });
@@ -92,6 +95,8 @@ export function render() {
   const d = new Date(+week.slice(0, 4), +week.slice(5, 7) - 1, +week.slice(8, 10));
   cHead.textContent = 'Semana del lunes ' + d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) + '. Lo de ' + pn + ' se ve cuando tú contestes.';
   fill(cIns, my);
+  // Al abrir: si ya contestaste, primero se lee lo de tu pareja y lo tuyo queda plegado.
+  if (!cMine.dataset.set) { cMine.dataset.set = '1'; cMine.open = !my; if (my) cMine.before(cThem); else cMine.after(cThem); }
   cIns.semana.form.querySelector('button').textContent = my ? 'Actualizar mi check-in' : 'Guardar mi check-in';
   card(cThem, 'Check-in de ' + pn, their ? QS.map(([k, l]) => [l, their[k]]) : null,
     my ? pn + ' aún no contesta esta semana.' : 'Contesta el tuyo para ver si ' + pn + ' ya contestó.');

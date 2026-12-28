@@ -65,6 +65,7 @@ const mock = rec.replace("  if (params.get('p')) T.members", own);
   ok('"tu pareja" en minúscula a media frase', t.includes('ciclo de tu pareja') || !t.includes('de Tu pareja'));
 
   await go('cy=me&d=12');
+  if (!await p.isVisible('[data-k=imp] summary')) await p.tap('[data-k=mas] > summary'); // ahora van dentro de "Más de mi ciclo"
   await p.tap('[data-k=imp] summary');
   await p.fill('textarea[aria-label="Fechas para importar"]', '5, 6 y 7 de marzo\n05/03');
   await p.tap('text=Revisar fechas'); await p.waitForTimeout(600);
@@ -72,6 +73,7 @@ const mock = rec.replace("  if (params.get('p')) T.members", own);
   ok('importar avisa lo que no entendió', t.includes('No entendí: "05/03"') && t.includes('Guardar 1 periodo'));
   await p.tap('.cyc .list .check'); await p.waitForTimeout(200);
   ok('sin nada marcado no se puede guardar', (await text()).includes('Marca al menos una fecha'));
+  if (!await p.isVisible('[data-k=sig] summary')) await p.tap('[data-k=mas] > summary'); // ahora van dentro de "Más de mi ciclo"
   await p.tap('[data-k=sig] summary'); await p.waitForTimeout(300);
   ok('teléfonos de ayuda tocables', await p.locator('.ck-tel').count() === 2);
   await wide('ella-importar');

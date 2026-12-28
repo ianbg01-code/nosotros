@@ -16,7 +16,7 @@ const PUERTO = process.env.PUERTO || '8766';
     if (q.indexOf('e=1') < 0) {
       await p.evaluate(() => window.__writes.length = 0);
       await p.tap('#p-rutina .routineChk[aria-pressed="false"] >> nth=0'); await p.waitForTimeout(500);
-      await p.fill('#p-rutina .routineAdd input', 'Caminar 10 minutos'); await p.tap('#p-rutina .routineAdd button[type=submit]'); await p.waitForTimeout(500);
+      await p.evaluate(() => { document.querySelector('#p-rutina details.addBox').open = true; }); await p.fill('#p-rutina .routineAdd input', 'Caminar 10 minutos'); await p.tap('#p-rutina .routineAdd button[type=submit]'); await p.waitForTimeout(500);
       out.writes = JSON.stringify(await p.evaluate(() => window.__writes.map(w => [w[0], w[1], Object.keys(w[2]).join(',')])));
       await p.screenshot({ path: dir + '/rutina.png' });
     }

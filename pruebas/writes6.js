@@ -8,10 +8,10 @@ const close=async()=>{await p.tap('#sheet .close, #sheet [aria-label=Cerrar]').c
 const W=async()=>JSON.stringify(await p.evaluate(()=>window.__writes.map(w=>[w[0],w[1],Object.keys(w[2]).join(',')])));
 const out={};
 await open('manual');await p.evaluate(()=>{document.getElementById('mnl').open=true});await p.fill('#mnl-calma','Música');await p.tap('#manualBody button[type=submit]');await p.waitForTimeout(500);out.manual=await W();
-await open('checkin');for(const k of ['semana','necesito','agradezco'])await p.fill('#chk-'+k,'x '+k);await p.tap('#checkinBody button[type=submit]');await p.waitForTimeout(500);out.checkin=await W();
+await open('checkin');await p.evaluate(()=>{document.getElementById('ckMine').open=true});for(const k of ['semana','necesito','agradezco'])await p.fill('#chk-'+k,'x '+k);await p.tap('#checkinBody button[type=submit]');await p.waitForTimeout(500);out.checkin=await W();
 await open('frasco');await p.fill('#p-frasco input','Gracias por todo');await p.tap('#p-frasco button[type=submit]');await p.waitForTimeout(500);out.frasco=await W();
 await open('quiz');await p.evaluate(()=>{document.querySelector('.quizAdd').open=true});await p.fill('.quizAdd form input >> nth=0','¿Mi color?');await p.fill('.quizAdd form input >> nth=1','Verde');await p.tap('.quizAdd form button[type=submit]');await p.waitForTimeout(500);out.quiz=await W();
-await open('ahorro');await p.fill('#p-ahorro form input >> nth=0','Viaje');await p.fill('#p-ahorro form input >> nth=1','1,500.50');await p.tap('#p-ahorro form button[type=submit] >> nth=0');await p.waitForTimeout(500);out.meta=await W();
+await open('ahorro');await p.evaluate(()=>{document.querySelector('#p-ahorro details.addBox').open=true});await p.fill('#p-ahorro form input >> nth=0','Viaje');await p.fill('#p-ahorro form input >> nth=1','1,500.50');await p.tap('#p-ahorro form button[type=submit] >> nth=0');await p.waitForTimeout(500);out.meta=await W();
 await p.fill('#p-ahorro .box form input >> nth=0','1.500,00');await p.tap('#p-ahorro .box form button >> nth=0');await p.waitForTimeout(300);out.toastMalo=await p.textContent('#toast');
 await p.fill('#p-ahorro .box form input >> nth=0','250,50');await p.tap('#p-ahorro .box form button >> nth=0');await p.waitForTimeout(500);out.aporte=await W();
 console.log(out,errs);await b.close()})();
