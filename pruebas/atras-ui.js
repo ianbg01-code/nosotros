@@ -1,0 +1,24 @@
+// Atrás de Android: desde una pestaña regresa a Inicio; hoja → hub → Más → Inicio. Destino por #tag al abrir.
+const { chromium, devices } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] });
+await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(__dirname + '/mock6.js', 'utf8') }));
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const vis = () => p.evaluate(() => ['home', 'cycle', 'memories', 'plans', 'more'].find(v => !document.getElementById('v-' + v).hidden));
+const r = {};
+await p.goto('http://localhost:8766/?m=home&k=1'); await p.waitForTimeout(1500);
+await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(400);
+r.cicloAtras = await vis();
+await p.tap('#tabbar [data-view=more]'); await p.waitForTimeout(300);
+await p.tap('[data-hub=juntos]'); await p.waitForTimeout(300);
+await p.evaluate(() => document.querySelector('#hub-juntos [data-open=vales]').click()); await p.waitForTimeout(500);
+r.inertConHoja = await p.evaluate(() => document.getElementById('s-home').inert);
+await p.goBack(); await p.waitForTimeout(600); r.trasHoja = await p.evaluate(() => [document.getElementById('overlay').hidden, !document.getElementById('hub-juntos').hidden]);
+r.inertSinHoja = await p.evaluate(() => document.getElementById('s-home').inert);
+await p.goBack(); await p.waitForTimeout(400); r.trasHub = [await vis(), await p.evaluate(() => !document.querySelector('.hubHome').hidden)];
+await p.goBack(); await p.waitForTimeout(400); r.trasMas = await vis();
+const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push(e.message));
+await p2.goto('http://localhost:8766/?m=home&k=1#cuentas'); await p2.waitForTimeout(2500);
+r.destino = await p2.evaluate(() => document.getElementById('p-money').classList.contains('on') && !document.getElementById('overlay').hidden);
+console.log(JSON.stringify(r), errs);
+const ok = r.cicloAtras === 'home' && r.inertConHoja && r.trasHoja[0] && r.trasHoja[1] && !r.inertSinHoja && r.trasHub[0] === 'more' && r.trasHub[1] && r.trasMas === 'home' && r.destino && !errs.length;
+console.log(ok ? 'OK' : 'FALLA'); await b.close(); process.exit(ok ? 0 : 1); })();

@@ -21,7 +21,28 @@ function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('sh
 function show(id) { for (const s of ['s-loading', 's-error', 's-auth', 's-setup', 's-home']) $(s).hidden = s !== id; $('tabbar').hidden = id !== 's-home'; }
 const X_ICON = '<svg aria-hidden="true"><use href="#i-x"/></svg>';
 async function busy(btn, fn) { btn.setAttribute('aria-busy', 'true'); try { return await fn(); } finally { btn.removeAttribute('aria-busy'); } }
-function errText(e) { const m = (e && (e.message || e.error_description)) || String(e); return m.replace(/^.*?:\s*/, '') || 'Algo salió mal'; }
+// Los errores del servidor o del navegador llegan en inglés: se dicen en español y sin detalles técnicos.
+const ERR_ES = [
+  [/failed to fetch|network|load failed|timeout|offline/i, 'Sin conexión. Revisa tu internet e intenta de nuevo.'],
+  [/email not confirmed/i, 'Falta confirmar tu correo: revisa tu bandeja (y spam).'],
+  [/invalid login|invalid credentials/i, 'Correo o contraseña incorrectos.'],
+  [/already registered|already exists/i, 'Ese correo ya tiene cuenta: usa "Entrar".'],
+  [/password should be at least|weak password/i, 'La contraseña debe tener al menos 6 caracteres.'],
+  [/invalid email|unable to validate email|invalid format/i, 'Revisa que el correo esté bien escrito.'],
+  [/rate limit|too many/i, 'Demasiados intentos. Espera un momento.'],
+  [/jwt|session|not authenticated|refresh token/i, 'Tu sesión expiró. Cierra y vuelve a abrir la app.'],
+  [/row-level security|permission denied|42501/i, 'No tienes permiso para hacer eso.'],
+  [/duplicate key|unique/i, 'Eso ya estaba guardado.'],
+  [/does not exist|schema cache|could not find|42P01|42703/i, 'Esta parte aún se está preparando.'],
+  [/payload too large|too large|exceeded/i, 'El archivo es muy grande.'],
+];
+function errText(e) {
+  const m = (e && (e.message || e.error_description)) || String(e);
+  const hit = ERR_ES.find(([r]) => r.test(m));
+  if (hit) return hit[1];
+  // Los mensajes propios ya vienen en español; si se ve inglés, se da uno genérico.
+  return /\b(the|is|not|failed|invalid|unable)\b/i.test(m) ? 'Algo salió mal. Intenta de nuevo.' : m.replace(/^.*?:\s*/, '') || 'Algo salió mal';
+}
 const today0 = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
 const parseDay = s => { const p = String(s).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
 const daysTo = d => Math.round((d - today0()) / 864e5);
@@ -92,7 +113,7 @@ $('newForm').onsubmit = async e => {
 };
 $('joinForm').onsubmit = async e => {
   e.preventDefault();
-  const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.trim(), p_name: $('joinName').value.trim() });
+  const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.replace(/[^0-9a-z]/gi, '').toUpperCase(), p_name: $('joinName').value.trim() });
   if (error) { $('setupMsg').textContent = errText(error); return; }
   await boot(); toast('¡Ya están conectados! 💞');
 };
@@ -119,7 +140,17 @@ async function loadAll() {
   await Promise.all([X.load(), T.load(), Y.load(), K.load()]);
 }
 let refreshTimer;
-function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(async () => { try { await loadAll(); renderNow(); } catch { toast('Sin conexión, reintentando…'); } }, 250); }
+// Una sola carga a la vez: si llega otro cambio mientras carga, se vuelve a cargar al terminar (sin pisar datos nuevos con viejos).
+let loading = false, loadAgain = false;
+function refreshSoon() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(async () => {
+    if (loading) { loadAgain = true; return; }
+    loading = true;
+    try { await loadAll(); renderNow(); } catch { if (navigator.onLine !== false) toast('Sin conexión, reintentando…'); }
+    finally { loading = false; if (loadAgain) { loadAgain = false; refreshSoon(); } }
+  }, 250);
+}
 async function subscribe() {
   if (S.channel) sb.removeChannel(S.channel);
   const { data: { session } } = await sb.auth.getSession();
@@ -472,7 +503,9 @@ function openSheet(name, title) {
   if (!pushed.sheet) { history.pushState({ nos: 'sheet' }, ''); pushed.sheet = true; }
   if (name === 'settings') renderSettings();
   clearTimeout(closeTimer);
-  lastFocus = document.activeElement;
+  // Si se abre desde otra hoja, se conserva a dónde regresar el foco al final.
+  if (!sheet.contains(document.activeElement)) lastFocus = document.activeElement;
+  $('s-home').inert = true; $('tabbar').inert = true; // el lector de pantalla y el teclado no se van a la página de atrás
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
   if (ov.hidden) { ov.hidden = false; sheet.scrollTop = 0; void sheet.offsetHeight; }
   ov.classList.add('open');
@@ -482,6 +515,7 @@ function closeSheet(e) {
   if (ov.hidden) return;
   if (pushed.sheet) { pushed.sheet = false; if (e !== true && history.state && history.state.nos === 'sheet') { ignorePop = true; history.back(); } }
   ov.classList.remove('open', 'dragging');
+  $('s-home').inert = false; $('tabbar').inert = false;
   sheet.style.transform = ''; ov.style.removeProperty('--shade');
   clearTimeout(closeTimer);
   sheet.querySelectorAll('[data-typed]').forEach(i => delete i.dataset.typed);
@@ -516,7 +550,13 @@ function closeSheet(e) {
   grab.addEventListener('pointerup', end);
   grab.addEventListener('pointercancel', end);
 })();
-const go = v => { X.showView(v); if (v === 'cycle') Y.opened(); };
+// Atrás de Android desde Ciclo, Recuerdos, Planes o Más regresa a Inicio en vez de cerrar la app.
+let tabPushed = false;
+const go = (v, fromPop) => {
+  if (!fromPop && v !== 'home' && !tabPushed) { history.pushState({ nos: 'tab' }, ''); tabPushed = true; }
+  else if (!fromPop && v === 'home' && tabPushed && history.state && history.state.nos === 'tab') { tabPushed = false; ignorePop = true; history.back(); }
+  X.showView(v); if (v === 'cycle') Y.opened();
+};
 document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.view));
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 // Accesos a una parte de Planes (Lista, Fechas) desde Inicio o Más.
@@ -543,7 +583,8 @@ document.querySelector('#tabbar [data-view=more]').addEventListener('click', () 
 addEventListener('popstate', () => {
   if (ignorePop) { ignorePop = false; return; }
   if (pushed.sheet && !ov.hidden) { pushed.sheet = false; closeSheet(true); return; }
-  if (hubOpen) closeHub(true);
+  if (hubOpen) { closeHub(true); return; }
+  if ($('v-home').hidden && S.me) { tabPushed = false; go('home', true); }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
 $('closeSheet').onclick = closeSheet;
@@ -563,8 +604,26 @@ async function renderPushState() {
   if (!pushSupported) { state.textContent = 'Este navegador no puede recibir notificaciones.'; btn.hidden = true; return; }
   if (Notification.permission === 'denied') { state.textContent = 'Las notificaciones están bloqueadas. Actívalas en los ajustes del teléfono para esta app.'; btn.hidden = true; return; }
   const sub = await currentSub();
-  state.textContent = sub ? 'Activadas en este teléfono ✅' : 'Te avisa al momento cuando tu pareja cambie su ánimo o te mande un toque.';
-  btn.textContent = sub ? 'Volver a activar' : 'Activar notificaciones';
+  state.textContent = sub ? 'Activadas en este teléfono ✅ Si dejan de llegar, toca "Reconectar".' : 'Te avisa cuando tu pareja te escriba, te mande un toque o haya algo nuevo. Los avisos no muestran nada privado.';
+  btn.textContent = sub ? 'Reconectar' : 'Activar notificaciones';
+  let off = $('pushOff');
+  if (!off) { off = el('button', 'link', 'Desactivar en este teléfono'); off.type = 'button'; off.id = 'pushOff'; off.onclick = disablePush; btn.after(off); }
+  off.hidden = !sub;
+  // Si el teléfono tiene suscripción pero el servidor ya no la tiene, se vuelve a guardar sola.
+  if (sub && S.me) {
+    const j = sub.toJSON();
+    sb.from('push_subs').select('endpoint').eq('endpoint', j.endpoint).maybeSingle().then(({ data, error }) => {
+      if (!error && !data) sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.user.id, couple_id: S.me.couple_id, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    });
+  }
+}
+async function disablePush() {
+  try {
+    const sub = await currentSub();
+    if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    toast('Avisos desactivados en este teléfono');
+  } catch (err) { toast(errText(err)); }
+  renderPushState(); renderPushNudge();
 }
 function b64ToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 // Activar avisos: lo usan Ajustes y la tarjeta de Inicio. Pide permiso dentro del toque, como exige iOS.
@@ -622,16 +681,23 @@ function renderInicioNuevo() { renderInvite(); renderPushNudge(); renderAccesos(
 
 // ---------- arranque ----------
 // attempt: reintentos automáticos cortos (1.5 s y 3 s) si falla la red; luego queda el botón "Reintentar".
+// Si la red no contesta en 15 s, se trata como fallo (antes se quedaba cargando sin fin).
+const withTimeout = (p, ms = 15000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 async function boot(attempt = 0) {
   show('s-loading');
-  const { data: { session } } = await sb.auth.getSession();
+  let session;
+  try { ({ data: { session } } = await withTimeout(sb.auth.getSession())); } catch { return bootFailed(attempt); }
+  // Sin señal y con la sesión vencida no se manda a "Entrar": se espera a que vuelva el internet.
+  if (!session && navigator.onLine === false && localStorage.getItem('nos-tuvo-sesion')) return bootFailed(2);
   S.user = session ? session.user : null;
-  if (!S.user) { show('s-auth'); return; }
-  const { data: me, error } = await sb.from('members').select('*').eq('user_id', S.user.id).maybeSingle();
+  if (!S.user) { localStorage.removeItem('nos-tuvo-sesion'); show('s-auth'); return; }
+  localStorage.setItem('nos-tuvo-sesion', '1');
+  let me, error;
+  try { ({ data: me, error } = await withTimeout(sb.from('members').select('*').eq('user_id', S.user.id).maybeSingle())); } catch { return bootFailed(attempt); }
   if (error) return bootFailed(attempt);
   if (!me) { show('s-setup'); return; }
   S.me = me;
-  try { await loadAll(); } catch { return bootFailed(attempt); }
+  try { await withTimeout(loadAll(), 25000); } catch { return bootFailed(attempt); }
   renderAll(); show('s-home'); intro(); subscribe(); X.afterBoot();
 }
 function bootFailed(attempt) {
@@ -656,7 +722,25 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then
 buildPicker(); renderPings();
 const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones, showView: v => go(v), placePill: () => X.placePill() };
 X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX); H.setup(CTX);
-sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') boot(); });
+// Supabase repite SIGNED_IN al volver a la app; solo se arranca de nuevo si cambió la persona (antes recargaba todo con spinner).
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === 'SIGNED_OUT') boot();
+  else if (ev === 'SIGNED_IN' && (!S.user || !session || session.user.id !== S.user.id)) boot();
+});
 boot();
+// Tocar una notificación abre la sección de la que habla (el tag del aviso dice cuál).
+const DESTINO = { carta: ['memories', 'letters'], nota: ['memories', 'letters'], 'carta-abierta': ['memories', 'letters'], foto: ['memories', 'album'],
+  privado: ['open', 'private'], ciclo: ['cycle'], cuentas: ['open', 'money'], 'nos-vemos': ['plan', 'fechas'], vale: ['open', 'vales'],
+  'me-gusta': ['open', 'likes'], voz: ['open', 'voz'], pregunta: ['home'], mood: ['home'] };
+function abrirDestino(tag) {
+  if (!tag || !S.me) return;
+  const d = DESTINO[tag] || (tag.startsWith('ping') ? ['home'] : null); if (!d) return;
+  if (d[0] === 'open') { if (document.querySelector('[data-open="' + d[1] + '"]') || d[1] === 'private') openSheet(d[1]); }
+  else if (d[0] === 'plan') { go('plans'); const t = document.querySelector('#planSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); }
+  else { go(d[0]); if (d[1]) { const t = document.querySelector('#memSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); } }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && 'abrir' in e.data) setTimeout(() => abrirDestino(e.data.abrir), 300); });
+const tagInicial = decodeURIComponent(location.hash.slice(1));
+if (tagInicial) { history.replaceState(null, '', location.pathname + location.search); const t = setInterval(() => { if (S.me && !$('s-home').hidden) { clearInterval(t); abrirDestino(tagInicial); } }, 300); setTimeout(() => clearInterval(t), 30000); }
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) X.lockPrivate(); else if (S.me) { refreshSoon(); X.afterBoot(); } });

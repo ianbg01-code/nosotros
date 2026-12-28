@@ -1,7 +1,7 @@
 // Recibe las notificaciones aunque la app esté cerrada.
 // Caché del "shell" (la app): se pide primero a la red y, si no hay señal, se usa la copia guardada.
 // Sube el número cuando cambie esta lógica; los archivos de la app se actualizan solos.
-const CACHE = 'nosotros-shell-v12';
+const CACHE = 'nosotros-shell-v13';
 const SHELL = ['./', 'index.html', 'styles.css', 'cuidado.css', 'identidad.css', 'app.js', 'extras.js', 'tools.js', 'cycle.js', 'cycle-calc.js', 'cycle-content.js', 'cycle-import.js', 'cuidado.js', 'cuidado2.js', 'hoy.js', 'data.js', 'ideas.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -24,7 +24,7 @@ self.addEventListener('push', e => {
     renotify: true,
     icon: 'icons/icon-192.png',
     badge: 'icons/badge-96.png',
-    data: { url: './' }
+    data: { url: './#' + (d.tag || '') }
   }));
 });
 
@@ -32,8 +32,10 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) { if ('focus' in c) return c.focus(); }
-    return self.clients.openWindow(e.notification.data && e.notification.data.url || './');
+    const url = e.notification.data && e.notification.data.url || './';
+    // Si la app ya está abierta, se le dice a qué sección ir; si no, se abre con el destino en la dirección.
+    for (const c of all) { if ('focus' in c) { c.postMessage({ abrir: url.split('#')[1] || '' }); return c.focus(); } }
+    return self.clients.openWindow(url);
   })());
 });
 
@@ -45,8 +47,9 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
-      const res = await fetch(r, { cache: 'no-cache' }); // revalida: tras publicar se ve la versión nueva
-      if (res.ok && res.type === 'basic') c.put(r, res.clone());
+      // revalida: tras publicar se ve la versión nueva; con señal muy lenta (más de 6 s) se usa la copia guardada
+      const res = await Promise.race([fetch(r, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), 6000))]);
+      if (res.ok && res.type === 'basic') e.waitUntil(c.put(r, res.clone()));
       return res;
     } catch {
       return (await c.match(r, { ignoreSearch: true })) || (r.mode === 'navigate' ? await c.match('index.html') : undefined) || Response.error();
