@@ -13,7 +13,7 @@ globalThis.Deno = { env: { get: k => env[k] }, serve: h => { handler = h; } };
 console.error = () => {};
 
 const M = globalThis.M = {};
-const reset = () => Object.assign(M, { sent: [], deleted: [], rpcs: [], subs: [], rows: [], allow: true, noNotifyDue: false, rpcError: null, badKeys: false, status: {}, subject: '' });
+const reset = () => Object.assign(M, { sent: [], deleted: [], rpcs: [], subs: [], rows: [], allow: true, noNotifyDue: false, rpcError: null, allowError: null, myName: 'Ana', badKeys: false, status: {}, subject: '' });
 M.push = {
   setVapidDetails: s => { if (M.badKeys) throw new Error('bad'); M.subject = s; },
   sendNotification: async (s, payload, opts) => {
@@ -28,7 +28,7 @@ M.client = () => {
       select: () => b, neq: () => b, order: () => b, delete: () => { b.del = true; return b; },
       eq: (col, v) => { if (b.del) { M.deleted.push(v); return Promise.resolve({}); } return b; },
       limit: async () => ({ data: M.subs }),
-      maybeSingle: async () => ({ data: { name: 'Ana' } }),
+      maybeSingle: async () => ({ data: { name: M.myName } }),
     };
     return b;
   };
@@ -37,7 +37,7 @@ M.client = () => {
     from: table,
     rpc: async (fn, args) => {
       M.rpcs.push([fn, args]);
-      if (fn === 'notify_allow') return { data: M.allow };
+      if (fn === 'notify_allow') return M.allowError ? { error: M.allowError } : { data: M.allow };
       if (fn === 'notify_due' && M.noNotifyDue) return { error: { code: 'PGRST202', message: 'no existe' } };
       if (fn === 'reminder_release') return {};
       return M.rpcError ? { error: { message: M.rpcError } } : { data: M.rows };
@@ -108,6 +108,21 @@ reset(); M.noNotifyDue = true; M.rows = [row(1, 'rec-ev1')];
 ok('sin schema11 usa due_reminders', (await cron()).data.sent === 1 && M.rpcs.some(x => x[0] === 'due_reminders'));
 reset(); M.rpcError = 'se cayó';
 ok('error de la base: 500, no 200', (await cron()).status === 500);
+
+// Cuerpo que no es texto: se rechaza, no se convierte en "[object Object]".
+reset(); M.subs = [S(1)];
+ok('cuerpo que no es texto → 400, no se manda', (await call({ body: { body: { x: 1 }, tag: 't' } })).status === 400 && M.sent.length === 0);
+ok('cuerpo número → 400', (await call({ body: { body: 123, tag: 't' } })).status === 400);
+// Límite que falla por error real: no se manda; sin schema11 (función inexistente) sí.
+reset(); M.subs = [S(1)]; M.allowError = { code: 'XX000', message: 'caída' };
+const lim = await call({ body: { body: 'hola', tag: 'ping' } });
+ok('límite que falla → 503 y no manda', lim.status === 503 && M.sent.length === 0, JSON.stringify(lim));
+reset(); M.subs = [S(1)]; M.allowError = { code: 'PGRST202', message: 'no existe' };
+ok('límite inexistente (sin schema11) → sí manda', (await call({ body: { body: 'hola', tag: 'ping' } })).status === 200 && M.sent.length === 1);
+// Título: si el nombre viene vacío, "Nosotros" (no un título vacío).
+reset(); M.subs = [S(1)]; M.myName = '';
+await call({ body: { body: 'hola', tag: 'ping' } });
+ok('nombre vacío → título Nosotros', M.sent[0] && M.sent[0].payload.title === 'Nosotros', JSON.stringify(M.sent[0]?.payload));
 
 fs.rmSync(dir, { recursive: true });
 console.log(fails ? `${fails} FALLAS` : 'TODO BIEN');

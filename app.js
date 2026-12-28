@@ -29,7 +29,7 @@ const ERR_ES = [
   [/email not confirmed/i, 'Falta confirmar tu correo: revisa tu bandeja (y spam).'],
   [/invalid login|invalid credentials/i, 'Correo o contraseña incorrectos.'],
   [/already registered|already exists/i, 'Ese correo ya tiene cuenta: usa "Entrar".'],
-  [/password should be at least|weak password/i, 'La contraseña debe tener al menos 6 caracteres.'],
+  [/password should be at least|weak password/i, 'La contraseña debe tener al menos 8 caracteres.'],
   [/invalid email|unable to validate email|invalid format/i, 'Revisa que el correo esté bien escrito.'],
   [/rate limit|too many/i, 'Demasiados intentos. Espera un momento.'],
   [/jwt|session|not authenticated|refresh token/i, 'Tu sesión expiró. Cierra y vuelve a abrir la app.'],
@@ -73,6 +73,8 @@ document.querySelectorAll('#authForm .seg button').forEach(b => b.onclick = () =
 $('authForm').onsubmit = async e => {
   e.preventDefault();
   const email = $('email').value.trim(), password = $('pass').value;
+  // Al crear cuenta se piden 8 caracteres (lo que dice la ayuda). Al entrar no se revisa: cuentas viejas pueden tener menos.
+  if (authMode === 'up' && password.length < 8) { $('authMsg').textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
   $('authBtn').disabled = true; $('authMsg').textContent = '';
   try {
     if (authMode === 'up') {
@@ -97,7 +99,8 @@ async function logout() {
     const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
     if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
   } catch (e) { console.warn('push', e); }
-  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-')).forEach(k => localStorage.removeItem(k));
+  // Al salir se borran las copias y los hábitos guardados en este teléfono: en un teléfono compartido no deben quedar a la vista.
+  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
   await sb.auth.signOut(); location.reload();
 }
 $('logout').onclick = logout; $('setupOut').onclick = logout;
@@ -107,17 +110,29 @@ document.querySelectorAll('#s-setup .seg button').forEach(b => b.onclick = () =>
   document.querySelectorAll('#s-setup .seg button').forEach(x => x.setAttribute('aria-selected', x === b));
   $('newForm').hidden = b.dataset.setup !== 'new'; $('joinForm').hidden = b.dataset.setup !== 'join'; $('setupMsg').textContent = '';
 });
-$('newForm').onsubmit = async e => {
+// Con un toque doble, la segunda llamada crearía o uniría otra vez: el botón se apaga mientras espera.
+async function enviarSetup(form, fn) {
+  const btn = form.querySelector('button[type=submit]');
+  if (btn.disabled) return;
+  btn.disabled = true; $('setupMsg').textContent = '';
+  try { return await fn(); } finally { btn.disabled = false; }
+}
+$('newForm').onsubmit = e => {
   e.preventDefault();
-  const { error } = await sb.rpc('create_couple', { p_name: $('newName').value.trim(), p_start: $('newStart').value });
-  if (error) { $('setupMsg').textContent = errText(error); return; }
-  await boot(); openSheet('settings'); toast('¡Listo! Comparte el código con tu pareja');
+  if (!$('newStart').value) { $('setupMsg').textContent = 'Pon la fecha en la que empezaron a estar juntos.'; return; }
+  return enviarSetup($('newForm'), async () => {
+    const { error } = await sb.rpc('create_couple', { p_name: $('newName').value.trim(), p_start: $('newStart').value });
+    if (error) { $('setupMsg').textContent = errText(error); return; }
+    await boot(); openSheet('settings'); toast('¡Listo! Comparte el código con tu pareja');
+  });
 };
-$('joinForm').onsubmit = async e => {
+$('joinForm').onsubmit = e => {
   e.preventDefault();
-  const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.replace(/[^0-9a-f]/gi, '').toUpperCase(), p_name: $('joinName').value.trim() });
-  if (error) { $('setupMsg').textContent = errText(error); return; }
-  await boot(); toast('¡Ya están conectados!', 'i-heart');
+  return enviarSetup($('joinForm'), async () => {
+    const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.replace(/[^0-9a-f]/gi, '').toUpperCase(), p_name: $('joinName').value.trim() });
+    if (error) { $('setupMsg').textContent = errText(error); return; }
+    await boot(); toast('¡Ya están conectados!', 'i-heart');
+  });
 };
 
 // ---------- carga de datos ----------
@@ -154,14 +169,20 @@ function refreshSoon() {
   }, 250);
 }
 async function subscribe() {
-  if (S.channel) sb.removeChannel(S.channel);
+  // La baja del canal anterior va después del await: si dos llamadas se encimaban, cada una quitaba su propio canal y no quedaba ninguno huérfano.
   const { data: { session } } = await sb.auth.getSession();
+  if (S.channel) sb.removeChannel(S.channel);
+  // Un reintento pendiente ya no hace falta: esta suscripción nueva reemplaza al canal.
+  clearTimeout(S.retry);
   if (session) sb.realtime.setAuth(session.access_token);
   const f = 'couple_id=eq.' + S.me.couple_id;
-  S.channel = sb.channel('pareja-' + S.me.couple_id);
-  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES]) S.channel.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
-  S.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
-  S.channel.subscribe(status => {
+  const ch = sb.channel('pareja-' + S.me.couple_id);
+  S.channel = ch;
+  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES]) ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
+  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
+  ch.subscribe(status => {
+    // Un canal ya reemplazado o quitado no debe disparar reconexiones.
+    if (S.channel !== ch) return;
     if (status === 'SUBSCRIBED') { rtFails = 0; return; }
     // Si la conexión en vivo se cae (señal, teléfono dormido), se vuelve a conectar y se recargan los datos.
     if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') resubscribeLater();
@@ -455,16 +476,22 @@ $('phraseForm').onsubmit = async e => {
 };
 $('eventForm').onsubmit = async e => {
   e.preventDefault();
-  const { error } = await busy($('eventForm').querySelector('button'), () => sb.from('events').insert({ couple_id: S.me.couple_id, user_id: S.user.id, name: $('evNameIn').value.trim(), date: $('evDateIn').value, yearly: $('evYearly').checked }));
+  const name = $('evNameIn').value.trim(), date = $('evDateIn').value;
+  // Sin nombre o sin fecha la base de datos rechaza la fila con un error poco claro.
+  if (!name || !date) { toast('Escribe el nombre y la fecha'); return; }
+  const { error } = await busy($('eventForm').querySelector('button'), () => sb.from('events').insert({ couple_id: S.me.couple_id, user_id: S.user.id, name, date, yearly: $('evYearly').checked }));
   if (error) { toast(errText(error)); return; }
   $('evNameIn').value = ''; $('evDateIn').value = ''; toast('Fecha guardada', 'i-cal'); refreshSoon();
 };
 $('setForm').onsubmit = async e => {
   e.preventDefault();
   const btn = $('setForm').querySelector('button');
+  const nombre = $('myName').value.trim();
+  if (!nombre) { toast('Escribe tu nombre'); return; }
+  // Una fecha vacía se guarda como null; mandar '' hace que la base la rechace.
   const [r1, r2] = await busy(btn, () => Promise.all([
-    sb.from('members').update({ name: $('myName').value.trim() }).eq('user_id', S.user.id),
-    sb.from('couples').update({ start_date: $('startIn').value }).eq('id', S.me.couple_id)]));
+    sb.from('members').update({ name: nombre }).eq('user_id', S.user.id),
+    sb.from('couples').update({ start_date: $('startIn').value || null }).eq('id', S.me.couple_id)]));
   const err = r1.error || r2.error;
   if (err) { toast(errText(err)); return; }
   toast('Guardado', 'i-check'); refreshSoon();
@@ -629,8 +656,9 @@ async function renderPushState() {
   // Si el teléfono tiene suscripción pero el servidor ya no la tiene, se vuelve a guardar sola.
   if (sub && S.me) {
     const j = sub.toJSON();
-    sb.from('push_subs').select('endpoint').eq('endpoint', j.endpoint).maybeSingle().then(({ data, error }) => {
-      if (!error && !data) sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.user.id, couple_id: S.me.couple_id, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    // Sin await, el upsert de adentro nunca se mandaba: supabase solo envía la consulta al esperarla.
+    sb.from('push_subs').select('endpoint').eq('endpoint', j.endpoint).maybeSingle().then(async ({ data, error }) => {
+      if (!error && !data) await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.user.id, couple_id: S.me.couple_id, p256dh: j.keys.p256dh, auth: j.keys.auth });
     });
   }
 }
@@ -646,6 +674,8 @@ function b64ToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4); const b =
 // Activar avisos: lo usan Ajustes y la tarjeta de Inicio. Pide permiso dentro del toque, como exige iOS.
 async function enablePush() {
   try {
+    // Si el service worker aún no terminó de registrarse, el error en inglés del navegador llegaba tal cual al toast.
+    if (!swReg) throw new Error('Las notificaciones aún se están preparando. Intenta de nuevo en un momento.');
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') { renderPushState(); renderPushNudge(); return; }
     const { data, error } = await sb.functions.invoke('notify', { method: 'GET' });
@@ -754,13 +784,15 @@ const DESTINO = { carta: ['memories', 'letters'], nota: ['memories', 'letters'],
   'me-gusta': ['open', 'likes'], voz: ['open', 'voz'], pregunta: ['home'], mood: ['home'] };
 function abrirDestino(tag) {
   if (!tag || !S.me) return;
-  const d = DESTINO[tag] || (tag.startsWith('ping') ? ['home'] : null); if (!d) return;
+  // hasOwn: un tag como "constructor" o "toString" no debe tomar propiedades heredadas del objeto.
+  const d = (Object.hasOwn(DESTINO, tag) ? DESTINO[tag] : null) || (tag.startsWith('ping') ? ['home'] : null); if (!d) return;
   if (d[0] === 'open') { if (document.querySelector('[data-open="' + d[1] + '"]') || d[1] === 'private') openSheet(d[1]); }
   else if (d[0] === 'plan') { go('plans'); const t = document.querySelector('#planSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); }
   else { go(d[0]); if (d[1]) { const t = document.querySelector('#memSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); } }
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && 'abrir' in e.data) setTimeout(() => abrirDestino(e.data.abrir), 300); });
-const tagInicial = decodeURIComponent(location.hash.slice(1));
+// Un hash mal escrito (p. ej. "%E0") hace que decodeURIComponent lance error y se caiga todo el módulo.
+const tagInicial = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } })();
 if (tagInicial) { history.replaceState(null, '', location.pathname + location.search); const t = setInterval(() => { if (S.me && !$('s-home').hidden) { clearInterval(t); abrirDestino(tagInicial); } }, 300); setTimeout(() => clearInterval(t), 30000); }
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) X.lockPrivate(); else if (S.me) { refreshSoon(); X.afterBoot(); } });

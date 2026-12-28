@@ -114,7 +114,8 @@ async function handle(req: Request): Promise<Response> {
   let input: { body?: unknown; tag?: unknown } = {};
   try { input = (await req.json()) ?? {}; } catch { /* vacío */ }
   // Se corta por caracteres completos para no partir un emoji a la mitad.
-  const body = Array.from(String(input.body ?? "").trim()).slice(0, 140).join("");
+  // Solo texto: si mandan un objeto o un número, no se convierte en "[object Object]" ni en "123" en la pantalla.
+  const body = typeof input.body === "string" ? Array.from(input.body.trim()).slice(0, 140).join("") : "";
   const tag = String(input.tag ?? "").replace(/[^\w-]/g, "").slice(0, 40) || "nosotros";
   if (!body) return json({ error: "Sin mensaje" }, 400);
 
@@ -124,7 +125,12 @@ async function handle(req: Request): Promise<Response> {
   if (!me) return json({ error: "Sin pareja" }, 403);
 
   // Si todavía no se corrió schema11, notify_allow no existe y no hay límite.
-  const { data: allowed } = await sb.rpc("notify_allow");
+  const { data: allowed, error: allowError } = await sb.rpc("notify_allow");
+  // Si schema11 no se corrió, la función no existe y no hay límite. Si existe pero falla, no se manda (así no se cuela un spam).
+  if (allowError && allowError.code !== "PGRST202" && allowError.code !== "42883") {
+    console.error("notify_allow", allowError.message);
+    return json({ error: "No se pudo revisar el límite de avisos" }, 503);
+  }
   if (allowed === false) return json({ error: "Demasiados avisos seguidos", sent: 0 }, 429);
 
   const { data: subs, error: subsError } = await sb.from("push_subs").select("endpoint,p256dh,auth")
@@ -132,7 +138,7 @@ async function handle(req: Request): Promise<Response> {
   if (subsError) return json({ error: "No se pudieron leer los teléfonos" }, 500);
 
   if (!setupVapid(pub, priv)) return json({ error: BAD_KEYS }, 500);
-  const payload = JSON.stringify({ title: me.name, body, tag });
+  const payload = JSON.stringify({ title: me.name || "Nosotros", body, tag });
   const results = await Promise.all((subs ?? []).map(async (s: Sub) => {
     const r = await send(s, payload, { TTL: 24 * 3600, urgency: "high" });
     if (r === "gone") await sb.from("push_subs").delete().eq("endpoint", s.endpoint);

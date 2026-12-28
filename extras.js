@@ -60,14 +60,18 @@ function loadCache() {
 function saveCache() {
   const keep = new Set(S.photos.flatMap(p => [p.path, tPath(p.path)]));
   for (const k of signed.keys()) if (!keep.has(k)) signed.delete(k);
-  try { localStorage.setItem(cacheKey(), JSON.stringify(Object.fromEntries(signed))); } catch { /* sin espacio: solo en memoria */ }
+  // Los enlaces de fotos privadas se quedan solo en memoria: nunca se guardan en el teléfono.
+  const priv = new Set(S.photos.filter(p => p.private).flatMap(p => [p.path, tPath(p.path)]));
+  try { localStorage.setItem(cacheKey(), JSON.stringify(Object.fromEntries([...signed].filter(([k]) => !priv.has(k))))); } catch { /* sin espacio: solo en memoria */ }
 }
 async function signPhotos() {
   loadCache();
   const now = Date.now(), fresh = k => { const v = signed.get(k); return v && v[1] - now > 864e5; };
   const need = S.photos.flatMap(p => [p.path, tPath(p.path)]).filter(k => !fresh(k));
   for (let i = 0; i < need.length; i += 100) {
-    const { data } = await sb.storage.from('fotos').createSignedUrls(need.slice(i, i + 100), WEEK / 1000);
+    // Sin red no debe tumbar toda la carga: las fotos quedan sin enlace y se piden en la siguiente.
+    let data;
+    try { ({ data } = await sb.storage.from('fotos').createSignedUrls(need.slice(i, i + 100), WEEK / 1000)); } catch { break; }
     for (const d of data || []) if (d.signedUrl && !d.error) signed.set(d.path, [d.signedUrl, now + WEEK]);
   }
   saveCache();
@@ -75,7 +79,8 @@ async function signPhotos() {
 const urlOf = k => (signed && signed.get(k) || [''])[0];
 const photoUrl = p => urlOf(p.path);
 const thumbUrl = p => urlOf(tPath(p.path)) || photoUrl(p);
-const photoById = id => S.photos.find(p => p.id === id);
+// Las fotos privadas nunca salen en Historia ni en Juntos: por eso aquí se excluyen.
+const photoById = id => S.photos.find(p => p.id === id && !p.private);
 
 async function compress(src, max, quality) {
   const sc = Math.min(1, max / Math.max(src.width, src.height));
@@ -234,7 +239,10 @@ let renderedDay = '';
 setInterval(() => { if (renderedDay && S.me && !document.hidden && ymd() !== renderedDay) render(); }, 60000);
 
 export function afterBoot() { if (S.v2) showSurprises(); }
-export function sheetClosed() { if (pinMode && !unlocked) pinMode = null; }
+export function sheetClosed() { if (pinMode && !unlocked) { pinMode = null; resetPin = false; } }
+// Tras crear o cambiar el PIN desde Ajustes, Privado queda cerrado (no se abre solo).
+function relockPin() { unlocked = false; renderPrivate(); C.toast('PIN guardado', 'i-lock'); }
+let resetPin = false;
 
 // ---------- pregunta del día ----------
 let qKey = '', qWasOpen = false, pastOpen = false;
@@ -615,7 +623,7 @@ function bindPlans() {
     e.preventDefault();
     const title = $('wishTitle').value.trim(); if (!title) { C.toast('Escribe qué te gustaría'); return; }
     const raw = $('wishLink').value.trim(), link = raw ? cleanLink(raw) : null;
-    if (raw && !link) { C.toast('Ese link no se ve bien. Cópialo completo.'); return; }
+    if (raw && !link) { C.toast(raw.length > 500 ? 'Ese link es muy largo para guardarlo.' : 'Ese link no se ve bien. Cópialo completo.'); return; }
     if (sending($('wishForm').querySelector('button'))) return;
     const { error } = await C.busy($('wishForm').querySelector('button'), () => sb.from('wishes').insert({ couple_id: S.me.couple_id, user_id: ME(), title, link, note: $('wishNote').value.trim() || null }));
     if (error) { fail(error); return; }
@@ -735,6 +743,8 @@ function renderWishes() {
     tg.onclick = async () => {
       if (sending(tg)) return;
       const { error } = await C.busy(tg, () => bought ? sb.from('wish_bought').delete().eq('wish_id', w.id) : sb.from('wish_bought').insert({ wish_id: w.id, couple_id: S.me.couple_id, user_id: ME() }));
+      // 23505: ya lo marcó la otra persona desde su teléfono; no es un error.
+      if (error && error.code === '23505') { C.toast('Ya estaba marcado'); C.refreshSoon(); return; }
       if (error) fail(error); else { C.toast(bought ? 'Desmarcado' : 'Guardado. ' + (p ? p.name : 'Tu pareja') + ' no lo ve'); C.refreshSoon(); }
     };
     li.prepend(wishIc(bought)); li.append(box); const a = linkOf(w); if (a) li.append(a); li.append(tg); theirs.append(li);
@@ -806,6 +816,9 @@ export function lockPrivate() {
   unlocked = false; renderPrivate();
   if (!$('pane-private').hidden) selectPane('memSeg', 'album');
   clearPrivateSheets();
+  // El borrador del mensaje y la foto privada a medias tampoco se quedan en la página.
+  $('privMsg').value = ''; $('privMsg').style.height = '';
+  if (photoPriv) photoMode(false);
 }
 // Nada privado se queda en la página: ni a la vista ni en una hoja que ya se cerró.
 function clearPrivateSheets() {
@@ -840,14 +853,20 @@ function showWait() {
 }
 function drawDots() { $('pinDots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < pinBuf.length)); }
 function shake() { const d = $('pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); if (navigator.vibrate) navigator.vibrate(60); }
+let pinChecking = false;
 async function pinDigit(k) {
-  if (!pinMode) return;
+  // Mientras se compara un PIN, las teclas que lleguen no abren otra comparación (contaría doble).
+  if (!pinMode || pinChecking) return;
   if (Date.now() < pinWait) { showWait(); return; }
   if (k === 'del') { pinBuf = pinBuf.slice(0, -1); drawDots(); return; }
   if (pinBuf.length >= 4) return;
   pinBuf += k; drawDots();
   if (pinBuf.length < 4) return;
   const pin = pinBuf; pinBuf = '';
+  pinChecking = true;
+  try { await judgePin(pin); } finally { pinChecking = false; }
+}
+async function judgePin(pin) {
   await new Promise(r => setTimeout(r, 120));
   if (pinMode === 'create') { pinFirst = pin; pinMode = 'confirm'; $('pinTitle').textContent = 'Escríbelo otra vez'; $('pinMsg').textContent = ''; drawDots(); return; }
   if (pinMode === 'confirm') {
@@ -860,9 +879,11 @@ async function pinDigit(k) {
   }
   const lock = getLock();
   if (lock && await hashPin(pin, lock.salt) === lock.hash) { pinFails = 0; pinWait = 0; localStorage.removeItem('pinFails'); localStorage.removeItem('pinWait'); unlocked = true; finishUnlock(); return; }
+  // Cada 5 fallos hay una espera, y cada espera dura más (30 s, 60 s…, máximo 10 min). El contador no se reinicia.
   pinFails++; localStorage.setItem('pinFails', pinFails); shake(); drawDots();
-  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; localStorage.setItem('pinWait', pinWait); localStorage.removeItem('pinFails'); showWait(); }
-  else $('pinMsg').textContent = 'PIN incorrecto' + (pinFails >= 3 ? '. ' + (5 - pinFails === 1 ? 'Queda 1 intento' : 'Quedan ' + (5 - pinFails) + ' intentos') + ' antes de esperar.' : '');
+  const en = pinFails % 5;
+  if (en === 0) { pinWait = Date.now() + Math.min(30000 * (pinFails / 5), 600000); localStorage.setItem('pinWait', pinWait); showWait(); }
+  else $('pinMsg').textContent = 'PIN incorrecto' + (en >= 3 ? '. ' + (5 - en === 1 ? 'Queda 1 intento' : 'Quedan ' + (5 - en) + ' intentos') + ' antes de esperar.' : '');
 }
 function finishUnlock() {
   pinMode = null; const then = afterUnlock; afterUnlock = null;
@@ -902,7 +923,7 @@ async function checkPass(pass) {
   if (error) { $('pinMsg').textContent = /invalid login|credentials/i.test(error.message || '') ? 'Contraseña incorrecta' : 'No hay conexión. Intenta de nuevo.'; return; }
   await tmp.auth.signOut({ scope: 'local' });
   $('pinPass').value = ''; $('pinPassForm').hidden = true;
-  setLock(null); const then = afterUnlock; startPin('create', then);
+  setLock(null); const then = resetPin ? relockPin : afterUnlock; resetPin = false; startPin('create', then);
 }
 function bindPrivate() {
   const pad = $('pinPad');
@@ -923,10 +944,11 @@ function bindPrivate() {
   };
   $('privPhotoAdd').onclick = () => { photoMode(true); C.openSheet('photoAdd', 'Foto privada'); };
   // Crear o cambiar el PIN desde Ajustes no deja Privado abierto.
-  const relock = () => { unlocked = false; renderPrivate(); C.toast('PIN guardado', 'i-lock'); };
   $('lockReset').onclick = () => {
-    if (!getLock()) { startPin('create', relock); return; }
-    startPin('unlock', () => { unlocked = false; startPin('create', relock); });
+    if (!getLock()) { startPin('create', relockPin); return; }
+    // Si se olvidó el PIN y se recupera con la contraseña, se crea el nuevo una sola vez y no se vuelve a pedir.
+    resetPin = true;
+    startPin('unlock', () => { resetPin = false; unlocked = false; startPin('create', relockPin); });
   };
   $('bioToggle').onclick = async () => {
     const lock = getLock(); if (!lock) return;

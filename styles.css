@@ -38,6 +38,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
 .primary{display:block;width:100%;margin-top:16px;border:0;border-radius:999px;padding:13px 18px;background:#fff;color:#2a1f3a;font-size:16px;font-weight:600;cursor:pointer;min-height:48px;transition:transform 160ms var(--ease-out),opacity 160ms}
 .primary:active{transform:scale(.97)}
 .primary[aria-busy=true]{opacity:.6;pointer-events:none}
+button[aria-busy=true]{pointer-events:none}
 .primary:disabled{opacity:.5}
 .primary.small{width:auto;margin:0;padding:10px 16px;min-height:46px;flex:none}
 .link{display:block;margin:18px auto 0;border:0;background:none;color:var(--soft);text-decoration:underline;font-size:14px;cursor:pointer;padding:10px}
@@ -350,7 +351,7 @@ button.card:active{transform:scale(.98)}
 @keyframes slideIn{from{opacity:0;transform:translateX(-12px)}}
 .fly{position:fixed;z-index:9;font-size:30px;line-height:1;pointer-events:none;will-change:transform,opacity}
 .ans.reveal{animation:reveal 700ms var(--ease-out) both}
-@keyframes reveal{from{opacity:0;filter:blur(8px);transform:translateY(6px)}}
+@keyframes reveal{from{opacity:0;transform:translateY(6px)}}
 #p-read.on .paper{animation:paperIn 520ms 80ms var(--ease-out) both;transform-origin:50% 0}
 @keyframes paperIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
 .ck svg{stroke-dasharray:20;stroke-dashoffset:20;transition:background-color 200ms var(--ease-out),border-color 200ms,stroke-dashoffset 240ms var(--ease-out)}

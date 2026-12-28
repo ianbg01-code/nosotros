@@ -59,7 +59,8 @@ export async function load() {
     sb.from('cycle_days').select('*').eq('couple_id', cid).order('start_date', { ascending: false }).limit(200),
     sb.from('cycle_settings').select('*').eq('couple_id', cid),
   ]);
-  if (d.error || st.error) { S.cycle = null; return; }
+  // Sin red o con un error pasajero conservamos lo último cargado; si no hay nada, se queda vacío.
+  if (d.error || st.error) { if (!S.cycle) S.cycle = null; return; }
   const cy = { days: d.data || [], settings: st.data || [], logs: [], preds: [], ptoday: null, v7: false };
   const [lg, pr] = await Promise.all([
     sb.from('cycle_logs').select('*').eq('user_id', ME()).order('day', { ascending: false }).limit(400),
@@ -90,7 +91,8 @@ const canLog = owner => owner === ME() || (owner && settingsOf(owner).share && s
 const settingsOf = id => S.cycle.settings.find(x => x.user_id === id) || { share: false, remind: true, mode: 'normal' };
 function model(owner) {
   const days = S.cycle.days.filter(x => x.user_id === owner).sort((a, b) => a.start_date < b.start_date ? -1 : 1);
-  const st = settingsOf(owner), today = dayIn(st.tz || TIME_ZONE), mode = st.mode || 'normal';
+  // Ella usa la zona del teléfono (si viajó, "hoy" cambia); la tz guardada solo sirve para la pareja.
+  const st = settingsOf(owner), today = dayIn(owner === ME() ? TZ : (st.tz || TIME_ZONE)), mode = st.mode || 'normal';
   if (!days.length) return null;
   let m;
   if (owner === ME()) m = precise(days, st.precise ? S.cycle.logs : [], today, mode, S.cycle.preds.filter(p => p.user_id === owner));
@@ -413,11 +415,13 @@ function pastDay(card, m, d, owner = ME()) {
 async function saveLog(d, patch, done) {
   const prev = logOf(d) || { moods: [], symptoms: [], help: [] };
   const row = { ...prev, ...patch, user_id: ME(), couple_id: S.me.couple_id, day: d }; delete row.updated_at;
+  const before = S.cycle.logs;
   S.cycle.logs = [row, ...S.cycle.logs.filter(x => x.day !== d)];
   // Nota y temperatura se guardan al salir del campo: redibujar en ese instante se tragaba el toque que sigue.
   if (done) redrawSoon(); else view();
   const { error } = await sb.from('cycle_logs').upsert(row, { onConflict: 'user_id,day' });
-  if (error) { fail(error); await load(); view(); }
+  // Si no se guardó (sin red, etc.), se quita el cambio que se mostró para que no parezca guardado.
+  if (error) { S.cycle.logs = before; fail(error); view(); }
   else if (done) C.toast(done, done.startsWith('¿') ? undefined : 'i-check');
 }
 function redrawSoon() {
@@ -495,7 +499,7 @@ function partnerToday(card, m) {
     const w = el('div', 'ck-chips'); t.help.forEach(k => w.append(el('span', 'ck-chip ro', HELP[k] || k)));
     b.append(w); card.append(b);
   }
-  const read = [...(t.moods || []).map(k => MOODS[k]), ...(t.symptoms || []).map(k => SYMS[k]), t.pain ? 'Dolor ' + PAIN[t.pain - 1].toLowerCase() : null].filter(Boolean);
+  const read = [...(t.moods || []).map(k => MOODS[k]), ...(t.symptoms || []).map(k => SYMS[k]), PAIN[t.pain - 1] ? 'Dolor ' + PAIN[t.pain - 1].toLowerCase() : null].filter(Boolean);
   if (read.length) { const w = el('div', 'ck-chips'); read.forEach(x => w.append(el('span', 'ck-chip ro', x))); card.append(w); }
   if (t.note) card.append(el('p', 'ck-note', '“' + t.note + '”'));
 }
@@ -601,7 +605,12 @@ function doctor(d, m) {
   const days = m.days.slice(-13), gaps = days.slice(1).map((x, i) => between(days[i].start_date, x.start_date));
   const lens = days.filter(x => x.end_date).map(x => between(x.start_date, x.end_date) + 1);
   const since = addDays(m.today, -90), logs = S.cycle.logs.filter(x => x.day >= since), count = {};
-  logs.forEach(l => { (l.symptoms || []).forEach(k => count[SYMS[k]] = (count[SYMS[k]] || 0) + 1); if (l.pain) count['Dolor ' + PAIN[l.pain - 1].toLowerCase()] = (count['Dolor ' + PAIN[l.pain - 1].toLowerCase()] || 0) + 1; if (l.flow === 4) count['Flujo abundante'] = (count['Flujo abundante'] || 0) + 1; });
+  logs.forEach(l => {
+    (l.symptoms || []).forEach(k => { if (SYMS[k]) count[SYMS[k]] = (count[SYMS[k]] || 0) + 1; });
+    const pain = PAIN[l.pain - 1];
+    if (pain) { const k = 'Dolor ' + pain.toLowerCase(); count[k] = (count[k] || 0) + 1; }
+    if (l.flow === 4) count['Flujo abundante'] = (count['Flujo abundante'] || 0) + 1;
+  });
   const lines = ['Resumen del ciclo (' + nice(m.today) + ' ' + m.today.slice(0, 4) + ')', 'Último periodo: ' + nice(m.last.start_date) + ' ' + m.last.start_date.slice(0, 4)];
   if (gaps.length) lines.push('Duración del ciclo (' + gaps.length + '): mín ' + Math.min(...gaps) + ', mediana ' + median(gaps) + ', máx ' + Math.max(...gaps) + ' días');
   if (lens.length) lines.push('Duración del periodo: mediana ' + median(lens) + ' días');
@@ -630,7 +639,7 @@ function importBox(first) {
     d.append(el('p', 'hint', 'Todo se lee en tu teléfono; solo se guardan las fechas que confirmes.'));
     const g = el('div', 'ck-guide');
     GUIDE.forEach(([t, steps]) => { const x = el('details'); x.append(el('summary', null, t)); const ol = el('ol'); steps.forEach(s => ol.append(el('li', null, s))); x.append(ol); g.append(x); });
-    const ta = el('textarea'); ta.rows = 3; ta.placeholder = '5 al 9 de marzo\n2 de abril'; ta.setAttribute('aria-label', 'Fechas para importar');
+    const ta = el('textarea'); ta.rows = 3; ta.maxLength = 20000; ta.placeholder = '5 al 9 de marzo\n2 de abril'; ta.setAttribute('aria-label', 'Fechas para importar');
     ta.value = ui.impText; ta.oninput = () => ui.impText = ta.value;
     const file = el('input'); file.type = 'file'; file.accept = '.ics,.json,.csv,.txt,.zip'; file.setAttribute('aria-label', 'Archivo para importar');
     const go = el('button', 'primary', 'Revisar fechas'); go.type = 'button';
@@ -646,6 +655,9 @@ function importBox(first) {
         const f = file.files[0];
         if (f) {
           const name = f.name.toLowerCase();
+          // Texto completo en memoria: se limita para no trabar el teléfono. El ZIP de Salud se lee por trozos.
+          if (!f.size) throw new Error('Ese archivo está vacío');
+          if (!name.endsWith('.zip') && f.size > 20e6) throw new Error('Ese archivo es muy grande (más de 20 MB). Exporta solo las fechas o escríbelas aquí');
           if (name.endsWith('.zip')) {
             if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador no puede abrir ZIP; escribe las fechas');
             ranges = ranges.concat([...await I.healthFromZip(f)].map(x => [x, null]));
@@ -706,10 +718,21 @@ function otherDate() {
   const f = el('form', 'row ck-other'), inp = el('input'); inp.type = 'date'; inp.required = true; inp.min = '2000-01-01'; inp.max = dayIn(TZ); inp.setAttribute('aria-label', 'Primer día de un periodo pasado');
   const ok = el('button', 'primary small', 'Agregar'); ok.type = 'submit';
   f.append(inp, ok);
-  f.onsubmit = e => { e.preventDefault(); if (inp.value > dayIn(TZ)) { C.toast('La fecha no puede ser futura'); return; } C.busy(ok, () => addStart(inp.value)); };
+  f.onsubmit = e => {
+    e.preventDefault();
+    // El campo de fecha puede dejar escribir a mano algo fuera de min/max: se revisa aquí también.
+    if (!inp.value || inp.value < '2000-01-01') { C.toast('Escribe una fecha entre 2000 y hoy'); return; }
+    if (inp.value > dayIn(TZ)) { C.toast('La fecha no puede ser futura'); return; }
+    C.busy(ok, () => addStart(inp.value));
+  };
   const w = el('div'); w.append(el('p', 'hint', 'Agregar el primer día de un periodo pasado:'), f); return w;
 }
-async function addStart(d, owner = ME()) {
+// Un solo guardado a la vez: el segundo toque rápido no manda otro insert (daba "ya está registrada").
+let writing = false;
+const once = f => async (...a) => { if (writing) return; writing = true; try { return await f(...a); } finally { writing = false; } };
+const addStart = once(addStartRaw);
+const setEnd = once(setEndRaw);
+async function addStartRaw(d, owner = ME()) {
   const hers = S.cycle.days.filter(x => x.user_id === owner), near = hers.find(x => Math.abs(between(x.start_date, d)) < 15 && x.start_date !== d);
   if (near && !confirm('Ya hay un periodo que empezó el ' + nice(near.start_date) + '. ¿El del ' + nice(d) + ' es otro distinto?')) return;
   const { error } = await sb.from('cycle_days').insert({ couple_id: S.me.couple_id, user_id: owner, start_date: d });
@@ -720,7 +743,7 @@ async function addStart(d, owner = ME()) {
   if (owner !== ME()) C.notify('Se anotó una fecha en tu calendario 🌸', 'ciclo');
   else if (settingsOf(ME()).share && d === dayIn(TZ)) C.notify('Hay una actualización en el calendario 🌸', 'ciclo');
 }
-async function setEnd(rec, d, owner = ME()) {
+async function setEndRaw(rec, d, owner = ME()) {
   if (d < rec.start_date) { C.toast('El fin no puede ser antes del inicio'); return; }
   const before = rec.end_date || null;
   const { error } = await sb.from('cycle_days').update({ end_date: d }).eq('id', rec.id);

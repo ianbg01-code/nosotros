@@ -1,7 +1,7 @@
 // Recibe las notificaciones aunque la app esté cerrada.
 // Caché del "shell" (la app): se pide primero a la red y, si no hay señal, se usa la copia guardada.
 // Sube el número cuando cambie esta lógica; los archivos de la app se actualizan solos.
-const CACHE = 'nosotros-shell-v16';
+const CACHE = 'nosotros-shell-v17';
 const SHELL = ['./', 'index.html', 'styles.css', 'cuidado.css', 'identidad.css', 'app.js', 'extras.js', 'tools.js', 'cycle.js', 'cycle-calc.js', 'cycle-content.js', 'cycle-import.js', 'cuidado.js', 'cuidado2.js', 'hoy.js', 'data.js', 'ideas.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -16,16 +16,22 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('push', e => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Nosotros', {
-    body: d.body || '',
-    tag: d.tag || 'nosotros',
-    renotify: true,
-    icon: 'icons/icon-192.png',
-    badge: 'icons/badge-96.png',
-    data: { url: './#' + (d.tag || '') }
-  }));
+  e.waitUntil((async () => {
+    // Se lee el texto una sola vez; antes, si el JSON fallaba, el cuerpo ya estaba gastado y se mandaba una promesa como texto.
+    const txt = e.data ? await e.data.text() : '';
+    let d = {};
+    try { d = JSON.parse(txt) || {}; } catch { d = { body: txt }; }
+    if (typeof d !== 'object') d = { body: String(d) };
+    const tag = typeof d.tag === 'string' ? d.tag : '';
+    await self.registration.showNotification(typeof d.title === 'string' && d.title ? d.title : 'Nosotros', {
+      body: typeof d.body === 'string' ? d.body : '',
+      tag: tag || 'nosotros',
+      renotify: true,
+      icon: 'icons/icon-192.png',
+      badge: 'icons/badge-96.png',
+      data: { url: './#' + tag }
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', e => {
@@ -48,7 +54,8 @@ self.addEventListener('fetch', e => {
     const c = await caches.open(CACHE);
     try {
       // revalida: tras publicar se ve la versión nueva; con señal muy lenta (más de 6 s) se usa la copia guardada
-      const res = await Promise.race([fetch(r, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), 6000))]);
+      let limite;
+      const res = await Promise.race([fetch(r, { cache: 'no-cache' }), new Promise((_, rej) => { limite = setTimeout(() => rej(new Error('lento')), 6000); })]).finally(() => clearTimeout(limite));
       if (res.ok && res.type === 'basic') e.waitUntil(c.put(r, res.clone()));
       return res;
     } catch {

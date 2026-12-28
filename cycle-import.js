@@ -114,6 +114,7 @@ export async function healthFromZip(file) {
   const x = list.filter(f => /\.xml$/i.test(f.name) && !/cda/i.test(f.name)).sort((a, b) => b.usize - a.usize)[0];
   if (!x) throw new Error('No encontré los datos de Salud en ese ZIP');
   if (x.flags & 1) throw new Error('El ZIP tiene contraseña: descomprímelo primero');
+  if (x.csize === 0xffffffff || x.usize === 0xffffffff) throw new Error('El archivo es demasiado grande');
   const h = new DataView((await u8(x.at, x.at + 30)).buffer);
   const start = x.at + 30 + h.getUint16(26, true) + h.getUint16(28, true);
   let stream = file.slice(start, start + x.csize).stream();

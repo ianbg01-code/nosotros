@@ -21,7 +21,7 @@ const stateful = `
         eq(k, v) { f.push(r => r[k] === undefined || r[k] === v); if (op === 'select') real.eq(k, v); return api; },
         in(k, v) { f.push(r => v.includes(r[k])); return api; }, not(k) { f.push(r => r[k] != null); return api; },
         is(k, v) { f.push(r => v === null ? r[k] == null : r[k] === v); if (op === 'select') real.is(k, v); return api; },
-        gte() { return api; }, neq() { return api; }, order() { return api; }, limit() { return api; },
+        gte() { return api; }, neq() { return api; }, order() { return api; }, limit() { return api; }, range(a, b) { return api; },
         insert(p) { op = 'insert'; payload = p; return api; }, upsert(p, o) { op = 'upsert'; payload = p; opts = o; return api; },
         update(p) { op = 'update'; payload = p; return api; }, delete() { op = 'delete'; return api; },
         single() { if (op === 'select') return real.single(); one = true; return Promise.resolve(run()); },

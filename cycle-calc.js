@@ -11,13 +11,14 @@ export function predict(days, today, mode = 'normal') {
   if (!d.length) return null;
   const last = d[d.length-1], day = between(last.start_date, today) + 1;
   const all = d.slice(1).map((x,i) => between(d[i].start_date, x.start_date));
-  const lens = d.filter(x => x.end_date).map(x => between(x.start_date, x.end_date)+1).slice(-6);
+  // Un fin anterior al inicio (dato roto) no cuenta como duración.
+  const lens = d.filter(x => x.end_date && x.end_date >= x.start_date).map(x => between(x.start_date, x.end_date)+1).slice(-6);
   const plen = Math.min(10, Math.max(2, lens.length ? Math.round(median(lens)) : 5));
   const bleeding = !last.end_date && day <= Math.max(plen+3, 8);
   const gaps = all.filter(g => g >= 18 && g <= 45).slice(-6), n = gaps.length;
   const long = all.slice(-6).filter(g => g > 45 && g <= 90).length;
   const base = { last, day, plen, bleeding, n, gaps, long, skipped: all.slice(-6).filter(g => g < 18 || g > 45) };
-  const lastLen = last.end_date ? between(last.start_date, last.end_date)+1 : plen;
+  const lastLen = last.end_date && last.end_date >= last.start_date ? between(last.start_date, last.end_date)+1 : plen;
   const inPeriod = day <= lastLen || bleeding;
   const none = reason => ({ ...base, predictable:false, reason, phase: inPeriod ? 'menstrual' : 'sin_datos' });
   if (mode === 'paused') return none('paused');

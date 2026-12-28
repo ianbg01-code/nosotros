@@ -120,6 +120,18 @@ addEventListener('pagehide', flushUndo);
 // Botón de texto "Deshacer" para lo que sí se puede borrar después.
 const undoLink = fn => { const b = el('button', 'undoLink', 'Deshacer'); b.type = 'button'; b.onclick = () => C.busy(b, fn); return b; };
 const borrar = async (table, q) => { const { error } = await q(sb.from(table).delete()); if (error) needs(error); else C.refreshSoon(); };
+// Supabase entrega como mucho 1000 filas por consulta: se piden páginas hasta el tope.
+// mk() debe devolver una consulta nueva con order() estable (para que las páginas no se repitan).
+async function todas(mk, tope) {
+  const out = [];
+  for (let from = 0; from < tope; from += 1000) {
+    const r = await mk().range(from, from + 999);
+    if (r.error) return r;
+    out.push(...(r.data || []));
+    if ((r.data || []).length < 1000) break;
+  }
+  return { data: out, error: null };
+}
 
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx);
@@ -359,7 +371,8 @@ FEATURES.push((() => {
   let when, ta, btn;
   const target = () => {
     const t = today(), sd = S.couple.start_date; let y = +t.slice(0, 4);
-    const at = yy => dstr(new Date(yy, +sd.slice(5, 7) - 1, +sd.slice(8, 10)));
+    // Aniversario del 29 de febrero en años que no son bisiestos: se abre el 28 (no el 1 de marzo).
+    const at = yy => { const m = +sd.slice(5, 7), dd = +sd.slice(8, 10), bis = (yy % 4 === 0 && yy % 100 !== 0) || yy % 400 === 0; return dstr(new Date(yy, m - 1, m === 2 && dd === 29 && !bis ? 28 : dd)); };
     if (at(y) <= t) y++;
     const o = at(y); return new Date(+o.slice(0, 4), +o.slice(5, 7) - 1, +o.slice(8, 10));
   };
@@ -561,21 +574,33 @@ FEATURES.push((() => {
     if (starting) return;
     starting = true; discard = false; recBtn.disabled = true;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch { C.toast('Permite el micrófono para grabar'); return; }
+    catch (e) {
+      // Distinto según la causa: sin micrófono, ocupado por otra app o sin permiso.
+      const n = e && e.name;
+      C.toast(n === 'NotFoundError' ? 'No encontramos un micrófono en este equipo' : n === 'NotReadableError' ? 'El micrófono está ocupado por otra app' : 'Permite el micrófono para grabar');
+      return;
+    }
     finally { starting = false; recBtn.disabled = false; }
     if (discard || !visible()) { stopTracks(); return; }
     mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '';
-    chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+    chunks = [];
+    // Si el navegador no deja grabar, se suelta el micrófono (si no, queda encendido).
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 }); }
+    catch { stopTracks(); C.toast('Este navegador no puede grabar audio'); return; }
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       clearInterval(timer); stopTracks();
       if (discard) { discard = false; reset(); return; }
+      // Si se detuvo antes de tener audio, no hay nada que enviar.
+      if (!chunks.length) { reset(); C.toast('No alcanzó a grabar nada, intenta de nuevo'); return; }
       const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
       blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }); blob.secs = Math.min(secs, 31);
       if (prevUrl) URL.revokeObjectURL(prevUrl);
       prevUrl = URL.createObjectURL(blob); preview.src = prevUrl; preview.hidden = false; sendRow.hidden = false; recBtn.hidden = true; status.textContent = blob.secs + ' s';
     };
-    t0 = Date.now(); rec.start(); label(recBtn, 'i-stop', 'Detener'); status.textContent = '0 s';
+    try { t0 = Date.now(); rec.start(); }
+    catch { stopTracks(); C.toast('No se pudo empezar a grabar'); return; }
+    label(recBtn, 'i-stop', 'Detener'); status.textContent = '0 s';
     timer = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); status.textContent = s + ' s de ' + MAX; if (s >= MAX) stop(); }, 250);
   }
   async function send(btn) {
@@ -798,11 +823,12 @@ FEATURES.push((() => {
       ]);
       const cnt = (arr, f) => (arr === null ? null : arr.filter(f).length);
       // Tiempo juntos desde couples.start_date; vacío o futuro → null (se omite).
-      let meses = null, dias = null;
+      let meses = null, dias = null, futura = false;
       const st = ymd(S.couple && S.couple.start_date), now = ymd(t);
       if (st && now) {
         const a = Date.UTC(st[0], st[1] - 1, st[2]), b = Date.UTC(now[0], now[1] - 1, now[2]);
         if (b >= a) { dias = Math.floor((b - a) / 864e5); meses = Math.max(0, (now[0] - st[0]) * 12 + (now[1] - st[1]) - (now[2] < st[2] ? 1 : 0)); }
+        else futura = true; // la fecha de inicio aún no llega: se distingue del caso "sin fecha"
       }
       return {
         y, enero,
@@ -816,7 +842,7 @@ FEATURES.push((() => {
           [cnt(places, r => inY(r.done_on)), 'lugares nuevos'],
           [cnt(cooks, r => inY(r.day)), 'veces cocinando'],
         ],
-        meses, dias, racha,
+        meses, dias, racha, futura,
       };
     },
     build(root) {
@@ -841,7 +867,7 @@ FEATURES.push((() => {
       const kick = el('p', 'anoKicker', 'Nuestro ' + s.y);
       otro.hidden = !s.enero; otro.textContent = 'Ver ' + (verNuevo ? s.y - 1 : s.y + 1);
       const pie = el('p', 'anoFrase', frase);
-      const aviso = s.dias === null ? el('p', 'hint anoNoPrint', 'Pon su fecha de inicio en Ajustes para ver cuántos días llevan juntos.') : null;
+      const aviso = s.dias === null ? el('p', 'hint anoNoPrint', s.futura ? 'Su fecha de inicio aún no llega. Revísala en Ajustes.' : 'Pon su fecha de inicio en Ajustes para ver cuántos días llevan juntos.') : null;
       card.replaceChildren(kick, grid, pie);
       if (aviso) card.append(aviso);
     },
@@ -922,7 +948,8 @@ FEATURES.push((() => {
   const card = (r, who) => {
     const box = el('div', 'song-card'); box.append(el('small', null, who), el('div', null, r.title + (r.artist ? ' — ' + r.artist : '')));
     if (r.note) box.append(el('small', null, r.note));
-    if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Abrir enlace'; a.className = 'primary ghost small songLink'; box.append(a); }
+    // Defensa extra: solo enlaces https (la base ya lo exige; no se confía solo en eso).
+    if (r.url && /^https:\/\//.test(r.url)) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Abrir enlace'; a.className = 'primary ghost small songLink'; box.append(a); }
     return box;
   };
   const fill = m => { title.value = m ? m.title : ''; artist.value = (m && m.artist) || ''; url.value = (m && m.url) || ''; note.value = (m && m.note) || ''; };
@@ -1114,7 +1141,8 @@ FEATURES.push((() => {
     async load() {
       const [a, b] = await Promise.all([
         sb.from('routine_items').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: true }).limit(20),
-        sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).order('day', { ascending: false }).limit(1000),
+        // Sin paginar, el límite de 1000 filas cortaba la racha en unos 25 días (2 personas × 20 pasos).
+        todas(() => sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).order('day', { ascending: false }).order('item_id').order('user_id'), MAX_DAYS * MAX_SLOT * 4),
       ]);
       if (a.error || b.error) return bad(a.error || b.error);
       const checks = b.data || [];

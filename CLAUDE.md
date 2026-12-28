@@ -33,6 +33,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
   - **schema11.sql** (avisos y seguridad del servidor: `notify_due()`, reintentos, límite de envíos `notify_allow()`, `push_subs` válidos y con tope, máximo dos por pareja, funciones con permisos elevados cerradas a anónimos) va AL FINAL; si se repite cualquier schema anterior, se vuelve a correr. La función `notify` se publica con "Verify JWT" apagado (ella misma revisa sesión y secreto). Pruebas: `node pruebas/m4-sql.mjs`, `m4-notify.mjs`, `m4-llaves.mjs`.
+  - **schema12.sql** (seguridad extra: cada quien borra solo sus teléfonos, topes de filas faltantes) va después de schema11; si se repite un schema anterior, se vuelven a correr 11 y 12. Prueba: `node pruebas/sqltest12.mjs`.
   - `supabase/schema9y10.sql` junta 9+10 (regenerar con `cat` si cambian).
   - **schema10.sql** (la pareja anota inicio/fin con permiso de ella) va después de schema9. Prueba: `node pruebas/sqltest10.mjs` y `node pruebas/anota-ui.js` (mock `pl=1|0`).
   - **schema9.sql** (ciclo: registro diario `cycle_logs`, `cycle_predictions`, modo, compartir selectivo, `partner_cycle_today()`) va después de schema8. Re-correr schema5 restaura los avisos viejos del ciclo: volver a correr schema9.
@@ -72,6 +73,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `mock6.js` reemplaza `vendor/supabase.js` y acepta estos parámetros de URL: `m=home|empty|nota|answered`, `cy=me|her` y `d=<día del ciclo>`, `k=1` para datos de las funciones nuevas, y `e=1` para simular tablas faltantes.
 - **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs` y `node sqltest7.mjs` (vales y paseos). Hojas (servidor en :8766; `pruebas/sw.js` prueba el modo sin señal y `pruebas/mejoras1.js` los textos de reto y Esto o aquello): `node pruebas/vales.js`, `paseos.js`, `consuelo.js`, `sinfecha.js` y `<función>-ui.js` (ano, recetas, cancion, lugares, rutina, tradiciones). Los `ERROR` que salen son los rechazos esperados.
 - **Montos:** `node pruebas/money6.mjs`.
+- **Verificación por área:** `node pruebas/v-v1.js` (Inicio, Hoy, Ciclo), `v-v2.js` (Recuerdos, Privado, Planes), `v-v3.js` (Más, Ajustes); también `atras-ui.js`, `m1-ciclo-ui.js`, `m2-recuerdos-ui.js`, `m3-funciones-ui.js`, `m5-acceso.js`.
 - **Ciclo:** `node pruebas/ciclo-asserts.mjs` (casos del cálculo), `node pruebas/shots-ciclo.js` (vista en 3 teléfonos; mock acepta `p=1` modo preciso), `node pruebas/sqltest9.mjs` (RLS de schema9).
 - **Contra Supabase real (Node):** usa `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` y solo lecturas anónimas. No crear cuentas.
 

@@ -37,7 +37,7 @@ function renderMeet() {
   if (card.hidden) { if (row) row.textContent = 'Pon la fecha y aparece la cuenta regresiva'; return; }
   const m = Math.max(0, Math.ceil(left / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
   $('meetKicker').textContent = left > 0 ? 'Nos vemos en' : 'Hoy nos vemos';
-  $('meetCount').textContent = left <= 0 ? '¡Ya casi!' : d ? d + ' d ' + h + ' h' : h ? h + ' h ' + mm + ' min' : mm + ' min';
+  $('meetCount').textContent = left <= 0 ? '¡Ya es hora!' : d ? d + ' d ' + h + ' h' : h ? h + ' h ' + mm + ' min' : mm + ' min';
   const when = at.toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   $('meetNote').textContent = (S.couple.meet_note ? S.couple.meet_note + ' · ' : '') + when;
   if (row) { const n = document.createElement('b'), sep = document.createElement('span'); n.textContent = $('meetCount').textContent; sep.className = 'sep'; sep.textContent = ' · '; row.replaceChildren(n, sep, when); }
@@ -83,8 +83,10 @@ function renderShop() {
     ck.type = 'button'; ck.innerHTML = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
     ck.setAttribute('aria-pressed', !!p.done_on); ck.setAttribute('aria-label', (p.done_on ? 'Comprado: ' : 'Marcar: ') + p.title);
     ck.onclick = async () => {
+      // Doble toque: mientras se guarda el anterior, el segundo no manda otro cambio con datos viejos.
+      if (ck.getAttribute('aria-busy') === 'true') return;
       ck.setAttribute('aria-pressed', !p.done_on);
-      const { error } = await sb.from('plans').update({ done_on: p.done_on ? null : today() }).eq('id', p.id);
+      const { error } = await C.busy(ck, () => sb.from('plans').update({ done_on: p.done_on ? null : today() }).eq('id', p.id));
       if (error) { ck.setAttribute('aria-pressed', !!p.done_on); fail(error); } else C.refreshSoon();
     };
     const t = el('div', 't', p.title); t.append(el('small', null, (p.user_id === ME() ? 'Lo agregaste tú' : 'Lo agregó ' + C.nameOf(p.user_id))));
@@ -114,7 +116,7 @@ function bindShop() {
 
 // ---------- cuentas ----------
 // En centavos y con signo: los dos teléfonos redondean igual (antes podían diferir 1 centavo).
-function owed(x) { const part = Math.round(x.amount * 100) / (x.split === 'mitad' ? 2 : 1); return x.paid_by === ME() ? part : -part; }
+function owed(x) { const part = Math.round(x.amount * 100 / (x.split === 'mitad' ? 2 : 1)); return x.paid_by === ME() ? part : -part; }
 const saldoDe = rows => { const n = rows.reduce((a, x) => a + owed(x), 0); return Math.sign(n) * Math.round(Math.abs(n)) / 100; };
 function renderMoney() {
   const box = $('balance'), list = $('moneyList'), old = $('moneyOld'); box.replaceChildren(); list.replaceChildren(); old.replaceChildren();
@@ -175,6 +177,7 @@ function bindMoney() {
   $('settleBtn').onclick = async () => {
     // Solo se saldan los gastos que están en pantalla, no uno que acaba de anotar tu pareja.
     const open = (S.expenses || []).filter(x => !x.settled), net = saldoDe(open);
+    if (!open.length) return;
     if (!confirm('¿Marcar ' + C.plural(open.length, 'gasto', 'gastos') + ' como saldado' + (open.length === 1 ? '' : 's') + (net ? ' (' + money(Math.abs(net)) + ' de diferencia)' : '') + '?')) return;
     const { error } = await sb.from('expenses').update({ settled: true }).in('id', open.map(x => x.id));
     if (error) fail(error); else { C.toast('¡A mano!', 'i-check'); C.refreshSoon(); C.notify('Marcó las cuentas como saldadas 🤝', 'cuentas'); }

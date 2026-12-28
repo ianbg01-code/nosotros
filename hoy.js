@@ -6,6 +6,8 @@ import { FEATURES } from './cuidado2.js';
 let C, S, $, el;
 const VISTO = () => 'nos-hoy-visto-' + S.user.id;
 const DIA = 864e5;
+// Lo visto. Sin almacenamiento (modo privado viejo, cuota llena) no truena: el punto simplemente reaparece.
+const leerVisto = () => { try { return +localStorage.getItem(VISTO()) || 0; } catch { return 0; } };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 // Frases por función; las que no estén aquí dicen "Agregó algo en <título>".
 const FRASE = {
@@ -64,21 +66,24 @@ export function render() {
   const btn = $('hoyBtn'); if (!btn) return;
   const p = C.partner(); btn.hidden = !p;
   if (!p) return;
-  const list = items(), visto = +localStorage.getItem(VISTO()) || 0, nuevos = list.filter(x => x.t > visto).length;
+  const list = items(), visto = leerVisto(), nuevos = list.filter(x => x.t > visto).length;
   btn.classList.toggle('on', nuevos > 0);
   btn.setAttribute('aria-label', 'Lo de hoy de ' + p.name + (nuevos ? ': ' + nuevos + ' sin ver' : ''));
   // Con la hoja abierta, lo que va llegando ya se está viendo.
-  if ($('overlay').classList.contains('open') && $('p-hoy').classList.contains('on')) { pintar(list); marcar(); }
+  if ($('overlay').classList.contains('open') && $('p-hoy').classList.contains('on')) { pintar(list); marcar(list); }
 }
 
 function abrir() {
   const p = C.partner(); if (!p) return;
-  pintar(items());
+  const list = items();
+  pintar(list);
   C.openSheet('hoy', 'Hoy de ' + p.name);
-  marcar();
+  marcar(list);
 }
-function marcar() {
-  try { localStorage.setItem(VISTO(), String(Date.now())); } catch { /* sin almacenamiento, el punto reaparece */ }
+// Se marca como visto hasta lo más nuevo de la lista: si el reloj del teléfono va atrasado, lo de la pareja no vuelve a salir como "sin ver".
+function marcar(list) {
+  const newest = (list || []).reduce((m, x) => Math.max(m, x.t), 0);
+  try { localStorage.setItem(VISTO(), String(Math.max(Date.now(), newest))); } catch { /* sin almacenamiento, el punto reaparece */ }
   const p = C.partner(), btn = $('hoyBtn');
   btn.classList.remove('on');
   if (p) btn.setAttribute('aria-label', 'Lo de hoy de ' + p.name);
@@ -89,7 +94,7 @@ const ICONO = { mood: 'i-mood', answer: 'i-bubble', letter: 'i-letter', note: 'i
 const icono = k => k.startsWith('ping-') ? PING_IC[k.slice(5)] || 'i-hug' : k.startsWith('f-') ? (FEATURES.find(f => f.id === k.slice(2)) || {}).icon || 'i-heart' : ICONO[k] || 'i-heart';
 
 function pintar(list) {
-  const p = C.partner(), box = $('hoyList'), visto = +localStorage.getItem(VISTO()) || 0;
+  const p = C.partner(), box = $('hoyList'), visto = leerVisto();
   box.replaceChildren();
   if (!list.length) { box.append(el('p', 'hint hoyEmpty', p.name + ' aún no ha hecho nada por aquí en las últimas 24 horas.')); return; }
   for (const it of list) {
