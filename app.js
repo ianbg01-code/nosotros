@@ -113,7 +113,7 @@ $('newForm').onsubmit = async e => {
 };
 $('joinForm').onsubmit = async e => {
   e.preventDefault();
-  const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.replace(/[^0-9a-z]/gi, '').toUpperCase(), p_name: $('joinName').value.trim() });
+  const { error } = await sb.rpc('join_couple', { p_code: $('joinCode').value.replace(/[^0-9a-f]/gi, '').toUpperCase(), p_name: $('joinName').value.trim() });
   if (error) { $('setupMsg').textContent = errText(error); return; }
   await boot(); toast('¡Ya están conectados! 💞');
 };
@@ -235,7 +235,7 @@ function renderHero() {
     if (r.y) parts.push(plural(r.y, 'año', 'años'));
     if (r.mo) parts.push(plural(r.mo, 'mes', 'meses'));
     parts.push(plural(r.d, 'día', 'días'));
-    $('elapsed').textContent = parts.join(', ');
+    $('elapsed').textContent = parts.map(x => x.replace(' ', '\u00a0')).join(', ');
     countDays(Math.round((today0() - start) / 864e5));
   } else { $('since').textContent = 'Pon su fecha en Ajustes'; $('elapsed').textContent = '—'; $('total').textContent = ''; }
   $('quote').textContent = '“' + quoteOfDay() + '”';
@@ -665,6 +665,7 @@ async function shareCode() {
   catch { toast('Tu código es ' + c); }
 }
 $('inviteShare').onclick = shareCode;
+$('codeShare').onclick = shareCode;
 // Descartable para siempre: se guarda en este teléfono.
 const PUSH_LATER = 'nosotros-push-ahora-no';
 function pushDismissed() { try { return localStorage.getItem(PUSH_LATER) === '1'; } catch { return false; } }

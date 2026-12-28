@@ -1,4 +1,4 @@
-:root{--ink:#fff;--soft:rgba(255,255,255,.74);--line:rgba(255,255,255,.22);--accent:#ff9ec0;--sheet:#1d1a2c;color-scheme:dark;
+:root{--ink:#fff;--soft:rgba(255,255,255,.82);--line:rgba(255,255,255,.22);--accent:#ff9ec0;--sheet:#1d1a2c;color-scheme:dark;
   --ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
 *{box-sizing:border-box;margin:0}
 html{background:#10131f;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
@@ -481,8 +481,8 @@ input[type=checkbox]{accent-color:var(--accent)}
 .big{font-size:clamp(23px,8.2vw,31px)}
 @media (max-width:340px){.big{font-size:23px}}
 
-/* contraste: texto blanco sobre el color de ánimo ≥4.5:1 (oscurece solo la parte baja, donde va el texto) */
-.mood,.pick{background-image:linear-gradient(180deg,rgba(255,255,255,.2) 0,rgba(0,0,0,0) 35%,rgba(0,0,0,.36) 100%)}
+/* contraste: texto blanco sobre el color de ánimo ≥4.5:1 (el velo ya es pleno desde donde empieza el texto) */
+.mood,.pick{background-image:linear-gradient(180deg,rgba(255,255,255,.15) 0,rgba(0,0,0,.38) 35%,rgba(0,0,0,.44) 100%);text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .mood .nm,.mood .ago{opacity:.95}
 
 /* áreas táctiles pequeñas */
@@ -622,7 +622,7 @@ body:has(#tabbar:not([hidden]))::after{content:"";position:fixed;left:0;right:0;
 /* Recuerdos: encabezado, segmentos y álbum en mosaico */
 #v-memories .top .add{background:#ff7a9c;border-color:transparent;color:#1a0f18;box-shadow:0 6px 18px rgba(255,122,156,.35)}
 .seg{min-height:48px;padding:4px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06)}
-.seg button{min-height:40px;font-size:15px;color:var(--soft)}
+.seg button{min-height:44px;font-size:15px;color:var(--soft)}
 .seg button svg{width:15px;height:15px;margin-right:4px;vertical-align:-2px}
 .seg button[aria-pressed=true],.seg button[aria-selected=true]{background:rgba(255,122,156,.2);color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,158,192,.45)}
 .grid#album{display:block}

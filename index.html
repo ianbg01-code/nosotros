@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ajyohongsrouioigvurr.supabase.co; media-src 'self' blob: https://ajyohongsrouioigvurr.supabase.co; connect-src 'self' https://ajyohongsrouioigvurr.supabase.co wss://ajyohongsrouioigvurr.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Su lugar, solo para ustedes dos.">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Nosotros</title>
 <meta name="theme-color" content="#151325">
@@ -12,8 +16,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Nosotros">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="cuidado.css">
 <link rel="stylesheet" href="identidad.css">
@@ -72,69 +76,72 @@
   </defs>
 </svg>
 
+<noscript><p>Nosotros necesita JavaScript. Actívalo en tu navegador y vuelve a abrir la app.</p></noscript>
+
 <!-- Cargando -->
-<section class="screen center" id="s-loading" aria-live="polite">
+<main class="screen center" id="s-loading" aria-live="polite">
   <svg class="logo beat" aria-hidden="true"><use href="#i-heart"/></svg>
   <p class="soft">Cargando…</p>
-</section>
+</main>
 
 <!-- Sin conexión -->
-<section class="screen center" id="s-error" hidden>
+<main class="screen center" id="s-error" hidden>
   <svg class="logo" aria-hidden="true"><use href="#i-heart"/></svg>
   <h1 class="title">No se pudo conectar</h1>
-  <p class="soft" id="errorText">Revisa tu internet e inténtalo otra vez.</p>
+  <p class="soft" id="errorText" role="alert">Revisa tu internet e inténtalo otra vez.</p>
   <button class="primary" type="button" id="retry">Reintentar</button>
-</section>
+</main>
 
 <!-- Entrar / crear cuenta -->
-<section class="screen" id="s-auth" hidden>
+<main class="screen" id="s-auth" hidden>
   <div class="brand"><svg class="logo" aria-hidden="true"><use href="#i-heart"/></svg><h1>Nosotros</h1><p>Su lugar, solo para ustedes dos.</p></div>
   <form class="glass form" id="authForm">
-    <div class="seg" role="tablist">
+    <div class="seg" role="tablist" aria-label="Entrar o crear cuenta">
       <button type="button" role="tab" data-mode="in" aria-selected="true">Entrar</button>
       <button type="button" role="tab" data-mode="up" aria-selected="false">Crear cuenta</button>
     </div>
     <label for="email">Correo</label>
-    <input id="email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required>
+    <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required>
     <label for="pass">Contraseña</label>
-    <input id="pass" type="password" autocomplete="current-password" minlength="8" enterkeyhint="go" required>
+    <input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" minlength="8" enterkeyhint="go" aria-describedby="authMsg" required>
     <button class="primary" type="submit" id="authBtn">Entrar</button>
     <p class="msg" id="authMsg" role="status"></p>
   </form>
-</section>
+</main>
 
 <!-- Crear la pareja o unirse -->
-<section class="screen" id="s-setup" hidden>
+<main class="screen" id="s-setup" hidden>
   <div class="brand"><svg class="logo" aria-hidden="true"><use href="#i-heart"/></svg><h1>Su espacio</h1><p>Uno de los dos lo crea; el otro se une con el código.</p></div>
-  <div class="seg" role="tablist">
-    <button type="button" role="tab" data-setup="new" aria-selected="true">Crear</button>
-    <button type="button" role="tab" data-setup="join" aria-selected="false">Tengo un código</button>
+  <div class="seg" role="tablist" aria-label="Crear o unirse">
+    <button type="button" role="tab" data-setup="new" aria-selected="true" aria-controls="newForm">Crear</button>
+    <button type="button" role="tab" data-setup="join" aria-selected="false" aria-controls="joinForm">Tengo un código</button>
   </div>
   <form class="glass form" id="newForm">
     <label for="newName">Tu nombre o apodo</label>
-    <input id="newName" type="text" maxlength="30" required>
+    <input id="newName" type="text" maxlength="30" autocomplete="nickname" autocapitalize="words" pattern=".*\S.*" title="Escribe al menos una letra" enterkeyhint="next" required>
     <label for="newStart">Juntos desde</label>
     <input id="newStart" type="date" value="2025-10-24" required>
     <button class="primary" type="submit">Crear nuestro espacio</button>
   </form>
   <form class="glass form" id="joinForm" hidden>
     <label for="joinName">Tu nombre o apodo</label>
-    <input id="joinName" type="text" maxlength="30" required>
+    <input id="joinName" type="text" maxlength="30" autocomplete="nickname" autocapitalize="words" pattern=".*\S.*" title="Escribe al menos una letra" enterkeyhint="next" required>
     <label for="joinCode">Código de tu pareja</label>
-    <input id="joinCode" type="text" maxlength="8" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" required>
+    <input id="joinCode" type="text" maxlength="12" placeholder="8 letras y números" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" aria-describedby="joinHint" required>
+    <p class="hint" id="joinHint">Tu pareja lo ve en su Inicio o en Ajustes.</p>
     <button class="primary" type="submit">Unirme</button>
   </form>
   <p class="msg" id="setupMsg" role="status"></p>
   <button class="link" type="button" id="setupOut">Cerrar sesión</button>
-</section>
+</main>
 
 <!-- App -->
-<section class="screen" id="s-home" hidden>
+<main class="screen" id="s-home" hidden>
 
 <div class="view" id="v-home">
   <header class="top">
     <h1 id="names">Nosotros</h1>
-    <span class="topR"><span class="chip" id="streak" hidden><svg aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN"></span></span><button class="hoyBtn" type="button" id="hoyBtn" hidden aria-label="Lo de hoy de tu pareja"><svg aria-hidden="true"><use href="#i-heart-o"/></svg></button></span>
+    <span class="topR"><span class="chip" id="streak" role="img" hidden><svg aria-hidden="true"><use href="#i-flame"/></svg><span id="streakN"></span></span><button class="hoyBtn" type="button" id="hoyBtn" hidden aria-label="Lo de hoy de tu pareja"><svg aria-hidden="true"><use href="#i-heart-o"/></svg></button></span>
   </header>
 
   <article class="glass hero">
@@ -144,8 +151,6 @@
     <p class="quote" id="quote"></p>
     <p class="event" id="evLine"><svg aria-hidden="true"><use href="#i-cal"/></svg><b id="evName"></b><span id="evWhen"></span></p>
   </article>
-  <div class="moods" id="moods"></div>
-
   <!-- Invitación: arriba cuando todavía está sola la pareja -->
   <article class="invite glass" id="inviteHome" aria-labelledby="inviteTitle" hidden>
     <svg class="inviteArt" viewBox="0 0 96 64" aria-hidden="true">
@@ -162,7 +167,9 @@
     <button class="primary inviteBtn" type="button" id="inviteShare">Compartir código</button>
   </article>
 
-  <div class="pings" id="pings" aria-label="Mandar un toque"></div>
+  <div class="moods" id="moods" role="group" aria-label="Sus ánimos"></div>
+
+  <div class="pings" id="pings" role="group" aria-label="Mandar un toque"></div>
 
   <article class="glass card" id="qCard">
     <p class="kicker">Pregunta del día</p>
@@ -242,37 +249,37 @@
     <p class="q" id="likeText"></p>
   </article>
 
-  <h2 class="sub">Lo último</h2>
-  <ul class="feed glass" id="feed"></ul>
+  <h2 class="sub" id="feedTitle">Lo último</h2>
+  <ul class="feed glass" id="feed" aria-labelledby="feedTitle"></ul>
 </div>
 
 <div class="view" id="v-memories" hidden>
   <header class="top"><h1>Recuerdos</h1><button class="add" type="button" id="memAdd" aria-label="Agregar recuerdo"><svg aria-hidden="true"><use href="#i-plus"/></svg></button></header>
-  <div class="seg seg4" role="tablist" id="memSeg">
-    <button type="button" role="tab" data-pane="letters" aria-selected="false">Cartas</button>
-    <button type="button" role="tab" data-pane="album" aria-selected="true">Álbum</button>
-    <button type="button" role="tab" data-pane="timeline" aria-selected="false">Historia</button>
-    <button type="button" role="tab" data-pane="private" aria-selected="false" aria-label="Privado, con candado"><svg aria-hidden="true"><use href="#i-lock"/></svg>Privado</button>
+  <div class="seg seg4" role="tablist" id="memSeg" aria-label="Secciones de Recuerdos">
+    <button type="button" role="tab" data-pane="letters" aria-controls="pane-letters" aria-selected="false">Cartas</button>
+    <button type="button" role="tab" data-pane="album" aria-controls="pane-album" aria-selected="true">Álbum</button>
+    <button type="button" role="tab" data-pane="timeline" aria-controls="pane-timeline" aria-selected="false">Historia</button>
+    <button type="button" role="tab" data-pane="private" aria-controls="pane-private" aria-selected="false" aria-label="Privado, con candado"><svg aria-hidden="true"><use href="#i-lock"/></svg>Privado</button>
   </div>
-  <div class="pane" id="pane-letters" hidden>
+  <div class="pane" role="tabpanel" id="pane-letters" hidden>
     <h2 class="sub">Para ti</h2>
     <ul class="letters" id="lettersIn"></ul>
     <h2 class="sub">Las que escribiste</h2>
     <ul class="letters" id="lettersOut"></ul>
   </div>
-  <div class="pane" id="pane-album"><div class="grid" id="album"></div></div>
-  <div class="pane" id="pane-timeline" hidden><ol class="timeline" id="timeline"></ol></div>
-  <div class="pane" id="pane-private" hidden>
+  <div class="pane" role="tabpanel" id="pane-album"><div class="grid" id="album"></div></div>
+  <div class="pane" role="tabpanel" id="pane-timeline" hidden><ol class="timeline" id="timeline"></ol></div>
+  <div class="pane" role="tabpanel" id="pane-private" hidden>
   <div class="privTop"><p class="hint">Solo ustedes dos, con candado en este teléfono.</p><button class="primary ghost small" type="button" id="privLock"><svg aria-hidden="true"><use href="#i-lock"/></svg>Cerrar</button></div>
-  <div class="seg" role="tablist" id="privSeg">
-    <button type="button" role="tab" data-pane="pphotos" aria-selected="true">Fotos</button>
-    <button type="button" role="tab" data-pane="pmsgs" aria-selected="false">Mensajes</button>
+  <div class="seg" role="tablist" id="privSeg" aria-label="Secciones de Privado">
+    <button type="button" role="tab" data-pane="pphotos" aria-controls="pane-pphotos" aria-selected="true">Fotos</button>
+    <button type="button" role="tab" data-pane="pmsgs" aria-controls="pane-pmsgs" aria-selected="false">Mensajes</button>
   </div>
-  <div class="pane" id="pane-pphotos">
+  <div class="pane" role="tabpanel" id="pane-pphotos">
     <button class="primary" type="button" id="privPhotoAdd">Agregar foto privada</button>
     <div class="grid" id="privAlbum"></div>
   </div>
-  <div class="pane" id="pane-pmsgs" hidden>
+  <div class="pane" role="tabpanel" id="pane-pmsgs" hidden>
     <form id="privMsgForm">
       <label for="privMsg">Mensaje solo para tu pareja</label>
       <textarea id="privMsg" maxlength="2000" rows="3" required></textarea>
@@ -285,16 +292,16 @@
 
 <div class="view" id="v-plans" hidden>
   <header class="top"><h1>Planes</h1></header>
-  <div class="seg seg4" role="tablist" id="planSeg">
-    <button type="button" role="tab" data-pane="todo" aria-selected="true">Juntos</button>
-    <button type="button" role="tab" data-pane="fechas" aria-selected="false">Fechas</button>
-    <button type="button" role="tab" data-pane="shop" aria-selected="false">Lista</button>
-    <button type="button" role="tab" data-pane="wishes" aria-selected="false">Deseos</button>
+  <div class="seg seg4" role="tablist" id="planSeg" aria-label="Secciones de Planes">
+    <button type="button" role="tab" data-pane="todo" aria-controls="pane-todo" aria-selected="true">Juntos</button>
+    <button type="button" role="tab" data-pane="fechas" aria-controls="pane-fechas" aria-selected="false">Fechas</button>
+    <button type="button" role="tab" data-pane="shop" aria-controls="pane-shop" aria-selected="false">Lista</button>
+    <button type="button" role="tab" data-pane="wishes" aria-controls="pane-wishes" aria-selected="false">Deseos</button>
   </div>
 
-  <div class="pane" id="pane-todo">
+  <div class="pane" role="tabpanel" id="pane-todo">
     <form class="row" id="planForm">
-      <input id="planText" type="text" maxlength="100" placeholder="Algo para hacer juntos" enterkeyhint="done" aria-label="Nuevo plan" required>
+      <input id="planText" type="text" maxlength="100" placeholder="Algo para hacer juntos" enterkeyhint="done" aria-label="Nuevo plan" required autocomplete="off">
       <button class="primary small" type="submit">Agregar</button>
     </form>
     <ul class="list checks" id="planList"></ul>
@@ -307,7 +314,7 @@
       <button class="link" type="button" id="spinKeep" hidden>Agregar a "Juntos"</button>
     </article>
     <form class="row" id="dateForm">
-      <input id="dateText" type="text" maxlength="100" placeholder="Agrega su propia idea" enterkeyhint="done" aria-label="Nueva idea de cita" required>
+      <input id="dateText" type="text" maxlength="100" placeholder="Agrega su propia idea" enterkeyhint="done" aria-label="Nueva idea de cita" required autocomplete="off">
       <button class="primary small" type="submit">Agregar</button>
     </form>
     <p class="hint" id="dateHint"></p>
@@ -316,21 +323,21 @@
   </div>
 
 
-  <div class="pane" id="pane-fechas" hidden>
+  <div class="pane" role="tabpanel" id="pane-fechas" hidden>
     <button type="button" class="glass meetRow" data-open="meet"><svg aria-hidden="true"><use href="#i-send"/></svg><span><b>Próxima vez que nos vemos</b><small id="meetRowTxt">Pon la fecha y aparece la cuenta regresiva</small></span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="primary ghost" type="button" data-open="events">Agregar o ver fechas</button>
       <p class="hint">Les llega un aviso el día antes y el mismo día (a las 9 de la mañana).</p>
       <div id="calList"></div>
   </div>
-  <div class="pane" id="pane-shop" hidden>
+  <div class="pane" role="tabpanel" id="pane-shop" hidden>
       <form class="row" id="shopForm">
-        <input id="shopText" type="text" maxlength="100" placeholder="Leche, pasta de dientes…" enterkeyhint="done" aria-label="Agregar a la lista" required>
+        <input id="shopText" type="text" maxlength="100" placeholder="Leche, pasta de dientes…" enterkeyhint="done" aria-label="Agregar a la lista" required autocomplete="off">
         <button class="primary small" type="submit">Agregar</button>
       </form>
       <ul class="list checks" id="shopList"></ul>
       <button class="link" type="button" id="shopClear" hidden>Quitar lo ya comprado</button>
   </div>
-  <div class="pane" id="pane-wishes" hidden>
+  <div class="pane" role="tabpanel" id="pane-wishes" hidden>
     <h2 class="sub" id="wishPartnerTitle">Lo que quiere tu pareja</h2>
     <p class="hint">"Ya lo compré" solo lo ves tú; tu pareja nunca se entera.</p>
     <ul class="list" id="wishPartner"></ul>
@@ -356,14 +363,14 @@
     <button type="button" class="hubTile glass acc-verde" data-hub="juegos"><svg aria-hidden="true"><use href="#i-trophy"/></svg><b>Juegos</b><small>Reto, esto o aquello, quiz</small></button>
     <button type="button" class="hubTile glass acc-azul" data-hub="casa"><svg aria-hidden="true"><use href="#i-wallet"/></svg><b>Casa y dinero</b><small>Lista, cuentas, ahorro</small></button>
   </div>
-  <nav class="menu glass hubApp">
+  <nav class="menu glass hubApp" aria-label="Ajustes y respaldo">
     <button type="button" data-open="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="backup"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Respaldo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   </div>
   <div class="hub" id="hub-cuidar" hidden>
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Cuidarnos</h1></header>
-  <nav class="menu glass" data-grupo="cuidar">
+  <nav class="menu glass" data-grupo="cuidar" aria-label="Cuidarnos">
     <button type="button" data-open="checkin"><svg aria-hidden="true"><use href="#i-checkin"/></svg><span>Check-in semanal</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="likes"><svg aria-hidden="true"><use href="#i-heart-o"/></svg><span>Lo que nos gusta</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="phrases"><svg aria-hidden="true"><use href="#i-quote"/></svg><span>Sus frases</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -372,24 +379,24 @@
   </div>
   <div class="hub" id="hub-juntos" hidden>
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Vida juntos</h1></header>
-  <nav class="menu glass" data-grupo="juntos">
+  <nav class="menu glass" data-grupo="juntos" aria-label="Vida juntos">
   </nav>
   </div>
   <div class="hub" id="hub-fechas" hidden>
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Fechas</h1></header>
-  <nav class="menu glass" data-grupo="fechas">
+  <nav class="menu glass" data-grupo="fechas" aria-label="Fechas">
     <button type="button" data-open="meet"><svg aria-hidden="true"><use href="#i-send"/></svg><span>Próxima vez que nos vemos</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-plan="fechas"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario y fechas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   </div>
   <div class="hub" id="hub-juegos" hidden>
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Juegos</h1></header>
-  <nav class="menu glass" data-grupo="juegos">
+  <nav class="menu glass" data-grupo="juegos" aria-label="Juegos">
   </nav>
   </div>
   <div class="hub" id="hub-casa" hidden>
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Casa y dinero</h1></header>
-  <nav class="menu glass" data-grupo="casa">
+  <nav class="menu glass" data-grupo="casa" aria-label="Casa y dinero">
     <button type="button" data-plan="shop"><svg aria-hidden="true"><use href="#i-cart"/></svg><span>Lista compartida</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-open="money"><svg aria-hidden="true"><use href="#i-wallet"/></svg><span>Cuentas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" data-go="cycle"><svg aria-hidden="true"><use href="#i-drop"/></svg><span>Ciclo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -397,9 +404,9 @@
   </div>
 </div>
 
-</section>
+</main>
 
-<nav class="tabbar" id="tabbar" hidden>
+<nav class="tabbar" id="tabbar" aria-label="Secciones" hidden>
   <span class="pill" id="tabPill" aria-hidden="true"></span>
   <button type="button" data-view="cycle"><svg aria-hidden="true"><use href="#i-drop"/></svg>Ciclo</button>
   <button type="button" data-view="memories"><svg aria-hidden="true"><use href="#i-photo"/></svg><span class="badge" id="letterBadge" hidden></span>Recuerdos</button>
@@ -415,7 +422,7 @@
 
     <div class="panel" id="p-likes">
     <form class="row" id="likeForm">
-      <input id="likeIn" type="text" maxlength="200" placeholder="Algo que te gusta de tu pareja" enterkeyhint="send" aria-label="Algo que te gusta de tu pareja" required>
+      <input id="likeIn" type="text" maxlength="200" placeholder="Algo que te gusta de tu pareja" enterkeyhint="send" aria-label="Algo que te gusta de tu pareja" required autocomplete="off">
       <button class="primary small" type="submit">Agregar</button>
     </form>
     <h2 class="sub" id="likesToMeTitle">Lo que le gusta de ti</h2>
@@ -429,7 +436,7 @@
 
     <div class="panel" id="p-phrases">
       <form class="row" id="phraseForm">
-        <input id="phraseText" type="text" maxlength="200" placeholder="Una broma, un apodo…" enterkeyhint="send" aria-label="Nueva frase" required>
+        <input id="phraseText" type="text" maxlength="200" placeholder="Una broma, un apodo…" enterkeyhint="send" aria-label="Nueva frase" required autocomplete="off">
         <button class="primary small" type="submit">Agregar</button>
       </form>
       <p class="hint">Uno de cada tres días, la frase del día sale de aquí.</p>
@@ -439,7 +446,7 @@
     <div class="panel" id="p-events">
       <form id="eventForm">
         <label for="evNameIn">Evento</label>
-        <input id="evNameIn" type="text" maxlength="60" placeholder="Cumpleaños, viaje…" required>
+        <input id="evNameIn" type="text" maxlength="60" placeholder="Cumpleaños, viaje…" required autocomplete="off" enterkeyhint="next">
         <label for="evDateIn">Fecha</label>
         <input id="evDateIn" type="date" required>
         <label class="check"><input type="checkbox" id="evYearly" checked> Se repite cada año</label>
@@ -461,7 +468,7 @@
       <form id="photoForm">
         <label class="pickPhoto" id="photoPick"><input type="file" accept="image/*" id="photoFile" required><img id="photoPrev" alt="" hidden><span id="photoPickText">Elegir foto</span></label>
         <label for="photoCap">Descripción (opcional)</label>
-        <input id="photoCap" type="text" maxlength="200">
+        <input id="photoCap" type="text" maxlength="200" autocomplete="off" enterkeyhint="next">
         <label for="photoDate">Fecha</label>
         <input id="photoDate" type="date" required>
         <button class="primary" type="submit" id="photoSave">Guardar foto</button>
@@ -479,7 +486,7 @@
     <div class="panel" id="p-moment">
       <form id="momentForm">
         <label for="momTitle">¿Qué pasó?</label>
-        <input id="momTitle" type="text" maxlength="80" placeholder="Nuestro primer viaje" required>
+        <input id="momTitle" type="text" maxlength="80" placeholder="Nuestro primer viaje" required autocomplete="off" enterkeyhint="next">
         <label for="momDate">Fecha</label>
         <input id="momDate" type="date" required>
         <label for="momNote">Nota (opcional)</label>
@@ -491,13 +498,13 @@
 
     <div class="panel" id="p-write">
       <form id="writeForm">
-        <div class="seg seg3" role="tablist" id="writeSeg">
+        <div class="seg seg3" role="tablist" id="writeSeg" aria-label="Tipo de carta">
           <button type="button" role="tab" data-kind="fecha" aria-selected="true">Con fecha</button>
           <button type="button" role="tab" data-kind="cuando" aria-selected="false">Momento</button>
           <button type="button" role="tab" data-kind="nota" aria-selected="false">Sorpresa</button>
         </div>
         <p class="hint" id="writeHint"></p>
-        <div id="wTitleBox"><label for="wTitle">Título</label><input id="wTitle" type="text" maxlength="80" placeholder="Para tu cumpleaños"></div>
+        <div id="wTitleBox"><label for="wTitle">Título</label><input id="wTitle" type="text" maxlength="80" placeholder="Para tu cumpleaños" autocomplete="off" enterkeyhint="next"></div>
         <div id="wDateBox"><label for="wDate">Se puede abrir el</label><input id="wDate" type="date"></div>
         <div id="wWhenBox" hidden><label for="wWhen">Ábrela…</label><select id="wWhen"></select></div>
         <label for="wBody">Mensaje</label>
@@ -524,11 +531,11 @@
     <div class="panel" id="p-wish">
       <form id="wishForm">
         <label for="wishTitle">¿Qué te gustaría?</label>
-        <input id="wishTitle" type="text" maxlength="100" required>
+        <input id="wishTitle" type="text" maxlength="100" required autocomplete="off" enterkeyhint="next">
         <label for="wishLink">Link (opcional)</label>
         <input id="wishLink" type="text" maxlength="1000" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Pega el link de la tienda">
         <label for="wishNote">Detalles (talla, color…)</label>
-        <input id="wishNote" type="text" maxlength="300">
+        <input id="wishNote" type="text" maxlength="300" autocomplete="off" enterkeyhint="next">
         <button class="primary" type="submit">Guardar deseo</button>
       </form>
     </div>
@@ -552,7 +559,7 @@
         <label for="meetAt">Día y hora</label>
         <input id="meetAt" type="datetime-local" required>
         <label for="meetNoteIn">Nota (opcional)</label>
-        <input id="meetNoteIn" type="text" maxlength="60" placeholder="Cena en mi casa, paso por ti…">
+        <input id="meetNoteIn" type="text" maxlength="60" placeholder="Cena en mi casa, paso por ti…" autocomplete="off" enterkeyhint="next">
         <button class="primary" type="submit">Guardar</button>
       </form>
       <p class="hint">Aparece una cuenta regresiva en el inicio de los dos.</p>
@@ -568,15 +575,15 @@
       <details class="secBox addBox" id="moneyAdd"><summary>Agregar un gasto</summary>
       <form id="moneyForm">
         <label for="mTitle">¿En qué?</label>
-        <input id="mTitle" type="text" maxlength="80" placeholder="Cena, súper, gasolina…" required>
+        <input id="mTitle" type="text" maxlength="80" placeholder="Cena, súper, gasolina…" required autocomplete="off" enterkeyhint="next">
         <label for="mAmount">Cuánto</label>
         <input id="mAmount" type="text" inputmode="decimal" placeholder="$0.00" autocomplete="off" required>
         <label for="mDate">Fecha</label>
         <input id="mDate" type="date">
-        <p class="lbl">¿Quién pagó?</p>
-        <div class="seg" role="radiogroup" id="mPaid"><button type="button" role="radio" data-v="me" aria-checked="true" aria-selected="true">Yo</button><button type="button" role="radio" data-v="them" aria-checked="false" aria-selected="false" id="mPaidThem">Mi pareja</button></div>
-        <p class="lbl">¿Cómo se divide?</p>
-        <div class="seg" role="radiogroup" id="mSplit"><button type="button" role="radio" data-v="mitad" aria-checked="true" aria-selected="true">Mitad y mitad</button><button type="button" role="radio" data-v="todo" aria-checked="false" aria-selected="false">Lo debe el otro</button></div>
+        <p class="lbl" id="mPaidLbl">¿Quién pagó?</p>
+        <div class="seg" role="radiogroup" id="mPaid" aria-labelledby="mPaidLbl"><button type="button" role="radio" data-v="me" aria-checked="true" aria-selected="true">Yo</button><button type="button" role="radio" data-v="them" aria-checked="false" aria-selected="false" id="mPaidThem">Mi pareja</button></div>
+        <p class="lbl" id="mSplitLbl">¿Cómo se divide?</p>
+        <div class="seg" role="radiogroup" id="mSplit" aria-labelledby="mSplitLbl"><button type="button" role="radio" data-v="mitad" aria-checked="true" aria-selected="true">Mitad y mitad</button><button type="button" role="radio" data-v="todo" aria-checked="false" aria-selected="false">Lo debe quien no pagó</button></div>
         <button class="primary" type="submit">Agregar gasto</button>
       </form>
       </details>
@@ -594,26 +601,27 @@
     </div>
 
     <div class="panel" id="p-settings">
+      <div class="box" id="inviteBox">
+        <h3 class="boxT">Código para tu pareja</h3>
+        <p class="code" id="code"></p>
+        <p class="hint">Tu pareja crea su cuenta, toca "Tengo un código" y lo escribe (con o sin guion).</p>
+        <button class="primary ghost" type="button" id="codeShare">Compartir código</button>
+      </div>
       <form id="setForm">
         <label for="myName">Tu nombre o apodo</label>
-        <input id="myName" type="text" maxlength="30" required>
+        <input id="myName" type="text" maxlength="30" autocomplete="nickname" autocapitalize="words" pattern=".*\S.*" title="Escribe al menos una letra" enterkeyhint="done" required>
         <label for="startIn">Juntos desde</label>
         <input id="startIn" type="date" required>
         <button class="primary" type="submit">Guardar</button>
       </form>
       <div class="box">
-        <b>Notificaciones</b>
-        <p class="hint" id="pushState"></p>
+        <h3 class="boxT">Notificaciones</h3>
+        <p class="hint" id="pushState" aria-live="polite"></p>
         <button class="primary" type="button" id="pushBtn">Activar notificaciones</button>
       </div>
-      <div class="box" id="inviteBox">
-        <b>Código para tu pareja</b>
-        <p class="code" id="code"></p>
-        <p class="hint">Tu pareja crea su cuenta, toca "Tengo un código" y lo escribe.</p>
-      </div>
       <div class="box">
-        <b>Candado de Privado</b>
-        <p class="hint" id="lockState"></p>
+        <h3 class="boxT">Candado de Privado</h3>
+        <p class="hint" id="lockState" aria-live="polite"></p>
         <button class="primary" type="button" id="lockReset">Cambiar PIN</button>
         <button class="primary ghost" type="button" id="bioToggle" hidden></button>
       </div>

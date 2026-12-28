@@ -138,6 +138,67 @@ li.none::before,.empty::before{content:"";display:block;flex:none;width:76px;hei
 @media (prefers-reduced-motion:reduce){
   .beat,.env.ready .envIc{animation:none}
   #s-loading{animation-name:fade}
-  .menu>button,.list>li,.feed>li,.letters>li,.cal>li{animation:none}
+  /* mismos selectores que la entrada escalonada: con menos especificidad no la apagaba */
+  .menu>button,.list>li:not(.justdone):not(.new),.feed>li:not(.new),.letters>li,.cal>li{animation:none}
   .sub::before{transition:none}
+}
+
+/* ---------- 14. Tocar y leer ---------- */
+/* todo lo que se toca mide al menos 44px (se carga después de cuidado.css) */
+label.check,.lnk,.ck-chip:not(.ro),.ck-lh button,.ck-today .seg button,.ck-legend .link,.recipeItem .cookBtn{min-height:44px}
+.lnk{display:inline-flex;align-items:center;justify-content:center;min-width:44px}
+.sheet .list a:not(.lnk),.sheet .hint a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+.cyc input[type=file]::file-selector-button{min-height:44px}
+/* calendario en 320px: la tarjeta usa el margen de la pantalla para que cada día mida ~44px */
+@media (max-width:340px){
+  .ck-cal{margin-left:-8px;margin-right:-8px;padding-left:1px;padding-right:1px}
+  .ck-grid{gap:2px 0}
+  .ck-head,.ck-legend{padding:0 7px}
+}
+/* foco visible con teclado, también en lo que no es botón ni campo de texto */
+summary:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,.pickPhoto:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+/* respuesta al tocar */
+.hoyItem,.ck-nav,.todayRow{transition:transform 160ms var(--ease-out)}
+.hoyItem:active:not(:disabled),.ck-nav:active:not(:disabled),.today>.todayRow:active{transform:scale(.98)}
+.ping:disabled{opacity:.6}
+
+/* ---------- 15. La hoja no arrastra el fondo ---------- */
+html:has(.overlay.open),html:has(.surprise.open){overflow:hidden}
+.overlay,.surprise,.note .body{overscroll-behavior:contain}
+
+/* ---------- 16. Pantallas angostas, textos largos y orillas ---------- */
+.screen{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#names,.quote,.q,.mood b,.mood .nm,.feed .t,.hoyItem .hoyT{overflow-wrap:anywhere}
+.moods{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hoyItem .hoyT{min-width:0}
+/* al enfocar un campo, que no quede pegado a la barra ni al encabezado */
+input,textarea,select{scroll-margin:90px 0 130px}
+@media (max-width:360px){
+  .screen{padding-left:12px;padding-right:12px}
+  .mood{padding:12px}
+}
+@media (max-width:340px){
+  #names{font-size:19px}
+  .acc{padding-left:8px;padding-right:6px;font-size:12.5px}
+}
+
+/* ---------- 17. Acceso y pareja ---------- */
+#joinCode{font-family:ui-monospace,SFMono-Regular,monospace;text-transform:uppercase;letter-spacing:.14em}
+#joinCode::placeholder{font-family:system-ui,-apple-system,sans-serif;text-transform:none;letter-spacing:normal}
+.form .hint{margin-top:6px}
+#s-auth .msg:empty,#setupMsg:empty{min-height:0;margin-top:0}
+.boxT{font-size:16px;font-weight:700}
+#inviteBox{margin-bottom:12px}
+noscript p{padding:40px 20px;text-align:center}
+
+/* ---------- 18. Inicio: sin barra vacía ni ilustraciones repetidas ---------- */
+.cdoHome:not(:has(>div>div:not([hidden])>.cdoLine:not(:empty))){display:none}
+.mood.empty::before,#lettersOut li.none::before,#likesFromMe li.none::before,#wishMine li.none::before,.routineBox li.none::before{display:none}
+
+/* ---------- 19. Preferencias del teléfono ---------- */
+@media (prefers-contrast:more){
+  :root{--soft:rgba(255,255,255,.94);--line:rgba(255,255,255,.45)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .glass,.tabbar{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
