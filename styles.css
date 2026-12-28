@@ -709,3 +709,28 @@ details.addBox[open] > summary{margin-bottom:10px}
 .qDay>b{display:block;font-size:15px;line-height:1.35;margin-top:2px}
 .qDay .ans{margin-top:8px}
 .ans p{white-space:pre-wrap}
+/* m1-ciclo */
+.ck-d.maybe{outline:1.5px dotted rgba(127,224,184,.8);outline-offset:-4px}
+.ck-legend i.rng{background:rgba(255,122,156,.28)}
+.ck-legend i.maybe{outline:1.5px dotted #7fe0b8;outline-offset:-2px}
+.ck-legend i.lg{width:5px;height:5px;border-radius:50%;background:#fff}
+.ck-legend .link{min-height:44px;margin-top:0;margin-bottom:0}
+.ck-today .seg button,.ck-today .seg.ck-lh button{min-height:44px}
+.ck-today .seg button{white-space:normal;line-height:1.15}
+.ck-chip{min-height:44px}
+.ck-chip.ro{min-height:32px}
+.cyc .seg button{white-space:normal;line-height:1.15}
+.cyc .check{min-height:44px;line-height:1.35}
+.cyc .check input{flex:none}
+.cyc .list .check{flex:1;min-width:0;overflow-wrap:anywhere}
+.ck-note,.ck-quote{overflow-wrap:anywhere}
+.ck-pre{font-family:inherit;font-size:13px;line-height:1.5;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.ck-guide summary:focus-visible,.ck-d:focus-visible,.ck-chip:focus-visible,.ck-nav:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ck-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--soft)}
+.ck-undo:empty{display:none}
+.ck-undo:not(:empty){margin-top:10px;padding:8px 8px 8px 14px;border-radius:16px;background:rgba(255,255,255,.08);animation:ck-in 240ms cubic-bezier(0.23,1,0.32,1)}
+.ck-undo .primary{min-height:44px}
+@keyframes ck-in{from{opacity:0;transform:translateY(6px)}}
+.ck-tel{display:inline-block;padding:14px 4px;margin:-14px 0;color:var(--accent);font-weight:600;white-space:nowrap}
+.ck-intro2 .hint,.cyc>.q{text-wrap:balance}
+@media (prefers-reduced-motion:reduce){.ck-d,.ck-chip{transition:none}.ck-d:active,.ck-chip:active{transform:none}.ck-undo:not(:empty){animation:none}}

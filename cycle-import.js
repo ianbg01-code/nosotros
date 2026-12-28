@@ -12,8 +12,8 @@ export function ymd(y, m, d, today) {
 }
 const NUM = '(\\d{1,2})[/.\\-](\\d{1,2})[/.\\-](\\d{4}|\\d{2})';
 const SEP = '\\s*(?:-|–|—|\\bal\\b|\\ba\\b|\\bhasta\\b)\\s*';
-// Devuelve [[inicio, fin|null], ...]
-export function parseText(text, today) {
+// Devuelve [[inicio, fin|null], ...]. En `rest` (opcional) se juntan los pedazos con números que no se entendieron.
+export function parseText(text, today, rest) {
   let s = ' ' + text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'') + ' ';
   const out = [];
   const take = (re, fn) => { s = s.replace(new RegExp(re, 'g'), (...a) => { const r = fn(a); if (!r || !r[0]) return a[0]; out.push(r); return ' ; '; }); };
@@ -22,12 +22,21 @@ export function parseText(text, today) {
   take(`(?<!\\d)(\\d{4})-(\\d{2})-(\\d{2})(?:${SEP}(\\d{4})-(\\d{2})-(\\d{2}))?`, a => rng(ymd(a[1],a[2],a[3],today), a[4] ? ymd(a[4],a[5],a[6],today) : null));
   take(`(?<!\\d)${NUM}(?:${SEP}${NUM})?(?!\\d)`, a => rng(ymd(a[3],a[2],a[1],today), a[4] ? ymd(a[6],a[5],a[4],today) : null));
   take(`(?<!\\d)(\\d{1,2})\\s*(?:de\\s+)?${M}\\b\\.?${SEP}(\\d{1,2})\\s*(?:de\\s+)?${M}\\b\\.?(?:,?\\s*(?:de(?:l)?\\s+)?(\\d{4}))?`, a => { const b = ymd(a[5],mm(a[4]),a[3],today); if (!b) return null; let st = ymd(b.slice(0,4),mm(a[2]),a[1],today); if (!st || st > b) st = ymd(+b.slice(0,4)-1,mm(a[2]),a[1],today); return rng(st,b); });
+  // "5, 6 y 7 de marzo": cada día de la lista cuenta
+  s = s.replace(new RegExp(`(?<![\\d/.-])(?<!(?:\\bal|\\ba|\\bhasta|-|–|—)\\s*)((?:\\d{1,2}\\s*(?:,|\\by\\b|\\be\\b)\\s*)+\\d{1,2})\\s*(?:de\\s+)?${M}\\b\\.?(?:,?\\s*(?:de(?:l)?\\s+)?(\\d{4}))?`, 'g'), (all, list, mes, year) => {
+    const found = list.split(/\D+/).map(d => ymd(year, mm(mes), d, today));
+    if (found.some(x => !x)) return all;
+    found.forEach(x => out.push([x, null]));
+    return ' ; ';
+  });
   take(`(?<![\\d/])(\\d{1,2})${SEP}(\\d{1,2})\\s*(?:de\\s+)?${M}\\b\\.?(?:,?\\s*(?:de(?:l)?\\s+)?(\\d{4}))?`, a => { const b = ymd(a[4],mm(a[3]),a[2],today); return b ? rng(ymd(b.slice(0,4),mm(a[3]),a[1],today), b) : null; });
   take(`(?<![\\d/])(\\d{1,2})\\s*(?:de\\s+)?${M}\\b\\.?(?:,?\\s*(?:de(?:l)?\\s+)?(\\d{4}))?`, a => [ymd(a[3],mm(a[2]),a[1],today), null]);
   take(`\\b${M}\\b\\.?\\s+(\\d{1,2})(?:${SEP}(\\d{1,2}))?(?!\\d)(?:,?\\s*(\\d{4}))?`, a => rng(ymd(a[4],mm(a[1]),a[2],today), a[3] ? ymd(a[4],mm(a[1]),a[3],today) : null));
+  if (rest) for (const x of s.split(/[\n;]+|,(?!\d)/)) { const t = x.replace(/\s+/g, ' ').trim(); if (/\d/.test(t)) rest.push(t.slice(0, 40)); }
   return out;
 }
-export function group(ranges, existing = [], today) {
+// info (opcional): [{ day, title, doubt }] de eventos de calendario, para mostrar de dónde salió cada fecha.
+export function group(ranges, existing = [], today, info = []) {
   const set = new Set();
   for (const [a,b] of ranges) { let d = a; for (let i = 0; i < 15 && d <= (b||a) && d <= today; i++) { set.add(d); d = addDays(d,1); } }
   const runs = [];
@@ -39,17 +48,25 @@ export function group(ranges, existing = [], today) {
     else if (between(p.start, p.end) + 1 > 10) row.flag = 'largo';
     else if ((prev && between(prev, p.start) < 15) || existing.some(x => Math.abs(between(x.start_date, p.start)) < 15)) row.flag = 'cerca';
     if (!row.flag || row.flag === 'ya') prev = p.start;
+    const from = info.filter(x => x.day >= p.start && x.day <= p.end);
+    if (from.length) {
+      row.title = [...new Set(from.map(x => x.title))].slice(0, 2).join(', ');
+      if (!row.flag && from.every(x => x.doubt)) row.flag = 'duda';
+    }
     return row;
   });
 }
 export const WORDS = /(\bperiodo\b|\bperiod\b|\bregla\b|menstrua|menses|\bsangrado\b|me bajo\b|\bandres\b|🩸)/;
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+// Coincidencias claras; lo demás ("Comida con Andrés", "cambiar la regla") se muestra sin marcar.
+const SURE = /🩸|menstrua|menses|\bsangrado\b|me bajo\b|^\W*(mi |el |la )?(periodo|period|regla)( (dia \d+|inicio|fin|starts?|ends?))?[^a-z0-9]*$/u;
 export function parseICS(text, today, words = WORDS) {
-  const out = []; let recurring = 0, total = 0;
+  const out = [], info = []; let recurring = 0, total = 0;
   const body = text.replace(/\r?\n[ \t]/g, '').replace(/\r/g, '');
   for (const ev of body.split('BEGIN:VEVENT').slice(1)) {
     const prop = k => ev.match(new RegExp('^' + k + '(?:;[^:\\n]*)?:(.*)$', 'm'))?.[1].trim();
-    if (!words.test(norm(prop('SUMMARY') || ''))) continue;
+    const title = (prop('SUMMARY') || '').replace(/\\([,;\\])/g, '$1');
+    if (!words.test(norm(title))) continue;
     total++;
     if (prop('RRULE')) { recurring++; continue; }
     const day = v => { const m = v?.match(/^(\d{4})(\d\d)(\d\d)(T(\d\d)(\d\d)(\d\d)Z)?/); if (!m) return null;
@@ -60,8 +77,9 @@ export function parseICS(text, today, words = WORDS) {
     let b = day(rawEnd);
     if (b && !rawEnd.includes('T')) b = addDays(b, -1); // día completo: DTEND es exclusivo
     out.push([a, b && b > a && between(a,b) <= 14 ? b : null]);
+    info.push({ day: a, title: title.slice(0, 40), doubt: !SURE.test(norm(title)) });
   }
-  return { ranges: out, total, recurring };
+  return { ranges: out, total, recurring, info };
 }
 export function parseJSON(obj, today) {
   const day = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0,10) : null;

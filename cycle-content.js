@@ -1,4 +1,4 @@
-// Contenido por fase (es-MX). "her" = para ella; "him" = para su pareja. Los textos sirven a distancia.
+// Contenido por fase (es-MX). "her" = para ella; "him" = para su pareja. Viven en la misma ciudad: los planes son para verse.
 export const CONTENT = {
   menstrual: {
     why: ['Al empezar el periodo están bajos el estrógeno y la progesterona, y se desprende la capa interna del útero.',
@@ -12,9 +12,9 @@ export const CONTENT = {
     him: ['Pregunta una sola cosa concreta: "¿quieres compañía, distracción o que te deje descansar?"',
       'Ofrece quitarle algo de encima: pedirle comida o mover un plan para otro día.',
       'No midas su dolor ni digas "es normal". Créele.',
-      'Si la llamada se alarga y la notas cansada, propón colgar sin reproches.',
-      'Si están juntos y ella quiere: bolsa caliente lista o masaje suave en la espalda baja.'],
-    plans: ['Ver la misma película en videollamada', 'Mandarle su comida favorita', 'Llamada corta y tranquila antes de dormir', 'Audio largo contándole tu día, sin esperar respuesta'],
+      'Si la notas cansada, propón dejar el plan corto y sin reproches.',
+      'Si ella quiere: llega con la bolsa caliente lista o dale un masaje suave en la espalda baja.'],
+    plans: ['Ver una película en su casa, bien tapados', 'Llevarle su comida favorita', 'Visita corta y tranquila, sin planes', 'Si hoy no se ven, un audio contándole tu día sin esperar respuesta'],
     msgs: ['Hoy no tienes que hacer nada por mí. Aquí estoy.', '¿Te mando algo rico o prefieres descansar?', 'Pensando en ti. No hace falta que contestes.'],
   },
   folicular: {
@@ -22,8 +22,8 @@ export const CONTENT = {
       'Algunas personas notan más energía en estos días; otras no notan cambios.',
       'Es la etapa que más cambia de largo: por eso las fechas pueden moverse.'],
     her: ['Si traes energía, es buen momento para algo que tengas pendiente.', 'Aprovecha para retomar ejercicio a tu ritmo.', 'Si te sientes igual que siempre, también es normal.'],
-    him: ['No des por hecho cómo está: pregúntale de qué tiene ganas.', 'Propón algo nuevo y deja que ella decida.', 'Pregúntale por un proyecto suyo y escucha sin corregir.', 'Planeen juntos la próxima visita.'],
-    plans: ['Probar la misma receta nueva, cada quien en su casa', 'Armar el plan de la próxima visita', 'Clase o taller en línea juntos', 'Salir a caminar y mandarse fotos'],
+    him: ['No des por hecho cómo está: pregúntale de qué tiene ganas.', 'Propón algo nuevo y deja que ella decida.', 'Pregúntale por un proyecto suyo y escucha sin corregir.', 'Planeen juntos la próxima salida.'],
+    plans: ['Cocinar juntos una receta nueva', 'Armar el plan del próximo fin de semana', 'Clase o taller juntos', 'Salir a caminar a un lugar que no conozcan'],
     msgs: ['¿Qué se te antoja hacer esta semana?', 'Tengo una idea para el fin, ¿te late?', 'Cuéntame en qué andas, quiero saber.'],
   },
   fertil: {
@@ -32,7 +32,7 @@ export const CONTENT = {
       'Algunas notan flujo más claro y elástico, o una molestia leve de un lado del abdomen.'],
     her: ['Si no buscan un embarazo, usen protección todos los días, no solo estos: esta app no es anticonceptivo.', 'Si tienes dolor fuerte o raro, consúltalo.'],
     him: ['La protección es responsabilidad de los dos: háblenlo sin presión.', 'Este dato no es una señal de que ella "tenga ganas". Pregunta y respeta.', 'Buen momento para una cita, si a ella le late.'],
-    plans: ['Cita por videollamada con la misma cena', 'Escuchar juntos una lista de canciones', 'Juego en línea', 'Escribirle una carta en la app'],
+    plans: ['Cena en un lugar que ella quiera probar', 'Escuchar juntos una lista de canciones', 'Paseo sin prisa al atardecer', 'Escribirle una carta en la app'],
     msgs: ['Quiero una cita contigo esta semana, ¿cuándo puedes?', 'Me acordé de ti hoy.', '¿Qué fue lo mejor de tu día?'],
   },
   lutea: {
@@ -41,7 +41,7 @@ export const CONTENT = {
       'Puede haber más hambre o antojos.'],
     her: ['Dormir en un cuarto fresco puede ayudar.', 'Comer a tus horas, con algo de proteína y fibra, ayuda con los antojos.', 'Unos 30 minutos de movimiento casi todos los días pueden reducir molestias premenstruales.', 'Está bien ir más lento.'],
     him: ['Respeta su hora de dormir.', 'Los antojos no se comentan; si quieres, se mandan.', 'Pregunta "¿cómo te ayudo esta semana?" y haz lo que diga.', 'Confirma planes con tiempo y deja salida para cambiarlos.'],
-    plans: ['Cocinar lo mismo y cenar en llamada', 'Serie que ella elija', 'Juego de preguntas de la app', 'Mandarle un postre'],
+    plans: ['Cocinar juntos y cenar en casa', 'Serie que ella elija', 'Juego de preguntas de la app', 'Llevarle un postre'],
     msgs: ['¿Cómo te ayudo esta semana?', 'Si hoy quieres dormir temprano, todo bien. Te quiero.', 'Elige tú la serie, yo me apunto.'],
   },
   premenstrual: {
@@ -50,31 +50,46 @@ export const CONTENT = {
       'Si cada mes el ánimo te impide hacer tu vida, puede ser TDPM: existe y tiene tratamiento.'],
     her: ['Menos sal y cafeína puede ayudar si notas hinchazón o mal sueño.', 'Respiración lenta, yoga o una caminata pueden bajar la tensión.', 'Ten a la mano lo que vas a necesitar.', 'Los suplementos tienen poca evidencia; pregunta antes de tomar uno.'],
     him: ['No digas "seguro es tu periodo". Lo que siente es real, venga de donde venga.', 'Si no es urgente, deja la discusión para otro día; si es importante para ella, escúchala hoy.', 'Escucha primero; pregunta si quiere soluciones.', 'Un detalle sin que lo pida pesa mucho.'],
-    plans: ['Noche tranquila en llamada', 'Ver su película de siempre', 'Mandarle chocolate o té', 'Audio con tres cosas que admiras de ella'],
+    plans: ['Noche tranquila en casa', 'Ver su película de siempre', 'Llevarle chocolate o té', 'Decirle en persona tres cosas que admiras de ella'],
     msgs: ['No tienes que estar bien para hablar conmigo.', '¿Quieres que escuche o que te ayude a resolver?', 'Aquí estoy, como sea que estés.'],
   },
   tarde: {
     why: ['Estrés, viajes, cambios de sueño o de peso, enfermedades y medicamentos pueden mover el ciclo.', 'También puede ser un embarazo.', 'La app estima: un ciclo distinto de vez en cuando es común.'],
     her: ['Si hay posibilidad de embarazo, una prueba es confiable desde el primer día de retraso.', 'Si ya te bajó y no lo anotaste, regístralo.', 'Si faltan 3 periodos seguidos, ve con tu médica.'],
-    him: ['No preguntes a cada rato. Una vez, con calma: "¿cómo estás con esto?"', 'Si hay posibilidad de embarazo, di que lo enfrentan juntos y ofrece pagar la prueba.', 'Sin bromas sobre embarazo.', 'Ofrece acompañarla (aunque sea en llamada) a la cita.'],
-    plans: ['Algo tranquilo que ella elija', 'Llamada sin prisa'],
+    him: ['No preguntes a cada rato. Una vez, con calma: "¿cómo estás con esto?"', 'Si hay posibilidad de embarazo, di que lo enfrentan juntos y ofrece pagar la prueba.', 'Sin bromas sobre embarazo.', 'Ofrece acompañarla a la cita.'],
+    plans: ['Algo tranquilo que ella elija', 'Caminata corta y sin prisa'],
     msgs: ['Sea lo que sea, estoy contigo.', '¿Quieres hablarlo o prefieres distraerte?'],
+  },
+  normal: {
+    why: ['Con anticonceptivos hormonales el ciclo lo marca el método: no hay ovulación ni días fértiles que estimar.',
+      'El sangrado puede ser más ligero, moverse o no llegar. Si cambia de golpe o te preocupa, consúltalo.'],
+    her: ['Toma o cambia tu método a la hora y el día que te toca.', 'Si se te olvidó una toma, sigue las instrucciones de la caja o pregunta a tu médica.', 'Anota cómo te sientes: ayuda a ver si el método te cae bien.'],
+    him: ['Pregúntale cómo se ha sentido esta semana y escucha.', 'El cuidado es de los dos: acompáñala si quiere revisar su método.'],
+    plans: ['Algo que a los dos les guste, sin prisa', 'Salir a caminar y platicar'],
+    msgs: ['¿Cómo te has sentido estos días?', 'Me dieron ganas de verte.', 'Cuéntame algo bueno de tu día.'],
+  },
+  pausa: {
+    why: ['La estimación está en pausa, así que no se calculan fechas ni fases.'],
+    her: ['Cuando quieras volver a ver fechas, cambia el modo a Normal en "Compartir y ajustes".', 'Mientras tanto puedes seguir anotando cómo te sientes.'],
+    him: ['Pregúntale directamente cómo está y qué necesita.'],
+    plans: ['Un rato juntos sin prisa'],
+    msgs: ['¿Cómo estás hoy?', 'Aquí estoy para lo que necesites.'],
   },
   sin_datos: {
     why: ['Ahora no hay datos suficientes o constantes para estimar fechas.'],
     her: ['Anota el primer día de tu próximo periodo y las fechas pasadas que recuerdes.'],
     him: ['Pregúntale directamente cómo está.'],
-    plans: ['Una llamada sin prisa'],
+    plans: ['Un rato juntos sin prisa'],
     msgs: ['¿Cómo estás hoy?'],
   },
 };
 // Si ella comparte lo que registró, van antes que los consejos de fase (para "him").
 export const HELP_TIPS = {
-  abrazo: 'Pidió un abrazo. Si están lejos: videollamada o un audio cariñoso ya.',
+  abrazo: 'Pidió un abrazo. Ve a dárselo si puedes; si hoy no, márcale o mándale un audio cariñoso.',
   platicar: 'Quiere platicar. Busca un rato sin hacer otra cosa y deja que hable.',
   espacio: 'Quiere espacio. Un mensaje corto ("aquí estoy") y no insistas.',
   distraccion: 'Quiere distraerse: un juego, un video chistoso o cuéntale algo tuyo.',
-  antojo: 'Trae antojo. Pregúntale cuál y, si puedes, mándaselo.',
+  antojo: 'Trae antojo. Pregúntale cuál y, si puedes, llévaselo.',
   descanso: 'Necesita descansar. Mueve planes sin hacerla sentir mal.',
 };
 export const SYM_TIPS = {
@@ -82,7 +97,7 @@ export const SYM_TIPS = {
   triste: 'Hoy está triste. No intentes arreglarlo de inmediato: escucha.',
   ansiosa: 'Se siente ansiosa. Habla despacio y pregunta qué le ayuda.',
   irritable: 'Anda irritable. No lo tomes personal ni se lo señales.',
-  cansada: 'Está cansada. Llamada corta y sin planes grandes.',
+  cansada: 'Está cansada. Visita corta o descanso, sin planes grandes.',
   sueno_malo: 'Durmió mal. Hoy no es día de desvelarse.',
 };
 export const SIGNALS = {

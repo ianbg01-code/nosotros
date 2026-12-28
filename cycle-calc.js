@@ -43,7 +43,7 @@ export function predict(days, today, mode = 'normal') {
   else if (fertile && today >= fertA && today <= fertB) phase = 'fertil';
   else if (fertile && today < fertA) phase = 'folicular';
   else if (fertile) phase = 'lutea';
-  else phase = 'sin_datos';
+  else phase = 'normal'; // modo hormonal: sin fases fértiles, pero sí hay fechas
   return { ...base, predictable:true, len, r, next, nextLo, nextHi, ovu, fertA, fertB, wideA, wideB, confidence, irregular, late, phase };
 }
 
