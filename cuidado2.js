@@ -10,7 +10,12 @@ export const MISSING = 'Esta parte aún se está preparando. Vuelve en un ratito
 const ME = () => S.user.id;
 const THEM = () => { const p = C.partner(); return p ? p.user_id : null; };
 const fail = e => C.toast(C.errText(e));
-const needs = e => /check constraint|kind_check|does not exist|schema cache|Could not find|bucket/i.test((e && e.message) || '') ? C.toast(MISSING) : fail(e);
+// Solo es "falta la tabla" si la base lo dice; un fallo de red o de permisos no lo es.
+export const isMissing = e => /does not exist|schema cache|Could not find|42P01|PGRST20|kind_check|Bucket not found/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || ''));
+const OFFLINE = 'No se pudo cargar. Revisa tu conexión.';
+const needs = e => isMissing(e) ? C.toast(MISSING) : fail(e);
+// Para load(): tabla faltante = null (aviso); otro error se lanza y se conserva lo que ya había.
+const bad = e => { if (isMissing(e)) return null; throw e; };
 const money = n => (+n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 const dstr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
@@ -32,9 +37,11 @@ export function weekKey() {
 }
 // Envuelve una hoja: si no hay datos muestra el aviso; con quiet no muestra aviso (Inicio).
 export function gate(body, quiet) {
-  const miss = el('p', 'hint notice', MISSING), inner = el('div');
-  miss.hidden = true; body.append(miss, inner);
-  inner.gate = ok => { miss.hidden = ok || !!quiet; inner.hidden = !ok; };
+  const miss = el('p', 'hint notice', MISSING), inner = el('div'), retry = el('button', 'primary ghost retryBtn', 'Reintentar');
+  retry.type = 'button'; retry.onclick = () => C.busy(retry, async () => { C.refreshSoon(); await new Promise(r => setTimeout(r, 900)); });
+  miss.hidden = retry.hidden = true; body.append(miss, retry, inner);
+  // off: hubo un fallo pasajero (red) y no hay datos previos; no es que falte la tabla.
+  inner.gate = (ok, off) => { miss.textContent = off ? OFFLINE : MISSING; miss.hidden = ok || !!quiet; retry.hidden = ok || !off || !!quiet; inner.hidden = !ok; };
   return inner;
 }
 function home() {
@@ -78,6 +85,34 @@ function formRow(ph, max, btn, onSubmit) {
   return f;
 }
 
+// Deshacer: la pantalla ya muestra el cambio, pero se guarda hasta que pasan 5 s (o al salir de la app).
+// Así "Deshacer" funciona también donde la base no permite regresar un estado (vales).
+const esperando = new Set();
+export const isPending = key => esperando.has(key);
+let curUndo = null;
+export function later(key, msg, commit, redraw) {
+  if (curUndo) curUndo.run();
+  let bar = $('undoBar');
+  if (!bar) { bar = el('div', 'undoBar'); bar.id = 'undoBar'; bar.setAttribute('role', 'status'); document.body.append(bar); }
+  const txt = el('span', null, msg), b = el('button', null, 'Deshacer'); b.type = 'button';
+  bar.replaceChildren(txt, b);
+  esperando.add(key); redraw();
+  void bar.offsetWidth; bar.classList.add('show');
+  const me = {
+    end() { clearTimeout(me.t); if (curUndo === me) curUndo = null; bar.classList.remove('show'); },
+    async run() { me.end(); try { await commit(); } catch (e) { fail(e); } esperando.delete(key); C.refreshSoon(); },
+  };
+  me.t = setTimeout(me.run, 5000);
+  b.onclick = () => { me.end(); esperando.delete(key); redraw(); };
+  curUndo = me;
+}
+const flushUndo = () => { if (curUndo) curUndo.run(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushUndo(); });
+addEventListener('pagehide', flushUndo);
+// Botón de texto "Deshacer" para lo que sí se puede borrar después.
+const undoLink = fn => { const b = el('button', 'undoLink', 'Deshacer'); b.type = 'button'; b.onclick = () => C.busy(b, fn); return b; };
+const borrar = async (table, q) => { const { error } = await q(sb.from(table).delete()); if (error) needs(error); else C.refreshSoon(); };
+
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx);
   for (const f of FEATURES) {
@@ -91,15 +126,16 @@ export function setup(ctx) {
 }
 export async function load() {
   await Promise.all(FEATURES.map(async f => {
-    try { f.s = await f.load(); } catch (e) { f.s = null; console.warn('[cuidado]', f.id, e); }
-    // El detalle técnico va a la consola; la pantalla solo dice que la parte se está preparando.
-    if (!f.s && f.tables && f.tables.length) console.warn('[cuidado] sin datos de', f.id, '· tablas:', f.tables.join(', '), '· revisar schema6.sql / schema7.sql');
+    try { f.s = await f.load(); f.off = false; }
+    catch (e) { if (isMissing(e)) { f.s = null; f.off = false; } else f.off = true; console.warn('[cuidado]', f.id, e); }
+    // El detalle técnico va a la consola; la pantalla solo dice qué pasa.
+    if (!f.s && !f.off && f.tables && f.tables.length) console.warn('[cuidado] sin datos de', f.id, '· tablas:', f.tables.join(', '), '· revisar schema6.sql / schema7.sql');
   }));
 }
 export function render() {
   if (!S.members.length) return;
   for (const f of FEATURES) {
-    f.inner.gate(!!f.s); if (!f.s) continue;
+    f.inner.gate(!!f.s, f.off); if (!f.s) continue;
     try { f.render(f.s); } catch (e) { console.warn(f.id, e); }
     if (f.fold && !f.fold.dataset.set) { f.fold.dataset.set = '1'; const s = f.s, n = Array.isArray(s) ? s.length : (s.recipes || s.t || [1]).length; f.fold.open = !n; }
   }
@@ -124,8 +160,8 @@ FEATURES.push((() => {
   return {
     id: 'frasco', title: 'Frasco de gratitud', icon: 'i-jar', tables: ['thanks'],
     async load() {
-      const r = await sb.from('thanks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).limit(300);
-      return r.error ? null : r.data || [];
+      const r = await sb.from('thanks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).limit(1000);
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Una línea al día sobre algo que tu pareja hizo y agradeces. Se juntan en un frasco que se puede abrir.'));
@@ -133,10 +169,10 @@ FEATURES.push((() => {
       btn = el('button', 'primary', 'Guardar de hoy'); btn.type = 'submit';
       form.append(inp, btn);
       form.onsubmit = async e => {
-        e.preventDefault(); const text = inp.value.trim(); if (!text) return;
+        e.preventDefault(); const text = inp.value.trim(); if (!text) { C.toast('Escribe algo primero'); return; }
         await C.busy(btn, async () => {
           const { error } = await sb.from('thanks').upsert({ couple_id: S.me.couple_id, user_id: ME(), day: today(), text }, { onConflict: 'user_id,day' });
-          if (error) needs(error); else { delete inp.dataset.dirty; C.toast('Al frasco 🫙'); C.refreshSoon(); }
+          if (error) needs(error); else { delete inp.dataset.dirty; delete inp.dataset.typed; C.toast('Al frasco 🫙'); C.refreshSoon(); }
         });
       };
       inp.oninput = () => { inp.dataset.dirty = '1'; };
@@ -149,8 +185,10 @@ FEATURES.push((() => {
       btn.textContent = mine ? 'Actualizar la de hoy' : 'Guardar de hoy';
       jar.replaceChildren(el('p', 'hint', pn + ' ha puesto ' + C.plural(them.length, 'papelito', 'papelitos') + ' para ti.'));
       const open = el('button', 'primary ghost', 'Sacar un papelito'); open.type = 'button'; open.disabled = !them.length;
-      open.onclick = () => { const r = them[Math.floor(Math.random() * them.length)]; pick.textContent = '“' + r.text + '” · ' + nice(r.day); };
+      // No repite el papelito que acabas de leer.
+      open.onclick = () => { const o = them.filter(r => '“' + r.text + '” · ' + nice(r.day) !== pick.textContent), l = o.length ? o : them, r = l[Math.floor(Math.random() * l.length)]; pick.textContent = '“' + r.text + '” · ' + nice(r.day); };
       jar.append(open, pick);
+      if (mine) { const q = el('button', 'undoLink', 'Quitar la de hoy'); q.type = 'button'; q.onclick = async () => { if (!confirm('¿Quitar tu papelito de hoy?')) return; delete inp.dataset.dirty; inp.value = ''; await borrar('thanks', d => d.eq('user_id', ME()).eq('day', today())); }; jar.append(q); }
       list.replaceChildren(...(them.slice(0, 30).map(r => { const t = el('div', null, r.text); t.append(el('small', null, nice(r.day))); return li(t); })));
       if (!them.length) list.append(el('li', 'none', 'Aún no hay papelitos de ' + pn + '.'));
     },
@@ -170,7 +208,7 @@ FEATURES.push((() => {
     id: 'energia', quiet: true, mount: home, tables: [],
     async load() {
       const r = await sb.from('moods').select('user_id,energy').eq('couple_id', S.me.couple_id);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       const seg = el('div', 'seg energy'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tu energía hoy');
@@ -212,14 +250,15 @@ FEATURES.push((() => {
     if (!rows) return;
     const p = C.partner(), mt = (rows.find(r => r.user_id === ME()) || {}).tz || MYTZ(), pt = p && (rows.find(r => r.user_id === p.user_id) || {}).tz;
     const a = hhmm(mt), b = pt && hhmm(pt);
-    line.parentNode.hidden = !(a && b);
+    // Si marcan la misma hora (misma ciudad) no aporta nada.
+    line.parentNode.hidden = !(a && b && a !== b);
     if (a && b) line.textContent = '🕐 Tú ' + a + ' · ' + p.name + ' ' + b;
   };
   return {
     id: 'relojes', quiet: true, mount: home, tables: [],
     async load() {
       const r = await sb.from('members').select('user_id,tz').eq('couple_id', S.me.couple_id);
-      if (r.error) return null;
+      if (r.error) return bad(r.error);
       const tz = MYTZ(), me = r.data.find(m => m.user_id === ME());
       if (!saved && tz && me && me.tz !== tz) { saved = true; const u = await sb.from('members').update({ tz }).eq('user_id', ME()); if (!u.error) me.tz = tz; }
       return r.data;
@@ -251,8 +290,8 @@ FEATURES.push((() => {
     id: 'visitas', mount: () => { const d = el('div'); $('p-meet').append(d); return d; }, tables: [],
     async load() { return true; },
     build(root) {
-      root.append(sub('Cuando nos veamos'), el('p', 'hint', 'Cosas que quieren hacer en cuanto estén juntos.'),
-        formRow('Ir por tacos, abrazo largo…', 100, 'Agregar', async title => {
+      root.append(sub('Cuando nos veamos'), el('p', 'hint', 'Lo que quieren hacer la próxima vez que se vean.'),
+        formRow('Ir por tacos, ver una peli…', 100, 'Agregar', async title => {
           const { error } = await insertRow('plans', { title, kind: 'visita' });
           if (error) { needs(error); return false; } return true;
         }));
@@ -263,8 +302,8 @@ FEATURES.push((() => {
       ulist.replaceChildren(...items.map(p => {
         const ck = el('button', 'ck'); ck.type = 'button'; ck.innerHTML = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
         ck.setAttribute('aria-pressed', !!p.done_on); ck.setAttribute('aria-label', (p.done_on ? 'Hecho: ' : 'Marcar: ') + p.title);
-        ck.onclick = async () => { const { error } = await sb.from('plans').update({ done_on: p.done_on ? null : today() }).eq('id', p.id); if (error) fail(error); else C.refreshSoon(); };
-        const l = li(ck, el('div', 't', p.title), xBtn('Quitar ' + p.title, async () => { const { error } = await sb.from('plans').delete().eq('id', p.id); if (error) fail(error); else C.refreshSoon(); }));
+        ck.onclick = async () => { ck.setAttribute('aria-pressed', !p.done_on); const { error } = await sb.from('plans').update({ done_on: p.done_on ? null : today() }).eq('id', p.id); if (error) { ck.setAttribute('aria-pressed', !!p.done_on); fail(error); } else C.refreshSoon(); };
+        const l = li(ck, el('div', 't', p.title), xBtn('Quitar ' + p.title, async () => { if (!confirm('¿Quitar "' + p.title + '"?')) return; const { error } = await sb.from('plans').delete().eq('id', p.id); if (error) fail(error); else C.refreshSoon(); }));
         if (p.done_on) l.className = 'done'; return l;
       }));
       if (!items.length) ulist.append(el('li', 'none', 'Aún no hay nada en la lista.'));
@@ -296,6 +335,7 @@ FEATURES.push((() => {
       if (!weeks.has(w)) d.setDate(d.getDate() - 7);
       while (weeks.has(dstr(d))) { k++; d.setDate(d.getDate() - 7); }
       count.textContent = (k >= 2 ? 'Llevan ' + k + ' semanas seguidas 🔥 · ' : '') + 'Retos cumplidos en total: ' + mine.length;
+      if (cur && cur.user_id === ME()) done.append(' ', undoLink(() => borrar('plans', d => d.eq('id', cur.id))));
     },
   };
 })());
@@ -319,6 +359,7 @@ FEATURES.push((() => {
         const body = ta.value.trim(), p = C.partner(); if (!body || !p) { C.toast(p ? 'Escribe algo primero' : 'Falta tu pareja'); return; }
         if (!S.couple.start_date) { C.toast('Pon su fecha en Ajustes primero'); return; }
         const d = target(), open_at = dstr(d) + 'T09:00:00-06:00';
+        if (!confirm('Se guarda cerrada hasta el ' + C.fmtDay(d) + ' y ya no podrás cambiarla. ¿Guardar?')) return;
         const { error } = await insertRow('letters', { to_user: p.user_id, kind: 'carta', title: 'Cápsula del tiempo 🕰️', body, open_at });
         if (error) fail(error); else { ta.value = ''; C.toast('Cápsula guardada 🕰️'); C.refreshSoon(); }
       });
@@ -335,13 +376,17 @@ FEATURES.push((() => {
     id: 'esto', title: 'Esto o aquello', icon: 'i-swap', tables: ['choices'],
     async load() {
       const r = await sb.from('choices').select('user_id,idx,pick').eq('couple_id', S.me.couple_id);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Una a la vez. Lo que eligió tu pareja se ve cuando tú ya elegiste.'), list, score); },
     render(rows) {
       const pn = (C.partner() || {}).name || 'Tu pareja', both = [];
       const mine = i => rows.find(r => r.user_id === ME() && r.idx === i), theirs = i => rows.find(r => r.user_id !== ME() && r.idx === i);
-      const pick = async (i, k, b) => { b.closest('.estoCard')?.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k }); if (error) needs(error); else C.refreshSoon(); };
+      const pick = async (i, k, b) => {
+        const card = b.closest('.estoCard'); if (card.classList.contains('going')) return;
+        card.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k });
+        if (error && error.code !== '23505') { card.classList.remove('going'); needs(error); } else C.refreshSoon();
+      };
       // Primero los que tu pareja ya contestó (ves el resultado al momento), luego el resto en orden.
       const open = PARES.map((_, i) => i).filter(i => !mine(i)).sort((x, y) => (theirs(y) ? 1 : 0) - (theirs(x) ? 1 : 0));
       const done = PARES.length - open.length, kids = [];
@@ -375,7 +420,7 @@ FEATURES.push((() => {
       const cid = S.me.couple_id;
       const [q, a, g] = await Promise.all([sb.from('quiz_q').select('*').eq('couple_id', cid).order('id', { ascending: false }).limit(200),
         sb.from('quiz_a').select('*').eq('couple_id', cid), sb.from('quiz_guess').select('*').eq('couple_id', cid)]);
-      return q.error || a.error || g.error ? null : { q: q.data || [], a: a.data || [], g: g.data || [] };
+      return q.error || a.error || g.error ? bad(q.error || a.error || g.error) : { q: q.data || [], a: a.data || [], g: g.data || [] };
     },
     build(root) {
       root.append(el('p', 'hint', 'Escribe preguntas sobre ti con su respuesta. Tu pareja intenta adivinar y luego ve la correcta.'));
@@ -384,6 +429,7 @@ FEATURES.push((() => {
       const b = el('button', 'primary', 'Agregar pregunta'); b.type = 'submit'; f.append(qIn, aIn, b);
       f.onsubmit = async e => {
         e.preventDefault();
+        if (!qIn.value.trim() || !aIn.value.trim()) { C.toast('Escribe la pregunta y la respuesta'); return; }
         await C.busy(b, async () => {
           const { data, error } = await insertRow('quiz_q', { question: qIn.value.trim() }).select('id').single();
           if (error) { needs(error); return; }
@@ -407,7 +453,7 @@ FEATURES.push((() => {
         if (!mg) {
           const f = el('form', 'row'), i = el('input'); i.type = 'text'; i.maxLength = 100; i.placeholder = 'Tu respuesta'; i.setAttribute('aria-label', 'Tu respuesta'); i.required = true;
           const b = el('button', 'primary small', 'Adivinar'); b.type = 'submit'; f.append(i, b);
-          f.onsubmit = async e => { e.preventDefault(); await C.busy(b, async () => { const { error } = await insertRow('quiz_guess', { quiz_id: x.id, guess: i.value.trim() }); if (error) needs(error); else C.refreshSoon(); }); };
+          f.onsubmit = async e => { e.preventDefault(); if (!i.value.trim()) { C.toast('Escribe tu respuesta'); return; } await C.busy(b, async () => { const { error } = await insertRow('quiz_guess', { quiz_id: x.id, guess: i.value.trim() }); if (error && error.code !== '23505') needs(error); else { i.value = ''; C.refreshSoon(); } }); };
           row.append(f);
         } else {
           row.append(el('p', 'hint', 'Tú dijiste: ' + mg.guess), el('p', null, 'Respuesta: ' + (ans(x.id) || '…')));
@@ -423,7 +469,7 @@ FEATURES.push((() => {
       mineBox.replaceChildren(...mine.map(x => {
         const gs = g.find(y => y.quiz_id === x.id && y.user_id !== ME());
         const t = el('div', null, x.question); t.append(el('small', null, 'Respuesta: ' + (ans(x.id) || '') + (gs ? ' · ' + pn + ' dijo: ' + gs.guess + (gs.ok == null ? '' : gs.ok ? ' ✓' : ' ✗') : ' · sin adivinar')));
-        return ul(li(t, xBtn('Quitar pregunta', async () => { const { error } = await sb.from('quiz_q').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); })));
+        return ul(li(t, xBtn('Quitar pregunta: ' + x.question, async () => { if (!confirm('¿Quitar esta pregunta? También se borra lo que adivinó ' + pn + '.')) return; const { error } = await sb.from('quiz_q').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); })));
       }));
       if (!mine.length) mineBox.append(el('p', 'hint', 'Aún no escribes preguntas.'));
     },
@@ -433,13 +479,14 @@ FEATURES.push((() => {
 // ---------- Meta de ahorro ----------
 FEATURES.push((() => {
   let box;
-  const amt = v => { const n = parseMoney(v); return n && n < 1e6 ? n : null; };
+  const abiertas = new Set();
+  const sumar = rows => rows.reduce((s, y) => s + Math.round(y.amount * 100), 0) / 100;
   const numIn = ph => { const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = ph; i.setAttribute('aria-label', ph); i.required = true; return i; };
   return {
     id: 'ahorro', title: 'Meta de ahorro', icon: 'i-target', tables: ['goals', 'goal_adds'],
     async load() {
       const cid = S.me.couple_id, [g, a] = await Promise.all([sb.from('goals').select('*').eq('couple_id', cid).order('id'), sb.from('goal_adds').select('*').eq('couple_id', cid)]);
-      return g.error || a.error ? null : { g: g.data || [], a: a.data || [] };
+      return g.error || a.error ? bad(g.error || a.error) : { g: g.data || [], a: a.data || [] };
     },
     build(root) {
       root.append(el('p', 'hint', 'Una meta compartida: cada quien anota lo que aporta y los dos ven el avance.'));
@@ -447,42 +494,68 @@ FEATURES.push((() => {
       const b = el('button', 'primary', 'Crear meta'); b.type = 'submit'; f.append(n, t, b);
       f.onsubmit = async e => {
         e.preventDefault(); const target = parseMoney(t.value);
-        if (!target || target >= 1e7) { C.toast(MONEY_HELP); return; }
+        if (!target) { C.toast(MONEY_HELP); return; }
+        if (target >= 1e7) { C.toast('La meta es demasiado grande'); return; }
+        if (!n.value.trim()) { C.toast('Ponle nombre a la meta'); return; }
         await C.busy(b, async () => { const { error } = await insertRow('goals', { title: n.value.trim(), target }); if (error) needs(error); else { n.value = t.value = ''; C.refreshSoon(); } });
       };
       box = el('div'); root.append(f, box);
     },
     render({ g, a }) {
       box.replaceChildren(...g.map(x => {
-        const adds = a.filter(y => y.goal_id === x.id), got = adds.reduce((s, y) => s + +y.amount, 0), pct = Math.min(100, Math.round(got / x.target * 100));
+        const adds = a.filter(y => y.goal_id === x.id).sort((p, q) => q.id - p.id), got = sumar(adds), pct = Math.min(100, Math.round(got / x.target * 100));
         const card = el('div', 'box'), bar = el('div', 'bar'), fill = el('i'); fill.style.width = pct + '%'; bar.append(fill); bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', pct + '% de la meta');
-        const who = [S.me, C.partner()].filter(Boolean).map(m => (m.user_id === ME() ? 'Tú' : m.name) + ' ' + money(adds.filter(y => y.user_id === m.user_id).reduce((s, y) => s + +y.amount, 0))).join(' · ');
-        const head = el('div', 'goalHead'); head.append(el('b', null, x.title), xBtn('Quitar meta ' + x.title, async () => { if (!confirm('¿Quitar esta meta? También se borran todos sus aportes.')) return; const { error } = await sb.from('goals').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); }));
-        card.append(head, bar, el('p', 'hint', money(got) + ' de ' + money(x.target) + ' (' + pct + '%)' + (got >= x.target ? ' 🎉' : '')), el('p', 'hint', who));
+        const who = [S.me, C.partner()].filter(Boolean).map(m => (m.user_id === ME() ? 'Tú' : m.name) + ' ' + money(sumar(adds.filter(y => y.user_id === m.user_id)))).join(' · ');
+        const head = el('div', 'goalHead'); head.append(el('b', null, x.title));
+        // Solo quien la creó puede borrarla (la base no deja a la otra persona).
+        if (x.user_id === ME()) head.append(xBtn('Quitar meta ' + x.title, async () => { if (!confirm('¿Quitar esta meta? También se borran todos sus aportes.')) return; await borrar('goals', d => d.eq('id', x.id)); }));
+        card.append(head, bar, el('p', 'hint', money(got) + ' de ' + money(x.target) + ' (' + pct + '%)' + (got >= x.target ? ' · ¡Meta cumplida! 🎉' : ' · faltan ' + money((Math.round(x.target * 100) - Math.round(got * 100)) / 100))), el('p', 'hint', who));
         const f = el('form', 'row'), i = numIn('Aportar $'), b = el('button', 'primary small', 'Aportar'); b.type = 'submit'; f.append(i, b);
-        f.onsubmit = async e => { e.preventDefault(); const v = amt(i.value); if (!v) { C.toast(MONEY_HELP); return; } await C.busy(b, async () => { const { error } = await insertRow('goal_adds', { goal_id: x.id, amount: v }); if (error) needs(error); else { C.toast('Aporte guardado'); C.refreshSoon(); } }); };
-        card.append(f); return card;
+        f.onsubmit = async e => { e.preventDefault(); const v = parseMoney(i.value); if (!v) { C.toast(MONEY_HELP); return; } if (v >= 1e6) { C.toast('El aporte es demasiado grande'); return; } await C.busy(b, async () => { const { error } = await insertRow('goal_adds', { goal_id: x.id, amount: v }); if (error) needs(error); else { i.value = ''; C.toast('Aporte guardado'); C.refreshSoon(); } }); };
+        card.append(f);
+        if (adds.length) {
+          const det = el('details', 'secBox'), u = el('ul', 'list'); det.open = abiertas.has(x.id);
+          det.ontoggle = () => det.open ? abiertas.add(x.id) : abiertas.delete(x.id);
+          det.append(el('summary', null, 'Aportes (' + adds.length + ')'), u);
+          u.append(...adds.slice(0, 20).map(y => {
+            const t = el('div', null, money(+y.amount)); t.append(el('small', null, (y.user_id === ME() ? 'Tú' : C.nameOf(y.user_id)) + (y.created_at ? ' · ' + C.ago(y.created_at) : '')));
+            const r = li(t);
+            if (y.user_id === ME()) r.append(xBtn('Borrar aporte de ' + money(+y.amount), async () => { if (!confirm('¿Borrar este aporte de ' + money(+y.amount) + '?')) return; await borrar('goal_adds', d => d.eq('id', y.id)); }));
+            return r;
+          }));
+          card.append(det);
+        }
+        return card;
       }));
-      if (!g.length) box.append(el('p', 'hint', 'Aún no hay metas.'));
+      if (!g.length) box.append(el('p', 'hint', 'Aún no hay metas. Creen una arriba: un viaje, un regalo, un fondo.'));
     },
   };
 })());
 
 // ---------- Mensajes de voz (hasta 30 s) ----------
 FEATURES.push((() => {
-  const MAX = 30, MIMES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
-  let rec, chunks, stream, timer, t0, blob, mime, preview, recBtn, status, sendRow, list, player, prevUrl;
+  const MAX = 30, MIMES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  let starting = false, discard = false, rec, chunks, stream, timer, t0, blob, mime, preview, recBtn, status, sendRow, list, player, prevUrl;
   const canRec = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const stopTracks = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
   const reset = () => { clearInterval(timer); blob = null; if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = null; preview.removeAttribute('src'); preview.hidden = true; sendRow.hidden = true; recBtn.textContent = '🎙️ Grabar'; recBtn.hidden = false; status.textContent = ''; };
   const stop = () => { if (rec && rec.state === 'recording') rec.stop(); };
+  // Cerrar la hoja o salir de la app apaga el micrófono y descarta lo grabado.
+  const cancel = () => { if (starting) discard = true; if (rec && rec.state === 'recording') { discard = true; rec.stop(); stopTracks(); } };
+  const visible = () => { const p = $('p-voz'), o = $('overlay'); return p.classList.contains('on') && o.classList.contains('open'); };
   async function start() {
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { C.toast('Permite el micrófono para grabar'); return; }
+    if (starting) return;
+    starting = true; discard = false; recBtn.disabled = true;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { C.toast('Permite el micrófono para grabar'); return; }
+    finally { starting = false; recBtn.disabled = false; }
+    if (discard || !visible()) { stopTracks(); return; }
     mime = MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '';
     chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       clearInterval(timer); stopTracks();
+      if (discard) { discard = false; reset(); return; }
       const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
       blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' }); blob.secs = Math.min(secs, 31);
       if (prevUrl) URL.revokeObjectURL(prevUrl);
@@ -506,7 +579,7 @@ FEATURES.push((() => {
     id: 'voz', title: 'Mensajes de voz', icon: 'i-mic', tables: ['voices'],
     async load() {
       const r = await sb.from('voices').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: false }).limit(30);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Graba hasta 30 segundos. Solo ustedes dos pueden escucharlo.'));
@@ -516,6 +589,9 @@ FEATURES.push((() => {
       const ok = el('button', 'primary small', 'Enviar'), no = el('button', 'primary ghost small', 'Descartar'); ok.type = no.type = 'button';
       ok.onclick = () => C.busy(ok, () => send(ok)); no.onclick = reset; sendRow.append(ok, no);
       recBtn.onclick = () => { if (rec && rec.state === 'recording') stop(); else start(); };
+      const watch = new MutationObserver(() => { if (!visible()) { cancel(); if (player) player.pause(); } });
+      watch.observe($('overlay'), { attributes: true }); watch.observe($('p-voz'), { attributes: true });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
       if (!canRec()) { recBtn.hidden = true; status.textContent = 'Este navegador no puede grabar audio.'; }
       box.append(recBtn, status, preview, sendRow);
       player = el('audio'); player.className = 'voiceAudio'; player.controls = true; player.hidden = true;
@@ -523,7 +599,7 @@ FEATURES.push((() => {
     },
     render(rows) {
       list.replaceChildren(...rows.map(v => {
-        const play = el('button', 'voicePlay'); play.type = 'button'; play.textContent = '▶'; play.setAttribute('aria-label', 'Escuchar mensaje de ' + C.nameOf(v.user_id));
+        const play = el('button', 'voicePlay'); play.type = 'button'; play.textContent = '▶'; play.setAttribute('aria-label', 'Escuchar mensaje de ' + C.nameOf(v.user_id) + ', ' + v.secs + ' segundos, ' + C.ago(v.created_at));
         play.onclick = async () => {
           const { data, error } = await sb.storage.from('voz').createSignedUrl(v.path, 300);
           if (error || !data) { fail(error || 'No se pudo cargar'); return; }
@@ -532,8 +608,10 @@ FEATURES.push((() => {
         const t = el('div', 't', (v.user_id === ME() ? 'Tú' : C.nameOf(v.user_id)) + ' · ' + v.secs + ' s'); t.append(el('small', null, C.ago(v.created_at)));
         const l = li(play, t);
         if (v.user_id === ME()) l.append(xBtn('Borrar mensaje', async () => {
-          await sb.storage.from('voz').remove([v.path]);
-          const { error } = await sb.from('voices').delete().eq('id', v.id); if (error) fail(error); else C.refreshSoon();
+          if (!confirm('¿Borrar este mensaje de voz?')) return;
+          // Primero la fila: si falla, el audio sigue completo.
+          const { error } = await sb.from('voices').delete().eq('id', v.id); if (error) { fail(error); return; }
+          await sb.storage.from('voz').remove([v.path]); C.refreshSoon();
         }));
         return l;
       }));
@@ -550,14 +628,14 @@ FEATURES.push((() => {
     id: 'vales', title: 'Vales', icon: 'i-ticket', tables: ['vouchers'],
     async load() {
       const r = await sb.from('vouchers').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(200);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Regálale a tu pareja un vale por algo: un masaje, elegir la película, una cena. Lo canjea con un toque y tú lo cumples.'));
       form = formRow('Vale por…', 100, 'Regalar', async text => {
         const p = C.partner(); if (!p) { C.toast('Falta tu pareja'); return false; }
         const { error } = await insertRow('vouchers', { to_user: p.user_id, text });
-        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return false; }
+        if (error) { needs(error); return false; }
         C.notify('Te regaló algo 🎁', 'vale'); C.toast('Vale regalado 🎁'); return true;
       });
       mine = el('div'); theirs = el('div');
@@ -565,13 +643,18 @@ FEATURES.push((() => {
     },
     render(rows) {
       const pn = (C.partner() || {}).name || 'Tu pareja';
-      const upd = async (v, status) => { const { error } = await sb.from('vouchers').update({ status }).eq('id', v.id); if (error) fail(error); else { if (status === 'canjeado') C.notify('Canjeó un vale 🎁', 'vale'); C.refreshSoon(); } };
-      const row = (v, who) => {
+      const upd = (v, status, msg) => later('vale-' + v.id, msg, async () => {
+        const { error } = await sb.from('vouchers').update({ status }).eq('id', v.id);
+        if (error) fail(error); else if (status === 'canjeado') C.notify('Canjeó un vale 🎁', 'vale');
+      }, () => this.render(rows));
+      const row = (v0, who) => {
+        // Mientras se puede deshacer, se muestra ya con el estado nuevo.
+        const v = isPending('vale-' + v0.id) ? { ...v0, status: v0.status === 'disponible' ? 'canjeado' : 'cumplido', wait: true } : v0;
         const t = el('div', null, v.text); t.append(el('small', null, ESTADO[v.status] + (who ? ' · de ' + who : '')));
-        const l = li(t);
-        if (v.to_user === ME() && v.status === 'disponible') { const b = el('button', 'primary small', 'Canjear'); b.type = 'button'; b.onclick = () => C.busy(b, () => upd(v, 'canjeado')); l.append(b); }
-        else if (v.user_id === ME() && v.status === 'canjeado') { const b = el('button', 'primary small', 'Ya lo cumplí'); b.type = 'button'; b.onclick = () => C.busy(b, () => upd(v, 'cumplido')); l.append(b); }
-        if (v.user_id === ME()) l.append(xBtn('Borrar vale', async () => { if (!confirm('¿Borrar este vale?')) return; const { error } = await sb.from('vouchers').delete().eq('id', v.id); if (error) fail(error); else C.refreshSoon(); }));
+        const l = li(t); l.className = 'valeLi';
+        if (v.to_user === ME() && v.status === 'disponible' && !v.wait) { const b = el('button', 'primary small', 'Canjear'); b.type = 'button'; b.onclick = () => upd(v, 'canjeado', 'Vale canjeado 🎁'); l.append(b); }
+        else if (v.user_id === ME() && v.status === 'canjeado' && !v.wait) { const b = el('button', 'primary small', 'Ya lo cumplí'); b.type = 'button'; b.onclick = () => upd(v, 'cumplido', 'Vale cumplido 💞'); l.append(b); }
+        if (v.user_id === ME()) l.append(xBtn('Borrar vale: ' + v.text, async () => { if (!confirm('¿Borrar este vale?')) return; const { error } = await sb.from('vouchers').delete().eq('id', v.id); if (error) fail(error); else C.refreshSoon(); }));
         return l;
       };
       const a = rows.filter(v => v.to_user === ME()), b = rows.filter(v => v.user_id === ME());
@@ -591,24 +674,24 @@ FEATURES.push((() => {
     id: 'paseos', title: 'Bitácora de paseos', icon: 'i-steps', tables: ['walks'],
     async load() {
       const r = await sb.from('walks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).order('id', { ascending: false }).limit(500);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Anoten a dónde salieron juntos: lugar, cómo les fue y una nota. Con el tiempo es su historia de citas.'));
       count = el('p', 'q center');
       form = el('form'); place = el('input'); place.type = 'text'; place.maxLength = 80; place.placeholder = 'Lugar (café, parque, restaurante…)'; place.setAttribute('aria-label', 'Lugar'); place.required = true;
       note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Nota (opcional)'; note.setAttribute('aria-label', 'Nota');
-      when = el('input'); when.type = 'date'; when.max = today(); when.setAttribute('aria-label', 'Fecha del paseo');
+      when = el('input'); when.type = 'date'; when.max = today(); when.id = 'walkDay'; const whenL = el('label', null, '¿Qué día fue? (vacío = hoy)'); whenL.htmlFor = 'walkDay';
       const sr = el('div', 'row stars'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
       for (let i = 1; i <= 5; i++) { const b = el('button', 'star', '☆'); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
       btn = el('button', 'primary', 'Guardar paseo'); btn.type = 'submit';
-      form.append(place, note, when, sr, btn);
+      form.append(place, note, whenL, when, sr, btn);
       form.onsubmit = async e => {
-        e.preventDefault(); const p = place.value.trim(); if (!p) return;
+        e.preventDefault(); const p = place.value.trim(); if (!p) { C.toast('Escribe a dónde fueron'); return; }
         await C.busy(btn, async () => {
           const t = today(), row = { day: when.value && when.value <= t ? when.value : t, place: p }; if (note.value.trim()) row.note = note.value.trim(); if (stars) row.stars = stars;
           const { error } = await insertRow('walks', row);
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
+          if (error) { needs(error); return; }
           place.value = ''; note.value = ''; when.value = ''; stars = 0; paint(); C.toast('Paseo guardado 🌿'); C.refreshSoon();
         });
       };
@@ -618,12 +701,13 @@ FEATURES.push((() => {
       const y = today().slice(0, 4), n = rows.filter(r => r.day.slice(0, 4) === y).length;
       count.textContent = n ? C.plural(n, 'paseo', 'paseos') + ' juntos en ' + y : 'Todavía no hay paseos este año';
       list.replaceChildren(...rows.slice(0, 60).map(r => {
-        const t = el('div', null, r.place); t.append(el('small', null, nice(r.day) + (r.stars ? ' · ' + '★'.repeat(r.stars) : '') + (r.note ? ' · ' + r.note : '')));
+        const t = el('div', null, r.place); t.append(el('small', null, nice(r.day) + (r.day.slice(0, 4) !== y ? ' ' + r.day.slice(0, 4) : '') + (r.stars ? ' · ' + '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) : '') + (r.note ? ' · ' + r.note : '')));
         const l = li(t);
-        if (r.user_id === ME()) l.append(xBtn('Borrar paseo', async () => { if (!confirm('¿Borrar este paseo?')) return; const { error } = await sb.from('walks').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); }));
+        if (r.user_id === ME()) l.append(xBtn('Borrar paseo: ' + r.place, async () => { if (!confirm('¿Borrar este paseo?')) return; const { error } = await sb.from('walks').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); }));
         return l;
       }));
       if (!rows.length) list.append(el('li', 'none', 'Aún no hay paseos. ¡Anoten el primero!'));
+      else if (rows.length > 60) list.append(el('li', 'none', 'Y ' + (rows.length - 60) + ' paseos más antiguos.'));
     },
   };
 })());
@@ -635,13 +719,13 @@ FEATURES.push((() => {
     id: 'consuelo', title: 'Caja de consuelo', icon: 'i-box', tables: ['comfort_items'],
     async load() {
       const r = await sb.from('comfort_items').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(300);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Anota lo que te anima en un mal día: una canción, una comida, un plan. Tu pareja lo ve y sabe cómo ayudarte.'));
       const form = formRow('Me anima…', 200, 'Guardar', async text => {
         const { error } = await insertRow('comfort_items', { text });
-        if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return false; }
+        if (error) { needs(error); return false; }
         C.toast('Guardado en tu caja 💛'); return true;
       });
       need = el('button', 'primary ghost', 'Lo necesito'); need.type = 'button'; pick = el('p', 'q center');
@@ -651,9 +735,10 @@ FEATURES.push((() => {
     render(rows) {
       const pn = (C.partner() || {}).name || 'Tu pareja', a = rows.filter(r => r.user_id === ME()), b = rows.filter(r => r.user_id !== ME());
       need.disabled = !a.length;
-      need.onclick = () => { pick.textContent = '💛 ' + a[Math.floor(Math.random() * a.length)].text; };
+      need.onclick = () => { const o = a.filter(r => '💛 ' + r.text !== pick.textContent), l = o.length ? o : a; pick.textContent = '💛 ' + l[Math.floor(Math.random() * l.length)].text; };
+      if (!a.some(r => '💛 ' + r.text === pick.textContent)) pick.textContent = '';
       const none = t => el('li', 'none', t);
-      mine.replaceChildren(ul(...a.map(r => { const l = li(el('div', null, r.text)); l.append(xBtn('Quitar de la caja', async () => { const { error } = await sb.from('comfort_items').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); })); return l; })));
+      mine.replaceChildren(ul(...a.map(r => { const l = li(el('div', null, r.text)); l.append(xBtn('Quitar de la caja: ' + r.text, async () => { if (!confirm('¿Quitar "' + r.text + '" de tu caja?')) return; const { error } = await sb.from('comfort_items').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon(); })); return l; })));
       if (!a.length) mine.firstChild.append(none('Tu caja está vacía. Agrega lo primero que te anima.'));
       theirs.replaceChildren(sub('Lo que anima a ' + pn), ul(...b.map(r => li(el('div', null, r.text)))));
       if (!b.length) theirs.lastChild.append(none(pn + ' aún no ha guardado nada.'));
@@ -663,7 +748,7 @@ FEATURES.push((() => {
 
 // ---------- Nuestro año (solo lectura; usa tablas que ya existen) ----------
 FEATURES.push((() => {
-  let card, btn;
+  let card, btn, verNuevo = false, otro;
   const FRASES = [
     'Cada día contigo deja huella. Gracias por este año.',
     'Llenamos el año de pequeños momentos que valen oro.',
@@ -678,18 +763,19 @@ FEATURES.push((() => {
   ];
   // Pide una tabla de la pareja; si falta o falla devuelve null (la tarjeta omite ese número).
   const pull = async (table, cols, cid) => {
-    try { const r = await sb.from(table).select(cols).eq('couple_id', cid).limit(2000); return r.error ? null : r.data || []; }
-    catch { return null; }
+    const r = await sb.from(table).select(cols).eq('couple_id', cid).limit(2000);
+    return r.error ? bad(r.error) : r.data || []; // tabla faltante = null; fallo de red = lanza
   };
   const ymd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
   return {
     id: 'ano', title: 'Nuestro año', icon: 'i-sparkle', tables: [],
     async load() {
-      const cid = S.me && S.me.couple_id, t = today(), y = +t.slice(0, 4), yy = String(y);
+      const cid = S.me && S.me.couple_id, t = today(), enero = t.slice(5, 7) === '01', y = +t.slice(0, 4) - (enero && !verNuevo ? 1 : 0), yy = String(y);
       const inY = s => String(s || '').slice(0, 4) === yy;
-      const [walks, moments, photos, letters, thanks, vouchers, racha] = await Promise.all([
+      const [walks, moments, photos, letters, thanks, vouchers, places, cooks, racha] = await Promise.all([
         pull('walks', 'day', cid), pull('moments', 'date', cid), pull('photos', 'taken_on,private', cid),
         pull('letters', 'created_at,kind', cid), pull('thanks', 'day', cid), pull('vouchers', 'status,created_at', cid),
+        pull('todo_places', 'done_on', cid), pull('recipe_cooks', 'day', cid),
         (async () => { try { const r = await sb.rpc('streak', { tz: TIME_ZONE }); return r.error ? null : +r.data || 0; } catch { return null; } })(),
       ]);
       const cnt = (arr, f) => (arr === null ? null : arr.filter(f).length);
@@ -701,7 +787,7 @@ FEATURES.push((() => {
         if (b >= a) { dias = Math.floor((b - a) / 864e5); meses = Math.max(0, (now[0] - st[0]) * 12 + (now[1] - st[1]) - (now[2] < st[2] ? 1 : 0)); }
       }
       return {
-        y,
+        y, enero,
         items: [
           [cnt(walks, r => inY(r.day)), 'paseos juntos'],
           [cnt(moments, r => inY(r.date)), 'momentos'],
@@ -709,16 +795,21 @@ FEATURES.push((() => {
           [cnt(letters, r => inY(r.created_at) && r.kind !== 'privada'), 'cartas'],
           [cnt(thanks, r => inY(r.day)), 'gratitudes'],
           [cnt(vouchers, r => r.status === 'cumplido' && inY(r.created_at)), 'vales cumplidos'],
+          [cnt(places, r => inY(r.done_on)), 'lugares nuevos'],
+          [cnt(cooks, r => inY(r.day)), 'veces cocinando'],
         ],
         meses, dias, racha,
       };
     },
     build(root) {
-      root.append(el('p', 'hint', 'Un resumen de este año con lo que ya han vivido juntos. Puedes imprimirlo o guardarlo como PDF.'));
+      root.append(el('p', 'hint', 'Un resumen del año con lo que ya han vivido juntos. Puedes imprimirlo o guardarlo como PDF.'));
       card = el('div', 'anoCard anoPrint');
       btn = el('button', 'primary ghost anoNoPrint', 'Imprimir / guardar PDF'); btn.type = 'button';
       btn.onclick = () => window.print();
-      root.append(card, btn);
+      // En enero se ve el año que acaba de terminar; se puede cambiar al nuevo.
+      otro = el('button', 'primary ghost anoNoPrint'); otro.type = 'button'; otro.hidden = true;
+      otro.onclick = () => C.busy(otro, async () => { verNuevo = !verNuevo; try { this.s = await this.load(); this.render(this.s); } catch { verNuevo = !verNuevo; C.toast('No se pudo cargar. Revisa tu conexión.'); } });
+      root.append(card, btn, otro);
     },
     render(s) {
       const tiles = [];
@@ -730,6 +821,7 @@ FEATURES.push((() => {
       const grid = el('div', 'anoGrid');
       for (const [n, label] of tiles) { const d = el('div', 'anoTile'); d.append(el('strong', 'anoNum', String(n)), el('span', 'anoLabel', label)); grid.append(d); }
       const kick = el('p', 'anoKicker', 'Nuestro ' + s.y);
+      otro.hidden = !s.enero; otro.textContent = 'Ver ' + (verNuevo ? s.y - 1 : s.y + 1);
       const pie = el('p', 'anoFrase', frase);
       const aviso = s.dias === null ? el('p', 'hint anoNoPrint', 'Pon su fecha de inicio en Ajustes para ver cuántos días llevan juntos.') : null;
       card.replaceChildren(kick, grid, pie);
@@ -748,7 +840,7 @@ FEATURES.push((() => {
         sb.from('recipes').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(300),
         sb.from('recipe_cooks').select('*').eq('couple_id', S.me.couple_id).order('day', { ascending: false }).limit(3000),
       ]);
-      return r.error || c.error ? null : { recipes: r.data || [], cooks: c.data || [] };
+      return r.error || c.error ? bad(r.error || c.error) : { recipes: r.data || [], cooks: c.data || [] };
     },
     build(root) {
       root.append(el('p', 'hint', 'Guarden las recetas que les gustan. Cada vez que cocinen una, márquenla y verán cuántas veces la han hecho.'));
@@ -781,13 +873,15 @@ FEATURES.push((() => {
         t.append(el('small', null, n ? 'Cocinada ' + C.plural(n, 'vez', 'veces') + ' · última vez ' + nice(last) : 'Todavía no la cocinan'));
         if (r.notes) t.append(el('p', 'recipeNotes', r.notes));
         const l = li(t); l.classList.add('recipeItem');
-        const cook = el('button', 'primary small cookBtn', '🍳 La cocinamos hoy'); cook.type = 'button';
+        const hoy = cooks.filter(c => c.recipe_id === r.id && c.day === today()), mia = hoy.find(c => c.user_id === ME());
+        const cook = el('button', 'primary small cookBtn', hoy.length ? '✓ Cocinada hoy' : '🍳 La cocinamos hoy'); cook.type = 'button'; cook.disabled = !!hoy.length;
         cook.onclick = () => C.busy(cook, async () => {
           const { error } = await insertRow('recipe_cooks', { recipe_id: r.id, day: today() });
           if (error) needs(error); else { C.toast('¡Qué rico! 🍽️'); C.refreshSoon(); }
         });
         l.append(cook);
-        if (r.user_id === ME()) l.append(xBtn('Borrar receta', async () => {
+        if (mia) l.append(undoLink(() => borrar('recipe_cooks', d => d.eq('id', mia.id))));
+        if (r.user_id === ME()) l.append(xBtn('Borrar receta: ' + r.title, async () => {
           if (!confirm('¿Borrar esta receta? También se borra su historial de cocinadas.')) return;
           const { error } = await sb.from('recipes').delete().eq('id', r.id); if (error) fail(error); else C.refreshSoon();
         }));
@@ -813,7 +907,7 @@ FEATURES.push((() => {
     id: 'cancion', title: 'Canción de la semana', icon: 'i-music', tables: ['songs'],
     async load() {
       const r = await sb.from('songs').select('*').eq('couple_id', S.me.couple_id).order('week', { ascending: false }).order('id', { ascending: false }).limit(300);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Una canción por semana para cada quien. Tu pareja la escucha y así se arma su lista de las dos.'));
@@ -833,8 +927,8 @@ FEATURES.push((() => {
         const row = { couple_id: S.me.couple_id, user_id: ME(), week: weekKey(), title: t, artist: artist.value.trim() || null, url: u || null, note: note.value.trim() || null };
         await C.busy(btn, async () => {
           const { error } = await sb.from('songs').upsert(row, { onConflict: 'user_id,week' });
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
-          dirty = false; C.toast('Canción guardada 🎶'); C.refreshSoon();
+          if (error) { needs(error); return; }
+          dirty = false; form.querySelectorAll('[data-typed]').forEach(i => delete i.dataset.typed); C.toast('Canción guardada 🎶'); C.refreshSoon();
         });
       };
       mineBox = el('div'); theirBox = el('div'); histBox = el('div');
@@ -910,7 +1004,7 @@ FEATURES.push((() => {
     id: 'lugares', title: 'Lugares por probar', icon: 'i-pin', tables: ['todo_places'],
     async load() {
       const r = await sb.from('todo_places').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: false }).limit(500);
-      return r.error ? null : r.data || [];
+      return r.error ? bad(r.error) : r.data || [];
     },
     build(root) {
       root.append(el('p', 'hint', 'Restaurantes, cafés y paseos de su ciudad que todavía no visitan. Cuando vayan, márquenlo y pasa a Visitados.'));
@@ -923,11 +1017,12 @@ FEATURES.push((() => {
       const addBtn = el('button', 'primary', 'Agregar lugar'); addBtn.type = 'submit';
       form.append(nameIn, kseg, noteIn, addBtn);
       form.onsubmit = async e => {
-        e.preventDefault(); const name = nameIn.value.trim(); if (!name) return;
+        e.preventDefault(); const name = nameIn.value.trim(); if (!name) { C.toast('Escribe el nombre del lugar'); return; }
+        if (last.some(p => !p.done_on && p.name.trim().toLowerCase() === name.toLowerCase())) { C.toast('Ese lugar ya está en la lista'); return; }
         await C.busy(addBtn, async () => {
           const row = { name, kind: kindSel }; if (noteIn.value.trim()) row.note = noteIn.value.trim();
           const { error } = await insertRow('todo_places', row);
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
+          if (error) { needs(error); return; }
           nameIn.value = noteIn.value = ''; C.toast('Lugar agregado 📍'); C.refreshSoon();
         });
       };
@@ -946,7 +1041,7 @@ FEATURES.push((() => {
 // ---------- Rutina compartida (schema7.sql) ----------
 FEATURES.push((() => {
   const SLOTS = { manana: 'Mañana', noche: 'Noche' }, MAX_SLOT = 5, MAX_DAYS = 400;
-  const miss = e => /schema cache|does not exist|Could not find/i.test((e && e.message) || '');
+  const miss = isMissing;
   const dayOf = iso => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date(iso));
   const addDays = (s, n) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) + n * 864e5).toISOString().slice(0, 10);
   const key = (u, id, day) => u + '|' + id + '|' + day;
@@ -997,7 +1092,7 @@ FEATURES.push((() => {
         sb.from('routine_items').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: true }).limit(20),
         sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).order('day', { ascending: false }).limit(1000),
       ]);
-      if (a.error || b.error) return null;
+      if (a.error || b.error) return bad(a.error || b.error);
       const checks = b.data || [];
       return { items: a.data || [], checks, set: new Set(checks.map(c => key(c.user_id, c.item_id, c.day))) };
     },
@@ -1015,7 +1110,7 @@ FEATURES.push((() => {
         e.preventDefault(); const text = label.value.trim(); if (!text) return;
         await C.busy(addBtn, async () => {
           const slot = slotIn.value;
-          if (cur && cur.items.filter(it => it.slot === slot).length >= MAX_SLOT) { C.toast('Ya hay 5 pasos en esa parte del día'); return; }
+          if (cur && cur.items.filter(it => it.slot === slot).length >= MAX_SLOT) { C.toast('Ya hay ' + MAX_SLOT + ' pasos en la ' + SLOTS[slot].toLowerCase()); return; }
           const { error } = await insertRow('routine_items', { label: text, slot });
           if (error) { miss(error) ? C.toast(MISSING) : fail(error); return; }
           label.value = ''; C.toast('Paso agregado'); C.refreshSoon();
@@ -1054,6 +1149,8 @@ FEATURES.push((() => {
   // Hoy según Monterrey, a medianoche local (solo se usan año, mes y día).
   const hoyDate = () => { const t = today(); return new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)); };
   // Próxima vez a partir de hoy (si ya pasó este año, el siguiente).
+  // Año al que corresponde marcarla: si acaba de pasar la del año anterior (p. ej. 31 dic marcada en enero), ese.
+  const anioDe = (t, hoy) => { const y = hoy.getFullYear(), ant = fechaEn(y - 1, t.month, t.day), gap = (hoy - ant) / 864e5; return gap >= 0 && gap <= 30 ? y - 1 : y; };
   const proxima = (t, hoy) => { const f = fechaEn(hoy.getFullYear(), t.month, t.day); return f < hoy ? fechaEn(hoy.getFullYear() + 1, t.month, t.day) : f; };
   return {
     id: 'tradiciones', title: 'Tradiciones anuales', icon: 'i-repeat', tables: ['traditions', 'tradition_done'],
@@ -1062,7 +1159,7 @@ FEATURES.push((() => {
         sb.from('traditions').select('*').eq('couple_id', S.me.couple_id).order('created_at', { ascending: true }).limit(100),
         sb.from('tradition_done').select('tradition_id,year,user_id').eq('couple_id', S.me.couple_id).limit(2000),
       ]);
-      return t.error || d.error ? null : { t: t.data || [], d: d.data || [] };
+      return t.error || d.error ? bad(t.error || d.error) : { t: t.data || [], d: d.data || [] };
     },
     build(root) {
       root.append(el('p', 'hint', 'Los rituales que repiten cada año: el primer café, ir a la playa, su aniversario. Les decimos cuánto falta y cuántas veces lo han hecho.'));
@@ -1079,12 +1176,12 @@ FEATURES.push((() => {
       form.onsubmit = async e => {
         e.preventDefault();
         const title = tit.value.trim(), m = +mes.value, d = Math.floor(+dia.value);
-        if (!title) return;
+        if (!title) { C.toast('Ponle nombre a la tradición'); return; }
         if (!(d >= 1 && d <= DIAS[m - 1])) { C.toast('Ese día no existe en ' + MESES[m - 1] + '. Revisa el día.'); return; }
         await C.busy(btn, async () => {
           const row = { title, month: m, day: d }; if (nota.value.trim()) row.note = nota.value.trim();
           const { error } = await insertRow('traditions', row);
-          if (error) { /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error); return; }
+          if (error) { needs(error); return; }
           tit.value = ''; nota.value = ''; dia.value = ''; C.toast('Tradición agregada 🗓️'); C.refreshSoon();
         });
       };
@@ -1096,7 +1193,7 @@ FEATURES.push((() => {
       const items = s.t.map(t => { const f = proxima(t, hoy); return { t, f, dias: Math.round((f - hoy) / 864e5) }; })
         .sort((a, b) => a.f - b.f || a.t.id - b.t.id);
       const filas = items.map(({ t, f, dias }) => {
-        const hechas = s.d.filter(x => x.tradition_id === t.id), ya = hechas.some(x => x.year === anio);
+        const hechas = s.d.filter(x => x.tradition_id === t.id), an = anioDe(t, hoy), marca = hechas.find(x => x.year === an), ya = !!marca;
         const cuando = dias === 0 ? '¡Hoy!' : dias === 1 ? 'Mañana' : 'Faltan ' + C.plural(dias, 'día', 'días');
         const cuerpo = el('div', null, t.title);
         cuerpo.append(el('small', null, f.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) + ' · ' + cuando));
@@ -1104,18 +1201,19 @@ FEATURES.push((() => {
         cuerpo.append(el('small', null, hechas.length ? 'La hicimos ' + C.plural(hechas.length, 'vez', 'veces') : 'Todavía no la hemos hecho'));
         const l = li(cuerpo), acc = el('div', 'row tradAcc');
         l.classList.add('tradLi');
-        const b = el('button', 'primary small', ya ? '✔ Hecha este año' : 'La hicimos este año'); b.type = 'button'; b.disabled = ya;
+        const b = el('button', 'primary small', ya ? (an === anio ? '✔ Hecha este año' : '✔ Hecha en ' + an) : (an === anio ? 'La hicimos este año' : 'La hicimos (' + an + ')')); b.type = 'button'; b.disabled = ya;
         if (!ya) b.onclick = () => C.busy(b, async () => {
-          const { error } = await insertRow('tradition_done', { tradition_id: t.id, year: anio });
+          const { error } = await insertRow('tradition_done', { tradition_id: t.id, year: an });
           if (error) {
             if (error.code === '23505' || /duplicate key/i.test(error.message || '')) C.refreshSoon(); // ya la marcó tu pareja
-            else /schema cache|does not exist|Could not find/i.test(error.message || '') ? C.toast(MISSING) : fail(error);
+            else needs(error);
             return;
           }
           C.toast('¡Qué bonito! 💞'); C.refreshSoon();
         });
         acc.append(b);
-        if (t.user_id === ME()) acc.append(xBtn('Borrar tradición', async () => { if (!confirm('¿Borrar esta tradición? También se borran sus marcas.')) return; const { error } = await sb.from('traditions').delete().eq('id', t.id); if (error) fail(error); else C.refreshSoon(); }));
+        if (marca && marca.user_id === ME()) acc.append(undoLink(() => borrar('tradition_done', d => d.eq('tradition_id', t.id).eq('year', an).eq('user_id', ME()))));
+        if (t.user_id === ME()) acc.append(xBtn('Borrar tradición: ' + t.title, async () => { if (!confirm('¿Borrar esta tradición? También se borran sus marcas.')) return; const { error } = await sb.from('traditions').delete().eq('id', t.id); if (error) fail(error); else C.refreshSoon(); }));
         l.append(acc);
         return l;
       });

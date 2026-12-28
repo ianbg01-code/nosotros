@@ -7,7 +7,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
     await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(__dirname + '/mock6.js', 'utf8') }));
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto('http://localhost:8766/?' + q); await p.waitForTimeout(1300);
+    await p.goto('http://localhost:8766/?' + q); await p.waitForTimeout(1300); await p.evaluate(() => document.querySelectorAll('details.addBox').forEach(d => { d.open = true; })); // formularios plegados
     await p.tap('#tabbar [data-view=more], #tabbar button >> nth=-1').catch(() => {});
     await p.waitForTimeout(500);
     await p.evaluate(() => document.querySelector('[data-open=paseos]').click()); await p.waitForTimeout(700);

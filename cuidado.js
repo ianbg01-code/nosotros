@@ -1,12 +1,12 @@
 // Cuidado: "Mi manual de uso" y "Check-in semanal". La base (RLS) decide qué se puede leer.
 import * as F from './cuidado2.js';
-import { gate, weekKey } from './cuidado2.js';
+import { gate, weekKey, isMissing } from './cuidado2.js';
 
 export const TABLES = ['manuals', 'checkins', ...F.TABLES];
 let C, sb, S, $, el;
 const FIELDS = [['calma', 'Lo que me calma'], ['molesta', 'Lo que me molesta'], ['consuelo', 'Cómo me gusta que me consuelen'], ['comida', 'Mi comida favorita']];
 const QS = [['semana', '¿Qué tal tu semana?'], ['necesito', '¿Qué necesitas de mí?'], ['agradezco', '¿Qué agradeces?']];
-const fail = e => C.toast(C.errText(e));
+const fail = e => C.toast(isMissing(e) ? 'Esta parte aún se está preparando' : C.errText(e));
 
 // Formulario: una vez armado no se vuelve a tocar (para no borrar lo que se escribe).
 function form(root, defs, tag, max, btnText, onSave) {
@@ -24,15 +24,17 @@ function form(root, defs, tag, max, btnText, onSave) {
     e.preventDefault();
     const v = {};
     for (const [k] of defs) v[k] = ins[k].value.trim();
-    if (defs !== FIELDS && Object.values(v).some(x => !x)) { C.toast('Contesta las 3 preguntas'); return; }
-    await C.busy(b, async () => { if (await onSave(v)) { for (const k in ins) delete ins[k].dataset.dirty; C.toast('Guardado'); C.refreshSoon(); } });
+    const falta = Object.entries(v).find(([, x]) => !x);
+    if (defs !== FIELDS && falta) { C.toast('Contesta las 3 preguntas'); ins[falta[0]].focus(); return; }
+    if (defs === FIELDS && !Object.values(v).some(Boolean)) { C.toast('Escribe al menos una cosa'); ins[defs[0][0]].focus(); return; }
+    await C.busy(b, async () => { if (await onSave(v)) { for (const k in ins) { delete ins[k].dataset.dirty; delete ins[k].dataset.typed; } C.toast('Guardado'); C.refreshSoon(); } });
   };
   root.append(f);
   return ins;
 }
 function fill(ins, row) { for (const k in ins) if (!ins[k].dataset.dirty && document.activeElement !== ins[k]) ins[k].value = row ? row[k] || '' : ''; }
 
-let mMine, mIns, cIns, mThem, cThem, cHead, mGate, cGate;
+let mMine, mIns, cIns, mThem, cThem, cHead, mGate, cGate, off = false;
 
 export function setup(ctx) {
   C = ctx; ({ sb, S, $, el } = ctx); F.setup(ctx);
@@ -58,7 +60,11 @@ export async function load() {
     sb.from('manuals').select('*').eq('couple_id', S.me.couple_id),
     sb.from('checkins').select('*').eq('couple_id', S.me.couple_id).eq('week', w),
   ]);
-  S.cuidado = m.error || c.error ? null : { manuals: m.data || [], checkins: c.data || [], week: w };
+  const err = m.error || c.error;
+  if (!err) { S.cuidado = { manuals: m.data || [], checkins: c.data || [], week: w }; off = false; }
+  // Si falla la red se conserva lo que ya había; solo si falta la tabla se muestra el aviso.
+  else if (isMissing(err)) { S.cuidado = null; off = false; }
+  else off = true;
   await F.load();
 }
 
@@ -74,7 +80,7 @@ function card(box, title, rows, emptyText) {
 
 export function render() {
   F.render();
-  mGate.gate(!!S.cuidado); cGate.gate(!!S.cuidado);
+  mGate.gate(!!S.cuidado, off); cGate.gate(!!S.cuidado, off);
   if (!S.cuidado || !S.members.length) return;
   const p = C.partner(), pn = p ? p.name : 'Tu pareja';
   const { manuals, checkins, week } = S.cuidado;
@@ -86,6 +92,7 @@ export function render() {
   const d = new Date(+week.slice(0, 4), +week.slice(5, 7) - 1, +week.slice(8, 10));
   cHead.textContent = 'Semana del lunes ' + d.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) + '. Lo de ' + pn + ' se ve cuando tú contestes.';
   fill(cIns, my);
+  cIns.semana.form.querySelector('button').textContent = my ? 'Actualizar mi check-in' : 'Guardar mi check-in';
   card(cThem, 'Check-in de ' + pn, their ? QS.map(([k, l]) => [l, their[k]]) : null,
     my ? pn + ' aún no contesta esta semana.' : 'Contesta el tuyo para ver si ' + pn + ' ya contestó.');
 }

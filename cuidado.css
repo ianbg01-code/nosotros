@@ -60,7 +60,7 @@
 /* Recetas juntos */
 .recipeItem{flex-wrap:wrap}
 .recipeItem>div:first-child{flex:1 1 100%;min-width:0}
-.recipeItem .cookBtn{background:var(--accent);color:#2a1f3a;width:auto;height:auto;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px}
+.recipeItem .cookBtn{background:var(--accent);color:#2a1f3a;width:auto;height:auto;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px}
 .recipeNotes { margin: 6px 0 0; white-space: pre-line; font-size: .92em; opacity: .85; }
 
 /* Lugares por probar: botones de tipo y filtro (4-5 por fila) en pantallas angostas */
@@ -180,3 +180,17 @@
 @media (prefers-reduced-motion:reduce){.seg.energy .eThumb{transition:opacity 150ms}}
 
 .voiceBox > .row:first-child{margin-top:0}
+
+/* Barra "Deshacer" */
+.undoBar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 144px);z-index:10;display:flex;align-items:center;gap:8px;width:max-content;max-width:92vw;padding:4px 6px 4px 16px;border-radius:999px;background:rgba(36,28,62,.97);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:15px;color:#fff;opacity:0;visibility:hidden;transform:translate(-50%,12px);transition:opacity 220ms cubic-bezier(0.23,1,0.32,1),transform 220ms cubic-bezier(0.23,1,0.32,1),visibility 0s 220ms}
+.undoBar.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity 220ms cubic-bezier(0.23,1,0.32,1),transform 220ms cubic-bezier(0.23,1,0.32,1)}
+.undoBar button{min-height:44px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--accent);font-weight:700;font-size:15px;cursor:pointer}
+.list button.undoLink,.undoLink{width:auto;height:auto;flex:none;white-space:nowrap;min-height:44px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--soft);font-size:13px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;display:inline-flex;align-items:center}
+.retryBtn{width:100%;min-height:44px}
+/* Vales: el texto ocupa su renglón y los botones bajan (antes quedaba en una columna angosta) */
+.list li.valeLi{flex-wrap:wrap;justify-content:flex-end}
+.valeLi>div:first-child{flex:1 1 100%;min-width:0}
+.sheet .valeLi .primary,.sheet .tradAcc .primary,.sheet .recipeItem .primary{margin-top:0}
+.recipeItem .cookBtn{min-height:44px}
+.recipeItem .cookBtn:disabled{opacity:.6}
+@media (prefers-reduced-motion:reduce){.undoBar,.undoBar.show{transition:opacity 150ms;transform:translate(-50%,0)}}
