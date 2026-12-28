@@ -6,6 +6,7 @@ import { FEATURES } from './cuidado2.js';
 let C, S, $, el;
 const VISTO = () => 'nos-hoy-visto-' + S.user.id;
 const DIA = 864e5;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 // Frases por función; las que no estén aquí dicen "Agregó algo en <título>".
 const FRASE = {
   frasco: 'Puso un papelito en el frasco', voz: 'Te mandó un mensaje de voz', esto: 'Contestó en Esto o aquello',
@@ -22,18 +23,34 @@ function items() {
   const p = C.partner(); if (!p) return [];
   const pid = p.user_id, desde = Date.now() - DIA, out = [];
   const nuevo = r => r && r.user_id === pid && new Date(r.created_at || r.updated_at) > desde;
-  const add = (key, text, rows, go) => { rows = rows.filter(nuevo); if (!rows.length) return; const t = Math.max(...rows.map(r => +new Date(r.created_at || r.updated_at))); out.push({ key, text: rows.length > 1 && !/^Cambió/.test(text) ? text + ' (' + rows.length + ')' : text, t, go }); };
+  // `text` es para una sola cosa; `many` (con %n) para varias. Sin `many` se agrega "(n)".
+  const add = (key, text, rows, go, many) => {
+    rows = rows.filter(nuevo); if (!rows.length) return;
+    const n = rows.length, t = Math.max(...rows.map(r => +new Date(r.created_at || r.updated_at)));
+    out.push({ key, text: n === 1 ? text : many ? many.replace('%n', n) : text + ' (' + n + ')', t, go });
+  };
   // Ánimo: solo el último; toques: uno por tipo.
   const moods = (S.activity || []).filter(a => a.kind === 'mood' && nuevo(a));
-  if (moods.length) { const m = moods.reduce((x, y) => x.created_at > y.created_at ? x : y); if (MOODS[m.value]) out.push({ key: 'mood', text: 'Cambió su ánimo a ' + MOODS[m.value][0], t: +new Date(m.created_at) }); }
-  for (const k of Object.keys(PINGS)) add('ping-' + k, 'Te mandó: ' + PINGS[k][1], (S.activity || []).filter(a => a.kind === 'ping' && a.value === k));
-  add('answer', 'Contestó la pregunta del día', S.answers || [], { home: 'qCard' });
-  add('letter', 'Te escribió una carta', S.letters || [], { view: 'memories', pane: 'letters' });
-  add('photo', 'Subió fotos', (S.photos || []).filter(x => !x.private), { view: 'memories', pane: 'album' });
-  add('moment', 'Agregó un momento a la historia', S.moments || [], { view: 'memories', pane: 'timeline' });
-  add('plan', 'Agregó un plan', S.plans || [], { view: 'plans', pane: 'todo' });
-  add('like', 'Escribió algo que le gusta de ti', S.likes || [], { open: 'likes' });
-  add('expense', 'Anotó un gasto', S.expenses || [], { open: 'money' });
+  if (moods.length) { const m = moods.reduce((x, y) => x.created_at > y.created_at ? x : y); if (MOODS[m.value]) out.push({ key: 'mood', text: 'Cambió su ánimo a ' + MOODS[m.value][0], t: +new Date(m.created_at), go: { home: 'moods' } }); }
+  for (const k of Object.keys(PINGS)) add('ping-' + k, 'Te mandó: ' + PINGS[k][1], (S.activity || []).filter(a => a.kind === 'ping' && a.value === k), { open: 'pings' });
+  add('answer', 'Contestó la pregunta del día', S.answers || [], { home: 'qCard' }, 'Contestó %n preguntas del día');
+  // Las cartas selladas y las notitas sin abrir no están en S.letters (todas son de tu pareja).
+  // Lo de Privado nunca se anuncia como carta: lleva al candado.
+  const abiertas = S.letters || [], ids = new Set(abiertas.map(l => l.id));
+  const cartas = [...abiertas, ...(S.sealed || []).filter(l => !ids.has(l.id)).map(l => ({ ...l, user_id: pid }))];
+  const cartasDe = k => cartas.filter(l => (l.kind || 'carta') === k);
+  add('letter', 'Te escribió una carta', cartasDe('carta'), { view: 'memories', pane: 'letters' }, 'Te escribió %n cartas');
+  add('note', 'Te dejó una notita', cartasDe('nota'), { view: 'memories', pane: 'letters' }, 'Te dejó %n notitas');
+  add('private', 'Te mandó algo en Privado', cartasDe('privada'), { open: 'private' });
+  add('photo', 'Subió una foto', (S.photos || []).filter(x => !x.private), { view: 'memories', pane: 'album' }, 'Subió %n fotos');
+  add('moment', 'Agregó un momento a la historia', S.moments || [], { view: 'memories', pane: 'timeline' }, 'Agregó %n momentos a la historia');
+  // La tabla plans también guarda compras, retos y visitas: esas no son "planes".
+  const planes = S.plans || [];
+  add('plan', 'Agregó un plan', planes.filter(x => !x.kind || x.kind === 'plan'), { view: 'plans', pane: 'todo' }, 'Agregó %n planes');
+  add('date', 'Agregó una idea para la ruleta', planes.filter(x => x.kind === 'cita'), { view: 'plans', pane: 'todo' }, 'Agregó %n ideas para la ruleta');
+  add('wish', 'Agregó un deseo', S.wishes || [], { view: 'plans', pane: 'wishes' }, 'Agregó %n deseos');
+  add('like', 'Escribió algo que le gusta de ti', S.likes || [], { open: 'likes' }, 'Escribió %n cosas que le gustan de ti');
+  add('expense', 'Anotó un gasto', S.expenses || [], { open: 'money' }, 'Anotó %n gastos');
   if (S.cuidado) add('checkin', 'Contestó el check-in semanal', S.cuidado.checkins || [], { open: 'checkin' });
   for (const f of FEATURES) {
     if (!f.title || !f.s) continue;
@@ -50,15 +67,21 @@ export function render() {
   const list = items(), visto = +localStorage.getItem(VISTO()) || 0, nuevos = list.filter(x => x.t > visto).length;
   btn.classList.toggle('on', nuevos > 0);
   btn.setAttribute('aria-label', 'Lo de hoy de ' + p.name + (nuevos ? ': ' + nuevos + ' sin ver' : ''));
-  if (!$('overlay').hidden && $('p-hoy').classList.contains('on')) pintar(list);
+  // Con la hoja abierta, lo que va llegando ya se está viendo.
+  if ($('overlay').classList.contains('open') && $('p-hoy').classList.contains('on')) { pintar(list); marcar(); }
 }
 
 function abrir() {
   const p = C.partner(); if (!p) return;
   pintar(items());
   C.openSheet('hoy', 'Hoy de ' + p.name);
-  try { localStorage.setItem(VISTO(), String(Date.now())); } catch {}
-  $('hoyBtn').classList.remove('on');
+  marcar();
+}
+function marcar() {
+  try { localStorage.setItem(VISTO(), String(Date.now())); } catch { /* sin almacenamiento, el punto reaparece */ }
+  const p = C.partner(), btn = $('hoyBtn');
+  btn.classList.remove('on');
+  if (p) btn.setAttribute('aria-label', 'Lo de hoy de ' + p.name);
 }
 
 function pintar(list) {
@@ -71,7 +94,7 @@ function pintar(list) {
     if (it.go) b.onclick = () => ir(it.go); else b.disabled = true;
     box.append(b);
   }
-  box.append(el('p', 'hint', 'Se borra solo después de 24 horas.'));
+  box.append(el('p', 'hint', 'Aquí solo se muestran las últimas 24 horas.'));
 }
 
 function ir(g) {
@@ -80,6 +103,6 @@ function ir(g) {
     if (g.open) { C.openSheet(g.open); return; }
     C.showView(g.view || 'home');
     if (g.pane) { const t = document.querySelector('[data-pane="' + g.pane + '"]'); if (t) t.click(); }
-    if (g.home) { const c = $(g.home); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (g.home) { const c = $(g.home); if (c) c.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' }); }
   }, 350);
 }

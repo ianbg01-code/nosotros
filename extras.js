@@ -86,12 +86,28 @@ async function compress(src, max, quality) {
   if (!blob) throw new Error('No se pudo leer la foto');
   return { blob, w, h };
 }
+const BADPHOTO = 'No pude leer esa foto. Prueba con otra en JPG o con una captura de pantalla.';
+// Abre la foto elegida; `done` libera la memoria cuando ya se copió.
+async function decodePhoto(file) {
+  try { const src = await createImageBitmap(file, { imageOrientation: 'from-image' }); return { src, done: () => src.close && src.close() }; } catch { /* se intenta como imagen normal */ }
+  const url = URL.createObjectURL(file), src = new Image(); src.src = url;
+  try { await src.decode(); } catch { URL.revokeObjectURL(url); throw new Error(BADPHOTO); }
+  return { src, done: () => URL.revokeObjectURL(url) };
+}
+// Si la foto se subió pero lo que la usaba no se guardó, se quita para no duplicarla al reintentar.
+async function dropPhoto(ph) {
+  if (!ph) return;
+  try {
+    const { error } = await sb.from('photos').delete().eq('id', ph.id);
+    if (!error) await sb.storage.from('fotos').remove([ph.path, tPath(ph.path)]);
+  } catch { /* sin conexión: queda en el álbum y se puede borrar desde ahí */ }
+}
 // Guarda la foto grande (1600 px) y una miniatura (480 px) para el álbum.
 async function uploadPhoto(file, { caption = null, taken_on, priv = false }) {
-  let src;
-  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch { src = new Image(); src.src = URL.createObjectURL(file); await src.decode(); }
-  const big = await compress(src, 1600, 0.82), small = await compress(src, 480, 0.74);
+  const { src, done } = await decodePhoto(file);
+  let big, small;
+  try { big = await compress(src, 1600, 0.82); small = await compress(src, 480, 0.74); }
+  catch { throw new Error(BADPHOTO); } finally { done(); }
   const path = S.me.couple_id + '/' + crypto.randomUUID() + '.jpg';
   const opts = { contentType: 'image/jpeg', cacheControl: '31536000' };
   const up = await sb.storage.from('fotos').upload(path, big.blob, opts);
@@ -109,6 +125,8 @@ async function uploadPhoto(file, { caption = null, taken_on, priv = false }) {
 }
 function bindPick(inputId, prevId, textId, label) {
   const inp = $(inputId), prev = $(prevId), txt = $(textId);
+  // Una foto que el navegador no puede mostrar (p. ej. HEIC en Android) avisa desde que se elige.
+  prev.onerror = () => { if (!prev.getAttribute('src')) return; prev.hidden = true; txt.textContent = 'Elegir otra foto'; C.toast(BADPHOTO); };
   inp.onchange = () => {
     const f = inp.files && inp.files[0];
     if (prev.src) URL.revokeObjectURL(prev.src);
@@ -130,7 +148,21 @@ function emptyState(text, btnText, onClick) {
   return d;
 }
 const sendSoft = (body, tag) => C.notify(body, tag);
-const fail = e => C.toast(C.errText(e));
+// Los errores de red y del servidor llegan en inglés: se dicen en cristiano.
+function human(e) {
+  const m = C.errText(e), raw = m + ' ' + ((e && e.message) || '');
+  if (/failed to fetch|load failed|networkerror|network request|network error/i.test(raw)) return 'Sin conexión. Revisa tu internet e inténtalo otra vez.';
+  if (/jwt|token is expired/i.test(raw)) return 'Tu sesión venció. Cierra la app y vuelve a entrar.';
+  if (/row-level security|permission denied|violates|duplicate key/i.test(raw)) return 'No se pudo guardar. Inténtalo otra vez.';
+  return m;
+}
+const fail = e => C.toast(human(e));
+const sending = btn => btn.getAttribute('aria-busy') === 'true';
+// Botón ocupado con un texto que diga qué está pasando (las fotos tardan).
+async function busyText(btn, text, fn) {
+  const before = btn.textContent; btn.textContent = text;
+  try { return await C.busy(btn, fn); } finally { btn.textContent = before; }
+}
 
 // ---------- vistas ----------
 let view = 'home';
@@ -171,12 +203,14 @@ function seg(id) {
       if (on && p.hidden) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
       p.hidden = !on;
     });
+    if (b.dataset.pane === 'private') openPrivateMsgs();
   }));
 }
 function bindViews() { ['memSeg', 'planSeg', 'privSeg'].forEach(seg); }
 
 export function render() {
   const ok = S.v2;
+  renderedDay = ymd();
   $('qCard').hidden = !ok;
   document.querySelectorAll('.v2note').forEach(n => n.remove());
   if (!ok) {
@@ -190,41 +224,76 @@ export function render() {
   renderQuestion(); renderYearAgo(); renderLike();
   renderAlbum(); renderTimeline(); renderLetters(); renderPlans(); renderDates(); renderWishes(); renderLikes();
   renderCalendar(); renderPrivate(); renderLockSettings();
+  // Después de recargar (no solo al abrir) para que la notita salga al volver a la app.
+  if (!document.hidden) showSurprises();
 }
+let renderedDay = '';
+// Con la app abierta al pasar la medianoche, la pregunta, las fechas y "hace un año" se ponen al día.
+setInterval(() => { if (renderedDay && S.me && !document.hidden && ymd() !== renderedDay) render(); }, 60000);
 
 export function afterBoot() { if (S.v2) showSurprises(); }
 export function sheetClosed() { if (pinMode && !unlocked) pinMode = null; }
 
 // ---------- pregunta del día ----------
-let qKey = '', qWasOpen = false;
+let qKey = '', qWasOpen = false, pastOpen = false;
+const seenKey = () => 'nosotros-preg-vista-' + S.user.id;
+const ansBox = (who, text, cls) => { const a = el('div', 'ans ' + (cls || '')); a.append(el('small', null, who), el('p', null, text)); return a; };
+// Las respuestas de días anteriores (la de tu pareja solo llega de los días que tú contestaste).
+function pastAnswers(d) {
+  const days = [...new Set(S.answers.filter(a => a.qday < d).map(a => a.qday))].sort().reverse().slice(0, 14);
+  if (!days.length) return null;
+  const ayer = ymd(new Date(Date.now() - 864e5)), p = C.partner();
+  const nueva = S.answers.some(a => a.user_id !== ME() && a.qday === ayer) && localStorage.getItem(seenKey()) !== ayer;
+  const det = el('details', 'qPast' + (nueva ? ' nueva' : '')), sum = el('summary', null, nueva ? (p ? p.name : 'Tu pareja') + ' respondió la de ayer' : 'Respuestas anteriores');
+  det.open = pastOpen; det.append(sum);
+  det.ontoggle = () => {
+    pastOpen = det.open; if (!det.open) return;
+    try { localStorage.setItem(seenKey(), ayer); } catch { /* sin almacenamiento, el aviso reaparece */ }
+  };
+  for (const day of days) {
+    const box = el('div', 'qDay');
+    box.append(el('small', null, day === ayer ? 'Ayer' : fmt(day)), el('b', null, pickQuestion(day)));
+    for (const a of S.answers.filter(a => a.qday === day).sort((a, b) => (b.user_id === ME()) - (a.user_id === ME())))
+      box.append(ansBox(a.user_id === ME() ? 'Tú' : C.nameOf(a.user_id), a.answer, a.user_id === ME() ? '' : 'them'));
+    det.append(box);
+  }
+  return det;
+}
 function renderQuestion() {
   const d = ymd(), q = pickQuestion(d);
+  const old = $('qBody').querySelector('textarea'), draft = old ? old.value : '';
+  // Si cambió el día con algo a medio escribir, se queda el formulario de ayer hasta que lo mande.
+  if (draft.trim() && old.dataset.day !== d) return;
   const mine = S.answers.find(a => a.user_id === ME() && a.qday === d);
   const theirs = S.answers.find(a => a.user_id !== ME() && a.qday === d);
   const p = C.partner();
-  const key = [d, mine && mine.answer, theirs && theirs.answer, p && p.name].join('|');
+  const key = [d, mine && mine.answer, theirs && theirs.answer, p && p.name, S.answers.map(a => a.user_id + a.qday + a.answer).sort().join()].join('|');
   if (key === qKey) return; qKey = key;
   const reveal = qWasOpen && mine; qWasOpen = !mine || !theirs;
   $('qText').textContent = q;
   const body = $('qBody'); body.replaceChildren();
+  const past = pastAnswers(d);
   if (!mine) {
     const f = el('form', 'qForm'), ta = el('textarea'); ta.maxLength = 500; ta.rows = 2; ta.required = true;
-    ta.placeholder = 'Tu respuesta'; ta.setAttribute('aria-label', 'Tu respuesta');
+    ta.placeholder = 'Tu respuesta'; ta.setAttribute('aria-label', 'Tu respuesta'); ta.dataset.day = d; ta.value = draft;
     const b = el('button', 'primary', 'Responder'); b.type = 'submit';
     f.append(ta, b, el('p', 'hint', p ? 'Verás lo que respondió ' + p.name + ' cuando contestes tú.' : 'Cuando tu pareja se una, verán sus respuestas.'));
     f.onsubmit = async e => {
       e.preventDefault();
-      const answer = ta.value.trim(); if (!answer) return;
+      const answer = ta.value.trim(); if (!answer) { C.toast('Escribe tu respuesta'); return; }
+      if (sending(b)) return;
       const { error } = await C.busy(b, () => sb.from('answers').insert({ couple_id: S.me.couple_id, user_id: ME(), qday: d, answer }));
-      if (error) { fail(error); return; }
-      C.toast('Respuesta guardada 💬'); C.refreshSoon(); sendSoft('Respondió la pregunta del día 💬', 'pregunta');
+      if (error && error.code !== '23505') { fail(error); return; }
+      ta.value = ''; qKey = '';
+      if (error) { C.toast('Ya habías contestado esa pregunta'); C.refreshSoon(); return; }
+      C.toast(d === ymd() ? 'Respuesta guardada 💬' : 'Guardada en la pregunta de ayer 💬'); C.refreshSoon(); sendSoft('Respondió la pregunta del día 💬', 'pregunta');
     };
-    body.append(f); return;
+    body.append(f); if (past) body.append(past); return;
   }
-  const ans = (who, text, cls) => { const a = el('div', 'ans ' + (cls || '')); a.append(el('small', null, who), el('p', null, text)); return a; };
-  body.append(ans('Tú', mine.answer));
-  if (theirs) body.append(ans(C.nameOf(theirs.user_id), theirs.answer, 'them' + (reveal ? ' reveal' : '')));
-  else body.append(ans(p ? p.name : 'Tu pareja', p ? 'Aún no responde. Cuando lo haga, aparece aquí.' : 'Aún no se une.', 'wait'));
+  body.append(ansBox('Tú', mine.answer));
+  if (theirs) body.append(ansBox(C.nameOf(theirs.user_id), theirs.answer, 'them' + (reveal ? ' reveal' : '')));
+  else body.append(ansBox(p ? p.name : 'Tu pareja', p ? 'Aún no responde. Cuando lo haga, aparece aquí.' : 'Aún no se une.', 'wait'));
+  if (past) body.append(past);
 }
 
 // ---------- hace un año ----------
@@ -236,10 +305,10 @@ function renderYearAgo() {
   card.hidden = !photos.length && !moms.length;
   if (card.hidden) return;
   const years = [...photos.map(p => p.taken_on), ...moms.map(m => m.date)].map(s => yr - +s.slice(0, 4));
-  const n = Math.min(...years);
-  $('yearAgoTitle').textContent = n === 1 ? 'Hace un año, un día como hoy' : 'Hace ' + n + ' años, un día como hoy';
+  const n = Math.min(...years), varios = new Set(years).size > 1;
+  $('yearAgoTitle').textContent = varios ? 'Un día como hoy, otros años' : n === 1 ? 'Hace un año, un día como hoy' : 'Hace ' + n + ' años, un día como hoy';
   const body = $('yearAgoBody'); body.replaceChildren();
-  for (const m of moms) body.append(el('p', 'q', m.title));
+  for (const m of moms) body.append(el('p', 'q', varios ? m.title + ' (' + m.date.slice(0, 4) + ')' : m.title));
   if (photos.length) { const strip = el('div', 'strip'); photos.slice(0, 12).forEach(p => strip.append(thumb(p))); body.append(strip); }
 }
 
@@ -265,16 +334,21 @@ function bindMemories() {
   resetPhotoPick = bindPick('photoFile', 'photoPrev', 'photoPickText', 'Elegir foto');
   resetMomPick = bindPick('momFile', 'momPrev', 'momPickText', 'Agregar foto (opcional)');
   document.querySelectorAll('[data-open="photoAdd"]').forEach(b => b.addEventListener('click', () => photoMode(false), true));
+  // Un recuerdo ya pasó: no se le puede poner fecha futura.
   const prepPhoto = new MutationObserver(() => {
-    if ($('p-photoAdd').classList.contains('on')) { if (!$('photoDate').value) $('photoDate').value = ymd(); }
-    if ($('p-moment').classList.contains('on')) { if (!$('momDate').value) $('momDate').value = ymd(); }
+    for (const [panel, date] of [['p-photoAdd', 'photoDate'], ['p-moment', 'momDate']]) {
+      if (!$(panel).classList.contains('on')) continue;
+      $(date).max = ymd(); if (!$(date).value) $(date).value = ymd();
+    }
+    if ($('p-write').classList.contains('on')) $('wDate').min = ymd();
   });
-  prepPhoto.observe($('p-photoAdd'), { attributes: true }); prepPhoto.observe($('p-moment'), { attributes: true });
+  for (const id of ['p-photoAdd', 'p-moment', 'p-write']) prepPhoto.observe($(id), { attributes: true });
   $('photoForm').onsubmit = async e => {
     e.preventDefault();
     const f = $('photoFile').files[0]; if (!f) { C.toast('Elige una foto primero'); return; }
+    if (sending($('photoSave'))) return;
     try {
-      await C.busy($('photoSave'), () => uploadPhoto(f, { caption: $('photoCap').value.trim() || null, taken_on: $('photoDate').value, priv: photoPriv }));
+      await busyText($('photoSave'), 'Subiendo…', () => uploadPhoto(f, { caption: $('photoCap').value.trim() || null, taken_on: $('photoDate').value, priv: photoPriv }));
     } catch (err) { fail(err); return; }
     $('photoCap').value = ''; $('photoDate').value = ''; resetPhotoPick();
     C.closeSheet(); C.toast(photoPriv ? 'Guardada en Privado 🔒' : 'Foto guardada 📷'); C.refreshSoon();
@@ -283,14 +357,15 @@ function bindMemories() {
   $('momentForm').onsubmit = async e => {
     e.preventDefault();
     const btn = $('momentForm').querySelector('button[type=submit]');
+    if (sending(btn)) return;
     try {
-      await C.busy(btn, async () => {
+      await busyText(btn, 'Guardando…', async () => {
         const f = $('momFile').files[0], date = $('momDate').value, title = $('momTitle').value.trim();
         if (!title) throw new Error('Ponle un título al momento');
         if (!date) throw new Error('Elige la fecha del momento');
         const ph = f ? await uploadPhoto(f, { caption: title, taken_on: date }) : null;
         const { error } = await sb.from('moments').insert({ couple_id: S.me.couple_id, user_id: ME(), title, date, note: $('momNote').value.trim() || null, photo_id: ph ? ph.id : null });
-        if (error) throw error;
+        if (error) { await dropPhoto(ph); throw error; }
       });
     } catch (err) { fail(err); return; }
     $('momTitle').value = ''; $('momNote').value = ''; $('momDate').value = ''; resetMomPick();
@@ -326,8 +401,10 @@ function openPhoto(p) {
 }
 function bindDel() {
   $('viewDel').onclick = async () => {
-    const p = viewing; if (!p || !confirm('¿Borrar esta foto para los dos?')) return;
-    const { error } = await sb.from('photos').delete().eq('id', p.id);
+    const p = viewing; if (!p || sending($('viewDel'))) return;
+    const usada = S.moments.some(m => m.photo_id === p.id) || S.plans.some(x => x.photo_id === p.id);
+    if (!confirm('¿Borrar esta foto para los dos?' + (usada ? ' También se quitará de la Historia.' : ''))) return;
+    const { error } = await C.busy($('viewDel'), () => sb.from('photos').delete().eq('id', p.id));
     if (error) { fail(error); return; }
     await sb.storage.from('fotos').remove([p.path, tPath(p.path)]);
     C.closeSheet(); C.toast('Foto borrada'); C.refreshSoon();
@@ -349,14 +426,14 @@ function renderTimeline() {
     if (it.photo && !it.photo.private) card.append(thumb(it.photo));
     if (it.id) {
       const x = el('button', 'x'); x.type = 'button'; x.innerHTML = C.X_ICON; x.setAttribute('aria-label', 'Borrar ' + it.title);
-      x.onclick = async () => { if (!confirm('¿Borrar "' + it.title + '"?')) return; const { error } = await sb.from('moments').delete().eq('id', it.id); if (error) fail(error); else C.refreshSoon(); };
+      x.onclick = async () => { if (!confirm('¿Borrar "' + it.title + '" de la Historia?' + (it.photo ? ' La foto se queda en el álbum.' : ''))) return; const { error } = await sb.from('moments').delete().eq('id', it.id); if (error) fail(error); else { C.toast('Momento borrado'); C.refreshSoon(); } };
       card.append(x);
     }
     li.append(card); ol.append(li);
   }
   const pane = ol.parentElement;
   pane.querySelector('.tlEmpty')?.remove();
-  if (items.length < 2) { const d = emptyState('Agreguen momentos: su primer beso, un viaje, el día que se mudaron…', 'Agregar momento', () => C.openSheet('moment')); d.classList.add('tlEmpty'); pane.append(d); }
+  if (items.length < 2) { const d = emptyState('Agreguen momentos: su primer beso, un viaje, el día que conocieron a la familia…', 'Agregar momento', () => C.openSheet('moment')); d.classList.add('tlEmpty'); pane.append(d); }
 }
 
 // ---------- cartas ----------
@@ -370,13 +447,14 @@ function bindLetters() {
     document.querySelectorAll('#writeSeg button').forEach(b => b.setAttribute('aria-selected', b.dataset.kind === k));
     $('wDateBox').hidden = k !== 'fecha'; $('wWhenBox').hidden = k !== 'cuando'; $('wTitleBox').hidden = k === 'nota';
     $('wDate').required = k === 'fecha'; $('writeHint').textContent = hints[k];
+    $('writeForm').querySelector('button[type=submit]').textContent = k === 'nota' ? 'Esconder notita' : 'Enviar carta';
   };
   document.querySelectorAll('#writeSeg button').forEach(b => b.onclick = () => setKind(b.dataset.kind));
   setKind('fecha');
   $('writeForm').onsubmit = async e => {
     e.preventDefault();
     const p = C.partner(); if (!p) { C.toast('Primero conecta a tu pareja'); return; }
-    const k = writeKind, body = $('wBody').value.trim(); if (!body) return;
+    const k = writeKind, body = $('wBody').value.trim(); if (!body) { C.toast('Escribe tu mensaje'); return; }
     const row = { couple_id: S.me.couple_id, user_id: ME(), to_user: p.user_id, body, kind: k === 'nota' ? 'nota' : 'carta', title: k === 'nota' ? null : ($('wTitle').value.trim() || null) };
     if (k === 'fecha') {
       const d = $('wDate').value;
@@ -385,18 +463,25 @@ function bindLetters() {
     }
     if (k === 'cuando') row.when_text = $('wWhen').value;
     const btn = $('writeForm').querySelector('button[type=submit]');
-    const { error } = await C.busy(btn, () => sb.from('letters').insert(row));
+    if (sending(btn)) return;
+    const { error } = await busyText(btn, 'Enviando…', () => sb.from('letters').insert(row));
     if (error) { fail(error); return; }
     $('wBody').value = ''; $('wTitle').value = ''; $('wDate').value = '';
     C.closeSheet(); C.toast(k === 'nota' ? 'Notita escondida 🤫' : 'Carta enviada 💌'); C.refreshSoon();
     sendSoft(k === 'fecha' ? 'Te escribió una carta 💌 Se abre el ' + fmt(row.open_at.slice(0, 10)) : k === 'cuando' ? 'Te dejó una carta para un momento especial 💌' : 'Tienes una sorpresa en la app 💌', 'carta');
   };
   $('readDel').onclick = async () => {
-    const l = reading; if (!l || !confirm('¿Borrar esta carta?')) return;
-    const { error } = await sb.from('letters').delete().eq('id', l.id);
+    const l = reading; if (!l || sending($('readDel'))) return;
+    const priv = l.kind === 'privada', p = C.partner();
+    const ask = l.user_id === ME() && !l.opened_at && !priv ? '¿Borrar esta carta? ' + (p ? p.name : 'Tu pareja') + ' ya no la podrá abrir.'
+      : (priv ? '¿Borrar este mensaje' : '¿Borrar esta carta') + ' para los dos?';
+    if (!confirm(ask)) return;
+    const { error } = await C.busy($('readDel'), () => sb.from('letters').delete().eq('id', l.id));
     if (error) { fail(error); return; }
-    C.closeSheet(); C.toast('Carta borrada'); C.refreshSoon();
+    C.closeSheet(); C.toast(priv ? 'Mensaje borrado' : 'Carta borrada'); C.refreshSoon();
   };
+  // Con teclado: Escape cierra la notita sorpresa.
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('surprise').hidden) $('surpriseOk').click(); });
 }
 const canOpen = l => !l.open_at || new Date(l.open_at) <= new Date();
 function letterRow(icon, title, meta, onClick, cls) {
@@ -408,12 +493,18 @@ function letterRow(icon, title, meta, onClick, cls) {
 }
 function untilText(iso) {
   const day = ymd(new Date(iso)), n = C.daysTo(C.parseDay(day));
-  return 'Se abre el ' + fmt(day) + (n > 0 ? ' · faltan ' + C.plural(n, 'día', 'días') : '');
+  return n === 0 ? 'Se abre hoy' : n === 1 ? 'Se abre mañana' : 'Se abre el ' + fmt(day) + (n > 0 ? ' · faltan ' + n + ' días' : '');
 }
+let openingLetter = false;
 async function openAndRead(id) {
-  const { error } = await sb.rpc('open_letter', { p_id: id });
-  if (error) { fail(error); return; }
-  const { data, error: e2 } = await sb.from('letters').select('*').eq('id', id).single();
+  if (openingLetter) return;
+  openingLetter = true;
+  let data, e2;
+  try {
+    const { error } = await sb.rpc('open_letter', { p_id: id });
+    if (error) { fail(error); return; }
+    ({ data, error: e2 } = await sb.from('letters').select('*').eq('id', id).single());
+  } finally { openingLetter = false; }
   if (e2) { fail(e2); return; }
   readLetter(data); C.refreshSoon();
   if (data.kind !== 'privada') sendSoft('Abrió tu carta 💌', 'carta-abierta');
@@ -422,7 +513,7 @@ function readLetter(l) {
   reading = l;
   const mine = l.user_id === ME(), p = C.partner();
   $('readMeta').textContent = (mine ? 'Para ' + (p ? p.name : 'tu pareja') : 'De ' + C.nameOf(l.user_id)) + ' · ' + fmt(ymd(new Date(l.created_at)));
-  $('readTitle').textContent = l.title || (l.kind === 'nota' ? 'Notita' : l.when_text ? 'Para ' + l.when_text : 'Carta');
+  $('readTitle').textContent = l.title || (l.kind === 'privada' ? 'Solo para ustedes' : l.kind === 'nota' ? 'Notita' : l.when_text ? 'Para ' + l.when_text : 'Carta');
   $('readBody').textContent = l.body;
   privShown = l.kind === 'privada'; C.openSheet('read', l.kind === 'privada' ? 'Mensaje' : 'Carta');
 }
@@ -431,7 +522,7 @@ function renderLetters() {
   const sealed = S.sealed.filter(l => l.kind === 'carta');
   const toMe = S.letters.filter(l => l.to_user === ME() && l.kind !== 'privada');
   for (const l of sealed) {
-    if (l.open_at) inn.append(letterRow('i-lock', l.title || 'Carta sellada', 'De ' + l.from_name + ' · ' + untilText(l.open_at), () => C.toast('Todavía no se puede abrir 🤫'), 'locked'));
+    if (l.open_at) inn.append(letterRow('i-lock', l.title || 'Carta sellada', 'De ' + l.from_name + ' · ' + untilText(l.open_at), () => C.toast('Todavía no. ' + untilText(l.open_at) + ' 🤫'), 'locked'));
     else inn.append(letterRow('i-letter', l.title || 'Carta', 'De ' + l.from_name + ' · Ábrela ' + (l.when_text || 'cuando quieras'), () => { if (confirm('¿Abrir "' + (l.title || 'la carta') + '"? Ábrela ' + (l.when_text || 'cuando quieras') + '.')) openAndRead(l.id); }, 'ready'));
   }
   for (const l of toMe.filter(l => !l.opened_at)) inn.append(letterRow('i-letter', l.title || 'Carta', 'De ' + C.nameOf(l.user_id) + ' · ¡Ya puedes abrirla!', () => openAndRead(l.id), 'ready new'));
@@ -445,6 +536,7 @@ function renderLetters() {
   if (!mine.length) out.append(el('li', 'none', 'Escríbele algo para un día especial, o para cuando lo necesite.'));
   const n = toMe.filter(l => !l.opened_at).length;
   $('letterBadge').hidden = !n; $('letterBadge').textContent = n;
+  $('letterBadge').setAttribute('aria-label', C.plural(n, 'carta sin abrir', 'cartas sin abrir'));
 }
 
 // Notitas sorpresa: aparecen al abrir la app.
@@ -455,22 +547,29 @@ async function showSurprises() {
   const notes = S.sealed.filter(l => l.kind === 'nota' && !shownNotes.has(l.id));
   if (!notes.length) return;
   surpriseBusy = true;
-  for (const n of notes) {
-    shownNotes.add(n.id);
-    const { error } = await sb.rpc('open_letter', { p_id: n.id });
-    if (error) continue;
-    const { data } = await sb.from('letters').select('body').eq('id', n.id).single();
-    if (!data) continue;
-    await new Promise(done => {
-      $('surpriseTitle').textContent = 'Una notita de ' + n.from_name;
-      $('surpriseBody').textContent = data.body;
-      const box = $('surprise'); box.hidden = false; void box.offsetHeight; box.classList.add('open');
-      $('surpriseOk').focus({ preventScroll: true });
-      $('surpriseOk').onclick = () => { box.classList.remove('open'); setTimeout(() => { box.hidden = true; done(); }, reduced.matches ? 0 : 220); };
-    });
-    sendSoft('Encontró tu notita 💌', 'nota');
-  }
-  surpriseBusy = false; C.refreshSoon();
+  let opened = 0;
+  const before = document.activeElement;
+  try {
+    for (const n of notes) {
+      shownNotes.add(n.id);
+      // Si falla (sin señal), se vuelve a intentar en la siguiente recarga.
+      const { error } = await sb.rpc('open_letter', { p_id: n.id });
+      if (error) { shownNotes.delete(n.id); continue; }
+      const { data } = await sb.from('letters').select('body').eq('id', n.id).single();
+      opened++;
+      if (!data) continue;
+      await new Promise(done => {
+        $('surpriseTitle').textContent = 'Una notita de ' + n.from_name;
+        $('surpriseBody').textContent = data.body;
+        const box = $('surprise'); box.hidden = false; void box.offsetHeight; box.classList.add('open');
+        $('surpriseOk').focus({ preventScroll: true });
+        $('surpriseOk').onclick = () => { box.classList.remove('open'); setTimeout(() => { box.hidden = true; done(); }, reduced.matches ? 0 : 220); };
+      });
+      sendSoft('Encontró tu notita 💌', 'nota');
+    }
+  } finally { surpriseBusy = false; }
+  if (before && before.focus && before.isConnected) before.focus({ preventScroll: true });
+  if (opened) C.refreshSoon();
 }
 
 // ---------- planes ----------
@@ -480,7 +579,9 @@ function bindPlans() {
   resetDonePick = bindPick('doneFile', 'donePrev', 'donePickText', 'Agregar la foto de ese día (opcional)');
   const addPlan = (form, input, kind, msg) => { $(form).onsubmit = async e => {
     e.preventDefault();
-    const title = $(input).value.trim(); if (!title) return;
+    const title = $(input).value.trim(); if (!title) { C.toast('Escribe algo primero'); return; }
+    if (S.plans.some(p => p.kind === kind && !p.done_on && p.title.toLowerCase() === title.toLowerCase())) { C.toast('Eso ya está en la lista'); return; }
+    if (sending($(form).querySelector('button'))) return;
     const { error } = await C.busy($(form).querySelector('button'), () => sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title, kind }));
     if (error) { fail(error); return; }
     $(input).value = ''; C.toast(msg); C.refreshSoon();
@@ -489,46 +590,56 @@ function bindPlans() {
   addPlan('dateForm', 'dateText', 'cita', 'Idea agregada a la ruleta 🎡');
   $('doneForm').onsubmit = async e => {
     e.preventDefault();
-    const p = donePlan; if (!p) return;
+    const p = donePlan, btn = $('doneForm').querySelector('button[type=submit]'); if (!p || sending(btn)) return;
     try {
-      await C.busy($('doneForm').querySelector('button[type=submit]'), async () => {
+      await busyText(btn, 'Guardando…', async () => {
         const f = $('doneFile').files[0], date = $('doneDate').value;
         const ph = f ? await uploadPhoto(f, { caption: p.title, taken_on: date }) : null;
         const { error } = await sb.from('plans').update({ done_on: date, photo_id: ph ? ph.id : p.photo_id }).eq('id', p.id);
-        if (error) throw error;
+        if (error) { await dropPhoto(ph); throw error; }
       });
     } catch (err) { fail(err); return; }
     resetDonePick(); C.closeSheet(); C.toast('¡Hecho! 🎉'); C.refreshSoon();
   };
   $('spinBtn').onclick = spin;
   $('spinKeep').onclick = async () => {
-    if (!spinPick) return;
-    const { error } = await sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title: spinPick, kind: 'plan' });
+    if (!spinPick || sending($('spinKeep'))) return;
+    const { error } = await C.busy($('spinKeep'), () => sb.from('plans').insert({ couple_id: S.me.couple_id, user_id: ME(), title: spinPick, kind: 'plan' }));
     if (error) { fail(error); return; }
     $('spinKeep').hidden = true; C.toast('Agregado a "Juntos" ✅'); C.refreshSoon();
   };
   $('wishAdd').onclick = () => C.openSheet('wish');
   $('wishForm').onsubmit = async e => {
     e.preventDefault();
-    let link = $('wishLink').value.trim() || null;
-    if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
-    const { error } = await C.busy($('wishForm').querySelector('button'), () => sb.from('wishes').insert({ couple_id: S.me.couple_id, user_id: ME(), title: $('wishTitle').value.trim(), link, note: $('wishNote').value.trim() || null }));
+    const title = $('wishTitle').value.trim(); if (!title) { C.toast('Escribe qué te gustaría'); return; }
+    const raw = $('wishLink').value.trim(), link = raw ? cleanLink(raw) : null;
+    if (raw && !link) { C.toast('Ese link no se ve bien. Cópialo completo.'); return; }
+    if (sending($('wishForm').querySelector('button'))) return;
+    const { error } = await C.busy($('wishForm').querySelector('button'), () => sb.from('wishes').insert({ couple_id: S.me.couple_id, user_id: ME(), title, link, note: $('wishNote').value.trim() || null }));
     if (error) { fail(error); return; }
     $('wishTitle').value = ''; $('wishLink').value = ''; $('wishNote').value = '';
     C.closeSheet(); C.toast('Deseo guardado 🎁'); C.refreshSoon();
   };
   $('likeForm').onsubmit = async e => {
     e.preventDefault();
-    const text = $('likeIn').value.trim(); if (!text) return;
+    const text = $('likeIn').value.trim(); if (!text) { C.toast('Escribe algo primero'); return; }
+    if (sending($('likeForm').querySelector('button'))) return;
     const { error } = await C.busy($('likeForm').querySelector('button'), () => sb.from('likes').insert({ couple_id: S.me.couple_id, user_id: ME(), text }));
     if (error) { fail(error); return; }
     $('likeIn').value = ''; C.toast('Guardado 💗'); C.refreshSoon();
     sendSoft('Escribió algo que le gusta de ti 💗', 'me-gusta');
   };
 }
-function delBtn(label, fn) {
+// Lo que comparte una tienda suele venir como "Mira esto https://…": se queda solo el link.
+function cleanLink(t) {
+  const m = t.match(/https?:\/\/\S+/i);
+  const u = m ? m[0].replace(/[).,;!?]+$/, '') : !/\s/.test(t) && /^[^/]+\.[a-z]{2,}(\/|\?|$)/i.test(t) ? 'https://' + t : '';
+  return u && u.length <= 500 ? u : null;
+}
+const short = t => t.length > 40 ? t.slice(0, 39).trim() + '…' : t;
+function delBtn(label, fn, ask = '¿' + label + '?') {
   const x = el('button'); x.type = 'button'; x.innerHTML = C.X_ICON; x.setAttribute('aria-label', label);
-  x.onclick = async () => { if (!confirm(label + '?')) return; const { error } = await fn(); if (error) fail(error); else C.refreshSoon(); };
+  x.onclick = async () => { if (sending(x) || !confirm(ask)) return; const { error } = await C.busy(x, fn); if (error) fail(error); else { C.toast('Borrado'); C.refreshSoon(); } };
   return x;
 }
 function renderPlans() {
@@ -543,8 +654,8 @@ function renderPlans() {
     ck.setAttribute('aria-label', (p.done_on ? 'Hecho: ' : 'Marcar como hecho: ') + p.title);
     ck.setAttribute('aria-pressed', !!p.done_on);
     ck.onclick = async () => {
-      if (!p.done_on) { donePlan = p; $('doneTitle').textContent = p.title; $('doneDate').value = ymd(); resetDonePick(); C.openSheet('done'); return; }
-      if (!confirm('¿Desmarcar "' + p.title + '"?')) return;
+      if (!p.done_on) { donePlan = p; $('doneTitle').textContent = p.title; $('doneDate').max = ymd(); $('doneDate').value = ymd(); resetDonePick(); C.openSheet('done'); return; }
+      if (!confirm('¿Regresar "' + p.title + '" a los pendientes?')) return;
       const { error } = await sb.from('plans').update({ done_on: null }).eq('id', p.id);
       if (error) fail(error); else C.refreshSoon();
     };
@@ -553,7 +664,7 @@ function renderPlans() {
     li.append(ck, box);
     const ph = p.photo_id && photoById(p.photo_id);
     if (ph) li.append(thumb(ph));
-    li.append(delBtn('¿Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id)));
+    li.append(delBtn('Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id), '¿Borrar "' + p.title + '"?' + (ph ? ' La foto se queda en el álbum.' : '')));
     ul.append(li);
   }
   if (!list.length) ul.append(el('li', 'none', 'Viajes, comidas, locuras… lo que quieran hacer juntos.'));
@@ -574,15 +685,17 @@ function renderDates() {
   const { citas: own, all } = ownDates(), ul = $('dateList'); ul.replaceChildren();
   const lugares = placeIdeas().length;
   $('dateHint').textContent = all.length >= 3
-    ? 'La ruleta escoge entre sus ' + all.length + ' ideas' + (lugares ? ' (incluye ' + lugares + ' lugares por probar).' : '.')
-    : 'Con 3 ideas suyas, la ruleta usa solo las suyas. Mientras, mezcla ' + DATE_IDEAS.length + ' ideas.';
-  for (const p of own) { const li = el('li'); li.append(el('div', null, p.title), delBtn('¿Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id))); ul.append(li); }
+    ? 'La ruleta escoge entre sus ' + all.length + ' ideas' + (lugares ? ' (incluye ' + C.plural(lugares, 'lugar por probar', 'lugares por probar') + ').' : '.')
+    : all.length ? 'Llevan ' + all.length + ' de 3 ideas suyas. Mientras, la ruleta las mezcla con ' + DATE_IDEAS.length + ' de la app.'
+    : 'La ruleta usa ' + DATE_IDEAS.length + ' ideas de la app. Con 3 suyas, usa solo las suyas.';
+  for (const p of own) { const li = el('li'); li.append(el('div', null, p.title), delBtn('Borrar "' + p.title + '"', () => sb.from('plans').delete().eq('id', p.id))); ul.append(li); }
 }
 let spinning = false;
 async function spin() {
   if (spinning) return;
   const pool = datePool(), out = $('spinText');
   spinning = true; $('spinBtn').disabled = true; $('spinKeep').hidden = true;
+  out.setAttribute('aria-live', 'off'); // el lector solo anuncia la idea elegida, no cada giro
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (!reduced.matches) {
     // Pasa rápido por varias ideas y va frenando, como una ruleta.
@@ -593,7 +706,7 @@ async function spin() {
       await new Promise(r => setTimeout(r, 45 + i * i * 1.6));
     }
   }
-  out.textContent = pick; out.classList.remove('tick'); void out.offsetWidth; out.classList.add('land');
+  out.setAttribute('aria-live', 'polite'); out.textContent = ''; out.textContent = pick; out.classList.remove('tick'); void out.offsetWidth; out.classList.add('land');
   setTimeout(() => out.classList.remove('land'), 600);
   spinPick = pick; spinning = false; $('spinBtn').disabled = false; $('spinBtn').textContent = 'Girar otra vez';
   $('spinKeep').hidden = S.plans.some(p => p.kind === 'plan' && p.title === pick);
@@ -602,14 +715,15 @@ function renderWishes() {
   const p = C.partner();
   $('wishPartnerTitle').textContent = p ? 'Lo que quiere ' + p.name : 'Lo que quiere tu pareja';
   const theirs = $('wishPartner'), mine = $('wishMine'); theirs.replaceChildren(); mine.replaceChildren();
-  const linkOf = w => { if (!w.link || !/^https?:\/\//i.test(w.link)) return null; const a = el('a', 'lnk', 'Ver'); a.href = w.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+  const linkOf = w => { if (!w.link || !/^https?:\/\//i.test(w.link)) return null; const a = el('a', 'lnk', 'Ver'); a.setAttribute('aria-label', 'Ver link de ' + w.title); a.href = w.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
   for (const w of S.wishes.filter(w => w.user_id !== ME())) {
     const bought = S.bought.some(b => b.wish_id === w.id), li = el('li', bought ? 'done' : '');
     const box = el('div', 't', w.title); if (w.note) box.append(el('small', null, w.note));
     const tg = el('button', 'buy' + (bought ? ' on' : ''), bought ? 'Ya lo compré ✓' : 'Ya lo compré'); tg.type = 'button'; tg.setAttribute('aria-pressed', bought);
     tg.onclick = async () => {
-      const { error } = bought ? await sb.from('wish_bought').delete().eq('wish_id', w.id) : await sb.from('wish_bought').insert({ wish_id: w.id, couple_id: S.me.couple_id, user_id: ME() });
-      if (error) fail(error); else { C.toast(bought ? 'Desmarcado' : 'Secreto guardado 🤫'); C.refreshSoon(); }
+      if (sending(tg)) return;
+      const { error } = await C.busy(tg, () => bought ? sb.from('wish_bought').delete().eq('wish_id', w.id) : sb.from('wish_bought').insert({ wish_id: w.id, couple_id: S.me.couple_id, user_id: ME() }));
+      if (error) fail(error); else { C.toast(bought ? 'Desmarcado' : 'Guardado. ' + (p ? p.name : 'Tu pareja') + ' no lo ve 🤫'); C.refreshSoon(); }
     };
     li.append(box); const a = linkOf(w); if (a) li.append(a); li.append(tg); theirs.append(li);
   }
@@ -617,7 +731,7 @@ function renderWishes() {
   for (const w of S.wishes.filter(w => w.user_id === ME())) {
     const li = el('li'), box = el('div', 't', w.title); if (w.note) box.append(el('small', null, w.note));
     li.append(box); const a = linkOf(w); if (a) li.append(a);
-    li.append(delBtn('¿Borrar "' + w.title + '"', () => sb.from('wishes').delete().eq('id', w.id))); mine.append(li);
+    li.append(delBtn('Borrar "' + w.title + '"', () => sb.from('wishes').delete().eq('id', w.id))); mine.append(li);
   }
   if (!mine.children.length) mine.append(el('li', 'none', 'Agrega cosas que te gustaría tener. Tu pareja las verá.'));
 }
@@ -628,7 +742,7 @@ function renderLikes() {
   const a = $('likesToMe'), b = $('likesFromMe'); a.replaceChildren(); b.replaceChildren();
   for (const l of S.likes) {
     const li = el('li'); li.append(el('div', null, l.text));
-    if (l.user_id === ME()) { li.append(delBtn('¿Borrar esto', () => sb.from('likes').delete().eq('id', l.id))); b.append(li); } else a.append(li);
+    if (l.user_id === ME()) { li.append(delBtn('Borrar "' + short(l.text) + '"', () => sb.from('likes').delete().eq('id', l.id))); b.append(li); } else a.append(li);
   }
   if (!a.children.length) a.append(el('li', 'none', 'Todavía nada… pero seguro hay mucho.'));
   if (!b.children.length) b.append(el('li', 'none', 'Escribe lo primero que se te venga a la mente.'));
@@ -643,13 +757,16 @@ function renderCalendar() {
   for (const l of S.letters) if (l.user_id === ME() && l.open_at && !canOpen(l)) items.push({ name: 'Se abre tu carta "' + (l.title || 'Carta') + '"', date: C.parseDay(ymd(new Date(l.open_at))) });
   const list = items.filter(i => i.date >= t && i.date <= end).sort((a, b) => a.date - b.date);
   const box = $('calList'); box.replaceChildren();
-  if (!list.length) { box.append(el('p', 'hint', 'Aún no hay fechas. Agreguen cumpleaños, viajes o lo que quieran recordar.')); return; }
+  if (!list.length) { box.append(emptyState('Aún no hay fechas. Agreguen cumpleaños, viajes o lo que quieran recordar.', 'Agregar fecha', () => C.openSheet('events'))); return; }
   let month = '', ul;
   for (const i of list) {
     const m = i.date.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
     if (m !== month) { month = m; box.append(el('h3', 'month', cap(m))); ul = el('ul', 'cal'); box.append(ul); }
     const li = el('li'), n = C.daysTo(i.date);
-    li.append(el('span', 'day', String(i.date.getDate())), el('span', 't', i.name), el('small', null, n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'));
+    const day = el('span', 'day', String(i.date.getDate()));
+    day.append(el('small', null, i.date.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '')));
+    if (n === 0) li.className = 'today';
+    li.append(day, el('span', 't', i.name), el('small', null, n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'));
     ul.append(li);
   }
 }
@@ -666,7 +783,7 @@ async function bioAvailable() { try { return !!(window.PublicKeyCredential && aw
 
 export function openPrivate() {
   if (!S.v2) { C.toast('Falta correr schema2.sql en Supabase'); return; }
-  const go = () => { if (view !== 'memories') showView('memories'); selectPane('memSeg', 'private'); openPrivateMsgs(); };
+  const go = () => { if (view !== 'memories') showView('memories'); selectPane('memSeg', 'private'); };
   if (unlocked) { go(); return; }
   const lock = getLock();
   startPin(lock ? 'unlock' : 'create', go);
@@ -688,12 +805,24 @@ function startPin(mode, then) {
   $('pinBio').hidden = !(mode === 'unlock' && lock && lock.cred);
   $('pinForgot').hidden = mode !== 'unlock'; $('pinPassForm').hidden = true; $('pinPass').value = '';
   drawDots(); C.openSheet('pin', 'Privado');
+  if (Date.now() < pinWait) showWait();
+}
+let waitTimer;
+// La espera cuenta hacia atrás a la vista, en lugar de quedarse en "30 s".
+function showWait() {
+  clearInterval(waitTimer);
+  const tick = () => {
+    const s = Math.ceil((pinWait - Date.now()) / 1000);
+    if (s <= 0 || !pinMode) { clearInterval(waitTimer); if (pinMode) $('pinMsg').textContent = 'Ya puedes intentar otra vez.'; return; }
+    $('pinMsg').textContent = 'Demasiados intentos. Espera ' + s + ' s.';
+  };
+  tick(); waitTimer = setInterval(tick, 500);
 }
 function drawDots() { $('pinDots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < pinBuf.length)); }
 function shake() { const d = $('pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); if (navigator.vibrate) navigator.vibrate(60); }
 async function pinDigit(k) {
   if (!pinMode) return;
-  if (Date.now() < pinWait) { $('pinMsg').textContent = 'Espera ' + Math.ceil((pinWait - Date.now()) / 1000) + ' s'; return; }
+  if (Date.now() < pinWait) { showWait(); return; }
   if (k === 'del') { pinBuf = pinBuf.slice(0, -1); drawDots(); return; }
   if (pinBuf.length >= 4) return;
   pinBuf += k; drawDots();
@@ -712,8 +841,8 @@ async function pinDigit(k) {
   const lock = getLock();
   if (lock && await hashPin(pin, lock.salt) === lock.hash) { pinFails = 0; pinWait = 0; localStorage.removeItem('pinFails'); localStorage.removeItem('pinWait'); unlocked = true; finishUnlock(); return; }
   pinFails++; localStorage.setItem('pinFails', pinFails); shake(); drawDots();
-  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; localStorage.setItem('pinWait', pinWait); localStorage.removeItem('pinFails'); $('pinMsg').textContent = 'Demasiados intentos. Espera 30 s.'; }
-  else $('pinMsg').textContent = 'PIN incorrecto';
+  if (pinFails >= 5) { pinWait = Date.now() + 30000; pinFails = 0; localStorage.setItem('pinWait', pinWait); localStorage.removeItem('pinFails'); showWait(); }
+  else $('pinMsg').textContent = 'PIN incorrecto' + (pinFails >= 3 ? '. ' + (5 - pinFails === 1 ? 'Queda 1 intento' : 'Quedan ' + (5 - pinFails) + ' intentos') + ' antes de esperar.' : '');
 }
 function finishUnlock() {
   pinMode = null; const then = afterUnlock; afterUnlock = null;
@@ -769,9 +898,11 @@ function bindPrivate() {
   $('pinPassForm').onsubmit = e => { e.preventDefault(); const v = $('pinPass').value; if (v) C.busy($('pinPassForm').querySelector('button'), () => checkPass(v)); };
   $('privLock').onclick = () => { lockPrivate(); C.toast('Privado cerrado 🔒'); };
   $('privPhotoAdd').onclick = () => { photoMode(true); C.openSheet('photoAdd', 'Foto privada'); };
+  // Crear o cambiar el PIN desde Ajustes no deja Privado abierto.
+  const relock = () => { unlocked = false; renderPrivate(); C.toast('PIN guardado 🔒'); };
   $('lockReset').onclick = () => {
-    if (!getLock()) { startPin('create', null); return; }
-    startPin('unlock', () => startPin('create', null));
+    if (!getLock()) { startPin('create', relock); return; }
+    startPin('unlock', () => { unlocked = false; startPin('create', relock); });
   };
   $('bioToggle').onclick = async () => {
     const lock = getLock(); if (!lock) return;
@@ -781,33 +912,65 @@ function bindPrivate() {
   $('privMsgForm').onsubmit = async e => {
     e.preventDefault();
     const p = C.partner(); if (!p) { C.toast('Primero conecta a tu pareja'); return; }
-    const body = $('privMsg').value.trim(); if (!body) return;
+    const body = $('privMsg').value.trim(); if (!body) { C.toast('Escribe tu mensaje'); return; }
+    if (sending($('privMsgForm').querySelector('button'))) return;
     const { error } = await C.busy($('privMsgForm').querySelector('button'), () => sb.from('letters').insert({ couple_id: S.me.couple_id, user_id: ME(), to_user: p.user_id, kind: 'privada', body }));
     if (error) { fail(error); return; }
     $('privMsg').value = ''; C.toast('Enviado 🔒'); C.refreshSoon(); sendSoft('Te mandó algo 💌', 'privado');
   };
 }
-// Al entrar, los mensajes privados nuevos se marcan como leídos.
+// Los mensajes privados nuevos se marcan como leídos cuando Privado está a la vista.
+let openingMsgs = false, msgsFailed = false;
+const triedMsgs = new Set();
 async function openPrivateMsgs() {
-  const fresh = S.sealed.filter(l => l.kind === 'privada');
+  if (openingMsgs || !unlocked || view !== 'memories' || document.hidden || $('pane-private').hidden) return;
+  const fresh = S.sealed.filter(l => l.kind === 'privada' && !triedMsgs.has(l.id));
   if (!fresh.length) return;
-  await Promise.all(fresh.map(l => sb.rpc('open_letter', { p_id: l.id })));
-  C.refreshSoon();
+  openingMsgs = true; msgsFailed = false;
+  let ok = false;
+  try {
+    await Promise.all(fresh.map(async l => {
+      triedMsgs.add(l.id);
+      const { error } = await sb.rpc('open_letter', { p_id: l.id });
+      if (error) { triedMsgs.delete(l.id); msgsFailed = true; } else ok = true;
+    }));
+  } finally { openingMsgs = false; }
+  if (ok) C.refreshSoon();
+  if (msgsFailed) renderMsgs();
+}
+// Puntito en el segmento Privado (sin decir qué es).
+function privDot() {
+  const n = S.sealed.filter(l => l.kind === 'privada').length, b = document.querySelector('#memSeg [data-pane=private]');
+  b.classList.toggle('hasNew', n > 0);
+  b.setAttribute('aria-label', 'Privado, con candado' + (n ? ', ' + C.plural(n, 'mensaje nuevo', 'mensajes nuevos') : ''));
 }
 function renderPrivate() {
-  const grid = $('privAlbum'), msgs = $('privMsgs');
-  grid.replaceChildren(); msgs.replaceChildren();
+  const grid = $('privAlbum');
+  grid.replaceChildren(); $('privMsgs').replaceChildren();
+  privDot();
   if (!unlocked) return;
   const ph = S.photos.filter(p => p.private);
   for (const p of ph) grid.append(thumb(p));
   if (!ph.length) grid.append(el('p', 'hint', 'Las fotos de aquí no salen en el álbum ni en "Hace un año".'));
+  renderMsgs();
+  openPrivateMsgs();
+}
+const when = ts => Date.now() - new Date(ts) < 7 * 864e5 ? C.ago(ts) : fmtShort(ymd(new Date(ts)));
+function renderMsgs() {
+  const msgs = $('privMsgs'); msgs.replaceChildren();
+  if (!unlocked) return;
   const list = S.letters.filter(l => l.kind === 'privada');
   const waiting = S.sealed.filter(l => l.kind === 'privada').length;
-  if (waiting) msgs.append(el('li', 'none', 'Abriendo ' + C.plural(waiting, 'mensaje nuevo', 'mensajes nuevos') + '…'));
+  if (waiting && msgsFailed) {
+    const li = el('li'), b = el('button', 'primary ghost', 'No se pudo abrir. Reintentar'); b.type = 'button'; b.onclick = () => { msgsFailed = false; renderMsgs(); openPrivateMsgs(); };
+    li.append(b); msgs.append(li);
+  } else if (waiting) msgs.append(el('li', 'none', 'Abriendo ' + C.plural(waiting, 'mensaje nuevo', 'mensajes nuevos') + '…'));
   for (const l of list) {
     const li = el('li', 'bubble' + (l.user_id === ME() ? ' me' : ''));
-    li.append(el('p', null, l.body), el('small', null, (l.user_id === ME() ? 'Tú' : C.nameOf(l.user_id)) + ' · ' + C.ago(l.created_at)));
+    li.append(el('p', null, l.body), el('small', null, (l.user_id === ME() ? 'Tú' : C.nameOf(l.user_id)) + ' · ' + when(l.created_at)));
+    li.tabIndex = 0;
     li.onclick = () => readLetter(l);
+    li.onkeydown = e => { if (e.key === 'Enter') readLetter(l); };
     msgs.append(li);
   }
   if (!list.length && !waiting) msgs.append(el('li', 'none', 'Aquí pueden mandarse cosas solo para ustedes. Se notifican sin decir qué es.'));
