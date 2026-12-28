@@ -612,7 +612,10 @@ function doctor(d, m) {
     if (l.flow === 4) count['Flujo abundante'] = (count['Flujo abundante'] || 0) + 1;
   });
   const lines = ['Resumen del ciclo (' + nice(m.today) + ' ' + m.today.slice(0, 4) + ')', 'Último periodo: ' + nice(m.last.start_date) + ' ' + m.last.start_date.slice(0, 4)];
-  if (gaps.length) lines.push('Duración del ciclo (' + gaps.length + '): mín ' + Math.min(...gaps) + ', mediana ' + median(gaps) + ', máx ' + Math.max(...gaps) + ' días');
+  // Los ciclos fuera de 18–45 días (olvidos o registros dobles) no entran en las cifras, como en el cálculo; se listan aparte.
+  const ok = gaps.filter(g => g >= 18 && g <= 45), raros = gaps.filter(g => g < 18 || g > 45);
+  if (ok.length) lines.push('Duración del ciclo (' + ok.length + '): mín ' + Math.min(...ok) + ', mediana ' + median(ok) + ', máx ' + Math.max(...ok) + ' días');
+  if (raros.length) lines.push('Fuera de rango, no contados (' + raros.length + '): ' + raros.join(', ') + ' días');
   if (lens.length) lines.push('Duración del periodo: mediana ' + median(lens) + ' días');
   lines.push('Fechas de inicio: ' + days.map(x => nice(x.start_date) + ' ' + x.start_date.slice(0, 4)).join(', '));
   if (m.lut && m.lut.k) lines.push('Fase lútea (ovulación a periodo, ' + m.lut.k + ' ciclos): ~' + m.lut.len + ' días');

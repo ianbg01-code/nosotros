@@ -285,7 +285,7 @@ FEATURES.push((() => {
       if (!saved && tz && me && me.tz !== tz) { saved = true; const u = await sb.from('members').update({ tz }).eq('user_id', ME()); if (!u.error) me.tz = tz; }
       return r.data;
     },
-    build(root) { line = el('p', 'hint cdoLine'); root.append(line); timer = setInterval(draw, 30000); },
+    build(root) { line = el('p', 'hint cdoLine'); root.append(line); timer = setInterval(() => { if (!document.hidden) draw(); }, 30000); }, // con la app en segundo plano no se redibuja
     render(r) { rows = r; draw(); },
   };
 })());
@@ -309,7 +309,7 @@ FEATURES.push((() => {
 FEATURES.push((() => {
   let ulist, hintEl;
   return {
-    id: 'visitas', mount: () => { const d = el('div'); $('p-meet').append(d); return d; }, tables: [],
+    id: 'visitas', mount: () => { const d = el('div'); $('evMeet').append(d); return d; }, tables: [],
     async load() { return true; },
     build(root) {
       root.append(sub('Cuando nos veamos'), el('p', 'hint', 'Lo que quieren hacer la próxima vez que se vean.'),
@@ -720,7 +720,7 @@ FEATURES.push((() => {
       count = el('p', 'q center heroNum');
       form = el('form'); place = el('input'); place.type = 'text'; place.maxLength = 80; place.placeholder = 'Lugar (café, parque, restaurante…)'; place.setAttribute('aria-label', 'Lugar'); place.required = true;
       note = el('input'); note.type = 'text'; note.maxLength = 200; note.placeholder = 'Nota (opcional)'; note.setAttribute('aria-label', 'Nota');
-      when = el('input'); when.type = 'date'; when.max = today(); when.id = 'walkDay'; const whenL = el('label', null, '¿Qué día fue? (vacío = hoy)'); whenL.htmlFor = 'walkDay';
+      when = el('input'); when.type = 'date'; when.max = today(); when.onfocus = () => { when.max = today(); }; when.id = 'walkDay'; const whenL = el('label', null, '¿Qué día fue? (vacío = hoy)'); whenL.htmlFor = 'walkDay';
       const sr = el('div', 'row stars'); sr.setAttribute('role', 'group'); sr.setAttribute('aria-label', 'Calificación');
       for (let i = 1; i <= 5; i++) { const b = el('button', 'star'); b.append(ico('i-star')); b.type = 'button'; b.setAttribute('aria-label', i + (i === 1 ? ' estrella' : ' estrellas')); b.onclick = () => { stars = stars === i ? 0 : i; paint(); }; starBtns.push(b); sr.append(b); }
       btn = el('button', 'primary', 'Guardar paseo'); btn.type = 'submit';
@@ -805,8 +805,10 @@ FEATURES.push((() => {
     'Que el próximo tenga todavía más de nosotros.',
   ];
   // Pide una tabla de la pareja; si falta o falla devuelve null (la tarjeta omite ese número).
-  const pull = async (table, cols, cid) => {
-    const r = await sb.from(table).select(cols).eq('couple_id', cid).limit(2000);
+  // Solo se piden las filas del año (filtro en la primera columna) y por páginas: Supabase corta en 1000 por consulta.
+  const pull = async (table, cols, cid, y) => {
+    const col = cols.split(',')[0];
+    const r = await todas(() => sb.from(table).select(cols).eq('couple_id', cid).gte(col, y + '-01-01').lt(col, (y + 1) + '-01-01').order(col), 20000);
     return r.error ? bad(r.error) : r.data || []; // tabla faltante = null; fallo de red = lanza
   };
   const ymd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
@@ -816,9 +818,9 @@ FEATURES.push((() => {
       const cid = S.me && S.me.couple_id, t = today(), enero = t.slice(5, 7) === '01', y = +t.slice(0, 4) - (enero && !verNuevo ? 1 : 0), yy = String(y);
       const inY = s => String(s || '').slice(0, 4) === yy;
       const [walks, moments, photos, letters, thanks, vouchers, places, cooks, racha] = await Promise.all([
-        pull('walks', 'day', cid), pull('moments', 'date', cid), pull('photos', 'taken_on,private', cid),
-        pull('letters', 'created_at,kind', cid), pull('thanks', 'day', cid), pull('vouchers', 'status,created_at', cid),
-        pull('todo_places', 'done_on', cid), pull('recipe_cooks', 'day', cid),
+        pull('walks', 'day', cid, y), pull('moments', 'date', cid, y), pull('photos', 'taken_on,private', cid, y),
+        pull('letters', 'created_at,kind', cid, y), pull('thanks', 'day', cid, y), pull('vouchers', 'created_at,status', cid, y),
+        pull('todo_places', 'done_on', cid, y), pull('recipe_cooks', 'day', cid, y),
         (async () => { try { const r = await sb.rpc('streak', { tz: TIME_ZONE }); return r.error ? null : +r.data || 0; } catch { return null; } })(),
       ]);
       const cnt = (arr, f) => (arr === null ? null : arr.filter(f).length);

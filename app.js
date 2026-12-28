@@ -69,6 +69,7 @@ document.querySelectorAll('#authForm .seg button').forEach(b => b.onclick = () =
   $('authBtn').textContent = authMode === 'in' ? 'Entrar' : 'Crear cuenta';
   $('pass').autocomplete = authMode === 'in' ? 'current-password' : 'new-password';
   $('authMsg').textContent = authMode === 'up' ? 'Mínimo 8 caracteres.' : '';
+  $('forgotPass').hidden = authMode === 'up';
 });
 $('authForm').onsubmit = async e => {
   e.preventDefault();
@@ -89,6 +90,25 @@ $('authForm').onsubmit = async e => {
     const m = errText(err);
     $('authMsg').textContent = /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /already registered/i.test(m) ? 'Ese correo ya tiene cuenta: usa "Entrar".' : m;
   } finally { $('authBtn').disabled = false; }
+};
+// Olvidé mi contraseña: Supabase manda un correo con un enlace que regresa a la app y abre "Nueva contraseña".
+$('forgotPass').onclick = async () => {
+  const email = $('email').value.trim(), b = $('forgotPass');
+  if (!email || !$('email').checkValidity()) { $('authMsg').textContent = 'Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".'; $('email').focus(); return; }
+  b.disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $('authMsg').textContent = error ? errText(error) : 'Si ese correo tiene cuenta, te llegó un enlace (revisa también spam). Ábrelo en este teléfono.';
+  // Un minuto entre envíos: el plan gratis de Supabase limita los correos por hora.
+  setTimeout(() => { b.disabled = false; }, error ? 0 : 60000);
+};
+$('newPassForm').onsubmit = async e => {
+  e.preventDefault();
+  const password = $('newPass').value;
+  if (password.length < 8) { $('newPassMsg').textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
+  const { error } = await busy($('newPassForm').querySelector('button'), () => sb.auth.updateUser({ password }));
+  if (error) { $('newPassMsg').textContent = errText(error); return; }
+  $('newPass').value = ''; $('newPassMsg').textContent = 'Mínimo 8 caracteres.';
+  closeSheet(); toast('Contraseña cambiada', 'i-check');
 };
 async function logout() {
   if (!confirm('¿Cerrar sesión en este teléfono? Dejarán de llegarte avisos aquí.')) return;
@@ -516,20 +536,22 @@ function flushRender() { if (renderPending && !editing()) { renderPending = fals
 document.addEventListener('focusout', () => setTimeout(flushRender, 50));
 
 // ---------- hojas ----------
-const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Fechas importantes', settings: 'Ajustes',
+const TITLES = { mood: '¿Cómo te sientes?', phrases: 'Sus frases', events: 'Nuestras fechas', settings: 'Ajustes',
   memAdd: 'Agregar recuerdo', photoAdd: 'Nueva foto', photo: 'Foto', moment: 'Nuevo momento', write: 'Escribir carta', read: 'Carta',
   done: '¡Lo hicieron!', wish: 'Nuevo deseo', calendar: 'Calendario', pin: 'Privado',
-  meet: 'Próxima vez que nos vemos', shop: 'Lista compartida', money: 'Cuentas', backup: 'Respaldo', cycle: 'Ciclo',
+  meet: 'Próxima vez que nos vemos', newpass: 'Nueva contraseña', shop: 'Lista compartida', money: 'Cuentas', cycle: 'Ciclo',
   manual: 'Manual de uso', checkin: 'Check-in semanal', pings: 'Mandar un toque', likes: 'Lo que nos gusta', hoy: 'Hoy' };
 // Hoja inferior: entra desde abajo y se cierra tocando fuera, con la X o deslizando hacia abajo.
 const ov = $('overlay'), sheet = $('sheet');
 sheet.addEventListener('input', e => { if (e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')) e.target.dataset.typed = '1'; });
 sheet.addEventListener('submit', e => setTimeout(() => e.target.querySelectorAll('[data-typed]').forEach(i => { if (!i.value.trim()) delete i.dataset.typed; }), 0));
 // Formularios y elecciones cortas suben desde abajo; todo lo demás es pantalla completa con "regresar".
-const SHEET_ONLY = new Set(['hoy', 'pings', 'mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'meet', 'pin']);
+const SHEET_ONLY = new Set(['newpass', 'hoy', 'pings', 'mood', 'write', 'memAdd', 'photoAdd', 'moment', 'done', 'wish', 'pin']);
 const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
+  // "Próxima vez" vive arriba de Fechas importantes: se abre esa hoja y se va directo a la sección.
+  if (name === 'meet') { openSheet('events'); requestAnimationFrame(() => $('evMeet').scrollIntoView({ block: 'start' })); return; }
   if (!SHEET_ONLY.has(name)) usar('open:' + name);
   if (name === 'private') { X.openPrivate(); return; }
   $('sheetTitle').textContent = title || TITLES[name];
@@ -776,6 +798,8 @@ document.querySelectorAll('#sheet .panel:not(#p-settings) :is(input, textarea), 
 sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'SIGNED_OUT') boot();
   else if (ev === 'SIGNED_IN' && (!S.user || !session || session.user.id !== S.user.id)) boot();
+  // Llegó desde el enlace del correo: se pide la contraseña nueva en cuanto termina de cargar.
+  else if (ev === 'PASSWORD_RECOVERY') { const t = setInterval(() => { if (S.me || !$('s-setup').hidden) { clearInterval(t); openSheet('newpass'); } }, 200); setTimeout(() => clearInterval(t), 20000); }
 });
 boot();
 // Tocar una notificación abre la sección de la que habla (el tag del aviso dice cuál).
@@ -792,7 +816,10 @@ function abrirDestino(tag) {
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && 'abrir' in e.data) setTimeout(() => abrirDestino(e.data.abrir), 300); });
 // Un hash mal escrito (p. ej. "%E0") hace que decodeURIComponent lance error y se caiga todo el módulo.
-const tagInicial = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } })();
+// El enlace del correo (recuperar contraseña o confirmar cuenta) trae su propio hash: no es el de un aviso.
+const hashCrudo = location.hash.slice(1), hashAuth = /(^|&)(access_token|error|type)=/.test(hashCrudo);
+if (/error_code=otp_expired|error=access_denied/.test(hashCrudo)) setTimeout(() => { $('authMsg').textContent = 'Ese enlace ya venció o ya se usó. Pide otro con "Olvidé mi contraseña".'; }, 500);
+const tagInicial = hashAuth ? '' : (() => { try { return decodeURIComponent(hashCrudo); } catch { return ''; } })();
 if (tagInicial) { history.replaceState(null, '', location.pathname + location.search); const t = setInterval(() => { if (S.me && !$('s-home').hidden) { clearInterval(t); abrirDestino(tagInicial); } }, 300); setTimeout(() => clearInterval(t), 30000); }
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) X.lockPrivate(); else if (S.me) { refreshSoon(); X.afterBoot(); } });

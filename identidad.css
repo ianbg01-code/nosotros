@@ -34,7 +34,7 @@ h2.sub:has(+ .menu[data-grupo=casa]){--acc:var(--c-cielo)}
 .sheet{--acc:var(--accent)}
 .sheet:has(#p-shop.on),.sheet:has(#p-money.on),.sheet:has(#p-cycle.on){--acc:var(--c-ambar)}
 .sheet:has(#p-checkin.on),.sheet:has(#p-phrases.on),.sheet:has(#p-manual.on){--acc:var(--c-rosa)}
-.sheet:has(#p-meet.on),.sheet:has(#p-calendar.on),.sheet:has(#p-events.on){--acc:var(--c-violeta)}
+.sheet:has(#p-calendar.on),.sheet:has(#p-events.on){--acc:var(--c-violeta)}
 .sheet:has(#p-backup.on),.sheet:has(#p-settings.on){--acc:var(--c-cielo)}
 
 /* ---------- 2. Fondo con profundidad ---------- */

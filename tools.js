@@ -49,14 +49,14 @@ function bindMeet() {
   $('meetCard').onclick = () => C.openSheet('meet');
   new MutationObserver(() => {
     // Solo al abrir (openSheet pone 'fresh'): al quitarse la clase 800 ms después se pisaba lo que ya estabas escribiendo.
-    if (!$('p-meet').classList.contains('on') || !$('p-meet').classList.contains('fresh')) return;
+    if (!$('p-events').classList.contains('on') || !$('p-events').classList.contains('fresh')) return;
     const at = S.couple && S.couple.meet_at;
     $('meetAt').value = at ? toLocalInput(new Date(at)) : '';
     $('meetNoteIn').value = S.couple && S.couple.meet_note || '';
     $('meetClear').hidden = !at;
     const hay = !$('meetBig').hidden; $('meetEdit').open = !hay; $('meetEdit').querySelector('summary').hidden = !hay;
     $('meetAt').min = toLocalInput(new Date());
-  }).observe($('p-meet'), { attributes: true });
+  }).observe($('p-events'), { attributes: true });
   const save = async (meet_at, meet_note) => {
     const { error } = await sb.from('couples').update({ meet_at, meet_note }).eq('id', S.me.couple_id);
     if (error) { needs(error); return false; }
@@ -158,7 +158,8 @@ function radio(id) {
 }
 function bindMoney() {
   const paid = radio('mPaid'), split = radio('mSplit');
-  $('mDate').max = today();
+  // Se actualiza al tocarlo: si la app quedó abierta desde ayer, el límite no se queda en el día anterior.
+  $('mDate').max = today(); $('mDate').onfocus = () => { $('mDate').max = today(); };
   $('moneyForm').onsubmit = async e => {
     e.preventDefault();
     if (S.expenses === null) { needs4(); return; }

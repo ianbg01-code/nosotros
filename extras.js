@@ -300,6 +300,14 @@ function renderQuestion() {
     };
     body.append(f); if (past) body.append(past); return;
   }
+  // Ya respondieron los dos: la tarjeta se pliega a una línea para no ocupar Inicio (se abre al instante en que se revela).
+  $('qCard').classList.toggle('qListo', !!theirs && !reveal);
+  if (theirs && !reveal) {
+    const det = el('details', 'qDone'), sum = el('summary', null, 'Los dos respondieron · ver respuestas');
+    det.append(sum, ansBox('Tú', mine.answer), ansBox(C.nameOf(theirs.user_id), theirs.answer, 'them'));
+    if (past) det.append(past);
+    body.append(det); return;
+  }
   body.append(ansBox('Tú', mine.answer));
   if (theirs) body.append(ansBox(C.nameOf(theirs.user_id), theirs.answer, 'them' + (reveal ? ' reveal' : '')));
   else body.append(ansBox(p ? p.name : 'Tu pareja', p ? 'Aún no responde. Cuando lo haga, aparece aquí.' : 'Aún no se une.', 'wait'));

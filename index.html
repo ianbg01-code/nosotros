@@ -118,6 +118,7 @@
     <label for="pass">Contraseña</label>
     <input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go" aria-describedby="authMsg" required>
     <button class="primary" type="submit" id="authBtn">Entrar</button>
+    <button class="link" type="button" id="forgotPass">Olvidé mi contraseña</button>
     <p class="msg" id="authMsg" role="status"></p>
   </form>
 </main>
@@ -376,9 +377,8 @@
     <button type="button" class="hubTile glass acc-verde" data-hub="juegos"><svg aria-hidden="true"><use href="#i-trophy"/></svg><b>Juegos</b><small>Reto, esto o aquello, quiz</small></button>
     <button type="button" class="hubTile glass acc-azul" data-hub="casa"><svg aria-hidden="true"><use href="#i-home"/></svg><b>Casa y dinero</b><small>Lista, cuentas, ahorro</small></button>
   </div>
-  <nav class="menu glass hubApp" aria-label="Ajustes y respaldo">
-    <button type="button" data-open="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-open="backup"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Respaldo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+  <nav class="menu glass hubApp" aria-label="Ajustes">
+    <button type="button" data-open="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes y respaldo</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   </div>
   <div class="hub" id="hub-cuidar" hidden>
@@ -401,8 +401,7 @@
   <header class="top hubTop"><button class="back" type="button" data-hubback aria-label="Regresar a Más"><svg aria-hidden="true"><use href="#i-back"/></svg></button><h1>Fechas</h1></header>
   <p class="hint hubDesc">Lo que viene y lo que repiten.</p>
   <nav class="menu glass" data-grupo="fechas" aria-label="Fechas">
-    <button type="button" data-open="meet"><svg aria-hidden="true"><use href="#i-send"/></svg><span>Próxima vez que nos vemos</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-    <button type="button" data-plan="fechas"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Calendario y fechas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <button type="button" data-plan="fechas"><svg aria-hidden="true"><use href="#i-cal"/></svg><span>Próxima vez, calendario y fechas</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   </nav>
   </div>
   <div class="hub" id="hub-juegos" hidden>
@@ -462,6 +461,22 @@
     </div>
 
     <div class="panel" id="p-events" data-grupo="fechas">
+      <section class="evMeet" id="evMeet" aria-labelledby="evMeetT">
+      <h2 class="sub" id="evMeetT">Próxima vez que nos vemos</h2>
+      <div class="meetBig" id="meetBig" hidden><p class="count" id="meetBigN"></p><p class="soft" id="meetBigW"></p></div>
+      <details class="secBox addBox" id="meetEdit"><summary>Cambiar día y hora</summary>
+      <form id="meetForm">
+        <label for="meetAt">Día y hora</label>
+        <input id="meetAt" type="datetime-local" required>
+        <label for="meetNoteIn">Nota (opcional)</label>
+        <input id="meetNoteIn" type="text" maxlength="60" placeholder="Cena en mi casa, paso por ti…" autocomplete="off" enterkeyhint="next">
+        <button class="primary" type="submit">Guardar</button>
+      </form>
+      </details>
+      <p class="hint">Aparece una cuenta regresiva en el inicio de los dos.</p>
+      <button class="link danger" type="button" id="meetClear">Quitar la fecha</button>
+      </section>
+      <h2 class="sub" id="evFechasT">Fechas importantes</h2>
       <p class="hint">El aniversario y los días especiales (500, 1000…) se agregan solos.</p>
       <ul class="list" id="eventList"></ul>
       <details class="secBox addBox" id="evAdd"><summary>Agregar fecha</summary>
@@ -561,6 +576,15 @@
     </div>
 
 
+    <div class="panel" id="p-newpass">
+      <form id="newPassForm">
+        <label for="newPass">Contraseña nueva</label>
+        <input id="newPass" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" minlength="8" enterkeyhint="done" aria-describedby="newPassMsg" required>
+        <p class="hint" id="newPassMsg" role="status">Mínimo 8 caracteres.</p>
+        <button class="primary" type="submit">Guardar contraseña</button>
+      </form>
+    </div>
+
     <div class="panel" id="p-pin">
       <p class="q center" id="pinTitle">Escribe tu PIN</p>
       <div class="dots" id="pinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -574,20 +598,6 @@
       </form>
     </div>
 
-    <div class="panel" id="p-meet" data-grupo="fechas">
-      <div class="meetBig" id="meetBig" hidden><p class="count" id="meetBigN"></p><p class="soft" id="meetBigW"></p></div>
-      <details class="secBox addBox" id="meetEdit"><summary>Cambiar día y hora</summary>
-      <form id="meetForm">
-        <label for="meetAt">Día y hora</label>
-        <input id="meetAt" type="datetime-local" required>
-        <label for="meetNoteIn">Nota (opcional)</label>
-        <input id="meetNoteIn" type="text" maxlength="60" placeholder="Cena en mi casa, paso por ti…" autocomplete="off" enterkeyhint="next">
-        <button class="primary" type="submit">Guardar</button>
-      </form>
-      </details>
-      <p class="hint">Aparece una cuenta regresiva en el inicio de los dos.</p>
-      <button class="link danger" type="button" id="meetClear">Quitar la fecha</button>
-    </div>
 
 
     <div class="panel" id="p-manual" data-grupo="cuidar"><div id="manualBody"></div></div>
@@ -614,17 +624,6 @@
       <ul class="list" id="moneyList"></ul>
       <button class="primary ghost" type="button" id="settleBtn" hidden>Ya quedamos a mano</button>
       <details class="secBox" id="moneyOldBox"><summary>Ya saldados</summary><ul class="list" id="moneyOld"></ul></details>
-    </div>
-
-    <div class="panel" id="p-backup">
-      <div class="heroIc"><svg aria-hidden="true"><use href="#i-download"/></svg></div>
-      <p class="q center">Descarga una copia de todo lo suyo</p>
-      <ul class="bullets">
-        <li>Un archivo con sus cartas, respuestas, frases, fechas, momentos, planes, deseos, cuentas, listas y lo de Más.</li>
-        <li>No incluye Privado, el ciclo ni los audios. Las fotos se guardan una por una desde el álbum con "Guardar en el teléfono".</li>
-        <li>El archivo no tiene candado: guárdalo en un lugar seguro.</li>
-      </ul>
-      <button class="primary" type="button" id="backupBtn">Descargar respaldo</button>
     </div>
 
     <div class="panel" id="p-settings">
@@ -668,6 +667,18 @@
         </div>
       </section>
 
+      <section class="sg" aria-labelledby="sgRespaldo">
+        <h3 class="sgT" id="sgRespaldo"><svg class="btnIc" aria-hidden="true"><use href="#i-download"/></svg>Respaldo</h3>
+        <div class="sgCard sgBackup">
+          <p class="hint">Descarga una copia de todo lo suyo.</p>
+          <ul class="bullets">
+            <li>Un archivo con sus cartas, respuestas, frases, fechas, momentos, planes, deseos, cuentas, listas y lo de Más.</li>
+            <li>No incluye Privado, el ciclo ni los audios. Las fotos se guardan una por una desde el álbum con "Guardar en el teléfono".</li>
+            <li>El archivo no tiene candado: guárdalo en un lugar seguro.</li>
+          </ul>
+          <button class="primary ghost" type="button" id="backupBtn">Descargar respaldo</button>
+        </div>
+      </section>
       <section class="sg" aria-labelledby="sgCuenta">
         <h3 class="sgT" id="sgCuenta"><svg class="btnIc" aria-hidden="true"><use href="#i-gear"/></svg>Cuenta</h3>
         <div class="sgCard">

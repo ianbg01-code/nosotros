@@ -26,12 +26,11 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `cuidado2.js`: registro `FEATURES` con vales, paseos, consuelo, recetas, canción de la semana, lugares por probar, rutina, tradiciones, "Nuestro año", gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
-- `supabase/schema.sql` → `schema9.sql`: se corren en orden en el SQL Editor y son idempotentes.
-  - El usuario confirmó que corrió hasta **schema5**.
-  - **schema6.sql está pendiente** de que lo corra. Mientras falte, la app muestra "Esta parte aún se está preparando".
+- `supabase/schema.sql` → `schema12.sql`: se corren en orden en el SQL Editor y son idempotentes.
+  - El usuario confirmó que corrió hasta **schema5**; lo demás sin confirmar. Mientras falte una tabla, la app muestra "Esta parte aún se está preparando".
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
-  - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) también está pendiente; se corre después de schema6.
+  - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) va después de schema6.
   - **schema11.sql** (avisos y seguridad del servidor: `notify_due()`, reintentos, límite de envíos `notify_allow()`, `push_subs` válidos y con tope, máximo dos por pareja, funciones con permisos elevados cerradas a anónimos) va AL FINAL; si se repite cualquier schema anterior, se vuelve a correr. La función `notify` se publica con "Verify JWT" apagado (ella misma revisa sesión y secreto). Pruebas: `node pruebas/m4-sql.mjs`, `m4-notify.mjs`, `m4-llaves.mjs`.
   - **schema12.sql** (seguridad extra: cada quien borra solo sus teléfonos, topes de filas faltantes) va después de schema11; si se repite un schema anterior, se vuelven a correr 11 y 12. Prueba: `node pruebas/sqltest12.mjs`.
   - `supabase/schema9y10.sql` junta 9+10 (regenerar con `cat` si cambian).
@@ -40,11 +39,12 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 
 ## Navegación (rediseño)
 - Barra de 5: Ciclo · Recuerdos · Inicio (en medio) · Planes · Más. Recuerdos (segmentos Cartas · Álbum · Historia · Privado; álbum en mosaico por mes) · Ciclo (siempre visible; sin datos muestra calendario vacío e invitación) · Planes · Más.
-- Más = 5 tarjetas (`data-hub`: cuidar, juntos, fechas, juegos, casa) que abren su pantalla `#hub-<k>` con regresar; Ajustes y Respaldo abajo. `LUGAR` en `cuidado2.js` dice en qué hub va cada fila.
+- Más = 5 tarjetas (`data-hub`: cuidar, juntos, fechas, juegos, casa) que abren su pantalla `#hub-<k>` con regresar; abajo "Ajustes y respaldo" (el respaldo es un grupo dentro de Ajustes). `LUGAR` en `cuidado2.js` dice en qué hub va cada fila.
 - `openSheet`: los nombres en `SHEET_ONLY` (formularios cortos) suben desde abajo; todo lo demás es pantalla completa (`.sheet.full`) con flecha de regresar. Atrás de Android cierra la hoja y luego el hub (`history.pushState`/`popstate` en `app.js`).
 - Toques y accesos de Inicio aprenden de lo que usa cada quien (`nos-uso` en localStorage, solo en el teléfono; cuenta cada `openSheet` de pantalla completa, `data-plan`/`data-go` y segmentos de Planes; prueba `node pruebas/aprende-ui.js`; reciente y misma franja del día pesan más; el orden se fija al abrir y no cambia justo tras tocar).
 - Inicio arranca con el contador "Juntos desde". Corazón arriba a la derecha (`hoy.js`, hoja `hoy`): lo que hizo la pareja en las últimas 24 h, armado con lo ya cargado (ánimo, toques, pregunta, cartas, fotos, frasco y demás FEATURES); punto rosa si hay algo sin ver (`nos-hoy-visto-<id>` en localStorage). Prueba: `node pruebas/hoy-ui.js`.
-- Inicio: ánimos, 3 toques + "Todos" (hoja `pings`), pregunta del día, tarjeta "Hoy" (nos vemos, ciclo, vales), accesos, contador. La energía está en la hoja del ánimo.
+- Inicio: ánimos, 3 toques + "Todos" (hoja `pings`), pregunta del día (se pliega a una línea cuando los dos respondieron), tarjeta "Hoy" (nos vemos, ciclo, vales), accesos, contador. La energía está en la hoja del ánimo.
+- "Próxima vez que nos vemos" vive arriba de la hoja `events` ("Nuestras fechas"); `openSheet('meet')` abre esa hoja en la sección `#evMeet`.
 - Planes: segmentos Juntos (con "Ruleta e ideas" plegada) · Fechas (próxima vez + calendario) · Lista · Deseos. `data-plan="<pane>"` abre Planes en ese segmento. "Lo que nos gusta" es la hoja `likes` en Más › Cuidarnos.
 - Esto o aquello muestra un par a la vez; Manual y Quiz ponen lo de la pareja primero y el formulario propio plegado.
 
@@ -73,7 +73,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - `mock6.js` reemplaza `vendor/supabase.js` y acepta estos parámetros de URL: `m=home|empty|nota|answered`, `cy=me|her` y `d=<día del ciclo>`, `k=1` para datos de las funciones nuevas, y `e=1` para simular tablas faltantes.
 - **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs` y `node sqltest7.mjs` (vales y paseos). Hojas (servidor en :8766; `pruebas/sw.js` prueba el modo sin señal y `pruebas/mejoras1.js` los textos de reto y Esto o aquello): `node pruebas/vales.js`, `paseos.js`, `consuelo.js`, `sinfecha.js` y `<función>-ui.js` (ano, recetas, cancion, lugares, rutina, tradiciones). Los `ERROR` que salen son los rechazos esperados.
 - **Montos:** `node pruebas/money6.mjs`.
-- **Verificación por área:** `node pruebas/v-v1.js` (Inicio, Hoy, Ciclo), `v-v2.js` (Recuerdos, Privado, Planes), `v-v3.js` (Más, Ajustes); también `atras-ui.js`, `m1-ciclo-ui.js`, `m2-recuerdos-ui.js`, `m3-funciones-ui.js`, `m5-acceso.js`.
+- **Verificación por área:** `node pruebas/v-hoy.js` (recuperar contraseña con mock `out=1` y `rec=1`, pregunta plegada, Próxima vez dentro de Fechas, Respaldo en Ajustes), `node pruebas/v-v1.js` (Inicio, Hoy, Ciclo), `v-v2.js` (Recuerdos, Privado, Planes), `v-v3.js` (Más, Ajustes); también `atras-ui.js`, `m1-ciclo-ui.js`, `m2-recuerdos-ui.js`, `m3-funciones-ui.js`, `m5-acceso.js`.
 - **Ciclo:** `node pruebas/ciclo-asserts.mjs` (casos del cálculo), `node pruebas/shots-ciclo.js` (vista en 3 teléfonos; mock acepta `p=1` modo preciso), `node pruebas/sqltest9.mjs` (RLS de schema9).
 - **Contra Supabase real (Node):** usa `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` y solo lecturas anónimas. No crear cuentas.
 
@@ -87,18 +87,11 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
 
 ## Pendiente / sin comprobar
-- El usuario debe correr `schema6.sql`, `schema7.sql`, `schema8.sql` (o `schema6a8.sql`) y luego `schema9.sql`.
+- Sin confirmar qué schemas corrió el usuario después de schema5. Orden completo: schema.sql → schema2…schema10 → schema11 → schema12 (idempotentes; si se repite uno anterior, se vuelven a correr 11 y 12).
+- Recuperar contraseña: en Supabase → Authentication → URL Configuration, la Site URL y Redirect URLs deben incluir `https://ianbg01-code.github.io/nosotros/`. El correo integrado de Supabase tiene un límite bajo por hora.
 - Faltan pruebas en teléfonos reales:
   - Grabar y escuchar voz en el iPhone (audio/mp4).
   - Vibración en Android.
   - Push de voz y push del ciclo.
 - Detalle menor: cualquiera de los dos puede borrar un audio en storage, aunque en la tabla `voices` solo lo borra quien lo grabó.
-- Ideas propuestas sin aplicar:
-  - Ocultar la pregunta del día cuando ambos ya respondieron.
-  - Unir Respaldo con Ajustes.
-  - Unir "Próxima vez" con "Fechas importantes".
-
-## Ola 2 (hecha en la rama, sin publicar)
-- `identidad.css` (capa visual propia, va en el caché de `sw.js`), tarjetas de Inicio (invitación, avisos, accesos, vales), reintentos de red, preguntas nuevas con corte por fecha (`CUTOFF` en `ideas.js`), lugares en la ruleta de citas.
-- Pruebas nuevas: `inicio-ui.js`, `robustez-ui.js`, `preguntas.mjs`, `sqltest8.mjs`.
-- Falta: interruptor de C4 en la app; C7 (nombres de fechas en pantalla bloqueada) sigue como decisión del usuario.
+- `push_read` deja ver los teléfonos de la pareja porque `notify` los lee con la sesión del usuario; cerrarlo exige cambiar `notify` a la llave del servidor y volver a publicarla (sin la llave privada VAPID esos datos no sirven para mandar avisos).

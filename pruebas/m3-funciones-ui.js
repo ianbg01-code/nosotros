@@ -90,7 +90,7 @@ const ok = (name, cond) => { console.log((cond ? 'OK   ' : 'FALLA ') + name); if
   await p.evaluate(() => document.querySelector('#moneyOldBox').open = true);
   await clear(p); await p.click('#moneyOld >> text=Reabrir'); await p.waitForTimeout(300);
   ok('reabrir un saldado', (await writes(p)).includes('update:expenses'));
-  await sheet(p, 'backup');
+  await sheet(p, 'settings');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backupBtn')]);
   const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
   ok('respaldo incluye las funciones nuevas', j.vales?.length && j.paseos?.length && j.recetas?.length && j.metas?.length && j.manuales?.length && j.tradiciones?.length);

@@ -826,3 +826,14 @@ body:has(#v-memories:not([hidden]) #pane-private:not([hidden]) #pane-pmsgs:not([
 .sheet .tradAcc .primary.hecha:disabled{padding-inline:10px}
 .sheet .tradAcc>.undoLink{padding-inline:4px;min-width:44px}
 /* fin pend-v3 */
+/* pregunta respondida por los dos: una línea plegada */
+#qCard.qListo{padding-top:12px;padding-bottom:12px}
+#qCard.qListo .q{font-size:15px;margin:2px 0 0;opacity:.85}
+.qDone>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-weight:600;list-style:none}
+.qDone>summary::-webkit-details-marker{display:none}
+.qDone[open]>summary{margin-bottom:6px}
+/* Próxima vez arriba de Fechas importantes */
+.evMeet{padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+#p-events h2.sub{margin:6px 0 8px;font-size:15px;font-weight:700}
+.sgBackup{padding:14px 16px}
+.sgBackup .bullets{margin:8px 0 12px}

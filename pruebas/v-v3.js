@@ -21,7 +21,7 @@ const stateful = `
         eq(k, v) { f.push(r => r[k] === undefined || r[k] === v); if (op === 'select') real.eq(k, v); return api; },
         in(k, v) { f.push(r => v.includes(r[k])); return api; }, not(k) { f.push(r => r[k] != null); return api; },
         is(k, v) { f.push(r => v === null ? r[k] == null : r[k] === v); if (op === 'select') real.is(k, v); return api; },
-        gte() { return api; }, neq() { return api; }, order() { return api; }, limit() { return api; }, range(a, b) { return api; },
+        gte() { return api; }, lt() { return api; }, lte() { return api; }, neq() { return api; }, order() { return api; }, limit() { return api; }, range(a, b) { return api; },
         insert(p) { op = 'insert'; payload = p; return api; }, upsert(p, o) { op = 'upsert'; payload = p; opts = o; return api; },
         update(p) { op = 'update'; payload = p; return api; }, delete() { op = 'delete'; return api; },
         single() { if (op === 'select') return real.single(); one = true; return Promise.resolve(run()); },
@@ -192,13 +192,13 @@ const ok = (name, cond, extra) => { console.log((cond ? 'OK   ' : 'FALLA ') + na
   await click(p, '#settleBtn'); await toastIs(p, '¡A mano!', 'i-check'); await has(p, '#balance', 'Están a mano', 'saldo en cero'); await back(p);
 
   // nos vemos y cuando nos veamos
-  await sheet(p, 'meet'); await unfold(p, 'meet'); await p.fill('#meetNoteIn', 'Nota a medias'); await wait(p, 900);
+  await sheet(p, 'meet'); await unfold(p, 'events'); await p.fill('#meetNoteIn', 'Nota a medias'); await wait(p, 900);
   ok('nos vemos: no se pisa lo que escribes al terminar de abrir', await p.inputValue('#meetNoteIn') === 'Nota a medias' && await p.evaluate(() => document.querySelector('#meetEdit').open));
   await p.fill('#meetAt', '2027-03-01T18:00'); await click(p, '#meetForm button'); await toastIs(p, 'Cuenta regresiva lista', 'i-heart'); await wait(p, 300); ok('nos vemos cierra la hoja', !(await p.isVisible('#overlay')));
   await sheet(p, 'meet');
-  await p.fill('#p-meet form.row input', 'Ir al cine'); await click(p, '#p-meet form.row button'); await has(p, '#p-meet', 'Ir al cine', 'pendiente de visita agregado');
-  await click(p, '#p-meet [aria-label="Marcar: Ir al cine"]'); ok('pendiente marcado', await p.isVisible('#p-meet [aria-label="Hecho: Ir al cine"]'));
-  await click(p, '#p-meet [aria-label="Quitar Ir al cine"]'); await no(p, '#p-meet', 'Ir al cine', 'pendiente borrado');
+  await p.fill('#evMeet form.row input', 'Ir al cine'); await click(p, '#evMeet form.row button'); await has(p, '#evMeet', 'Ir al cine', 'pendiente de visita agregado');
+  await click(p, '#evMeet [aria-label="Marcar: Ir al cine"]'); ok('pendiente marcado', await p.isVisible('#evMeet [aria-label="Hecho: Ir al cine"]'));
+  await click(p, '#evMeet [aria-label="Quitar Ir al cine"]'); await no(p, '#evMeet', 'Ir al cine', 'pendiente borrado');
   await click(p, '#meetClear'); await wait(p, 300); ok('quitar fecha cierra', !(await p.isVisible('#overlay'))); await toastIs0(p);
 
   // lista compartida y fechas
@@ -216,7 +216,7 @@ const ok = (name, cond, extra) => { console.log((cond ? 'OK   ' : 'FALLA ') + na
   await p.fill('#myName', 'Ian B'); await click(p, '#setForm button'); ok('ajustes guardan el nombre', (await p.evaluate(() => window.__writes.some(w => w[1] === 'members' && w[2].name === 'Ian B'))));
   await click(p, '#lockReset'); ok('crear PIN abre la hoja del PIN', await p.isVisible('#p-pin')); await back(p); if (await p.isVisible('#overlay')) await back(p);
   await sheet(p, 'settings'); p.accept = false; await click(p, '#logout'); p.accept = true; ok('cerrar sesión pide confirmación', /Cerrar sesión/.test(p.dialogs[p.dialogs.length - 1])); await back(p);
-  await sheet(p, 'backup'); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backupBtn')]); const data = fs.readFileSync(await dl.path(), 'utf8');
+  await sheet(p, 'settings'); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backupBtn')]); const data = fs.readFileSync(await dl.path(), 'utf8');
   ok('respaldo descarga sin lo privado', data.includes('Sopa de tortilla') && !data.includes('Cuenta conmigo') && !data.includes('Esta noche') && !data.includes('cycle'));
   await wait(p, 200); await toastIs0(p); await back(p);
   await p.context().close();
