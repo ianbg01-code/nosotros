@@ -1,0 +1,28 @@
+/* Tokens probados en "Nosotros". Cópialos como punto de partida y ajusta colores a tu marca. */
+:root{
+  /* Escala tipográfica */
+  --t-cap:12px; --t-meta:13px; --t-body:15px; --t-lead:17px; --t-h3:20px; --t-h2:24px; --t-h1:28px; --t-xl:34px; --t-display:48px;
+  --lh-tight:1.15; --lh-snug:1.3; --lh-body:1.45;
+  /* Cuadrícula de 8 */
+  --g-half:4px; --g1:8px; --g2:16px; --g3:24px; --g4:32px; --g5:40px; --g6:48px; --g8:64px;
+  --r-s:8px; --r-m:16px; --r-l:24px; --r-pill:999px;
+  /* Tintas */
+  --ink-1:#fff; --ink-2:rgba(255,255,255,.74); --ink-3:rgba(255,255,255,.56);
+  /* Vidrio en capas */
+  --v0-bg:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.035) 60%,rgba(255,255,255,.06)); --v0-blur:blur(14px) saturate(160%);
+  --v1-bg:rgba(255,255,255,.085); --v1-line:rgba(255,255,255,.15); --v1-blur:blur(16px) saturate(140%);
+  --v2-bg:rgba(28,24,40,.62);     --v2-line:rgba(255,255,255,.17); --v2-blur:blur(24px) saturate(170%);
+  /* Neumorfismo oscuro */
+  --neu-cara:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.02));
+  --neu-alto:-4px -4px 10px rgba(255,255,255,.07),5px 6px 14px rgba(0,0,0,.5),inset 1px 1px 0 rgba(255,255,255,.09);
+  --neu-hundido:inset 4px 4px 10px rgba(0,0,0,.5),inset -3px -3px 8px rgba(255,255,255,.06);
+  /* Movimiento */
+  --ease-out:cubic-bezier(0.23,1,0.32,1); --e-back:cubic-bezier(0.34,1.4,0.64,1);
+  --d-rv:520ms; --d-boing:380ms;
+}
+/* Luz por hora (luz.js pone data-luz en <html>) */
+:root,[data-luz=noche]{--amb-base:#110f1a;--amb-a:rgba(255,122,172,.24);--amb-b:rgba(122,79,208,.28);--amb-c:rgba(208,80,143,.13);--amb-acc:#ff9ec0}
+[data-luz=madrugada]{--amb-base:#0c0b16;--amb-a:rgba(92,104,214,.20);--amb-b:rgba(122,79,208,.20);--amb-c:rgba(208,80,143,.07);--amb-acc:#b7a0ff}
+[data-luz=amanecer]{--amb-base:#15111c;--amb-a:rgba(255,176,130,.28);--amb-b:rgba(255,122,172,.18);--amb-c:rgba(122,79,208,.14);--amb-acc:#ffb38a}
+[data-luz=dia]{--amb-base:#13121f;--amb-a:rgba(255,140,180,.20);--amb-b:rgba(110,160,255,.24);--amb-c:rgba(143,227,176,.08);--amb-acc:#8ec5ff}
+[data-luz=atardecer]{--amb-base:#160f1a;--amb-a:rgba(255,150,90,.30);--amb-b:rgba(230,80,140,.24);--amb-c:rgba(122,79,208,.16);--amb-acc:#ffb36b}
