@@ -239,7 +239,8 @@ let renderedDay = '';
 setInterval(() => { if (renderedDay && S.me && !document.hidden && ymd() !== renderedDay) render(); }, 60000);
 
 export function afterBoot() { if (S.v2) showSurprises(); }
-export function sheetClosed() { if (pinMode && !unlocked) { pinMode = null; resetPin = false; } }
+export function sheetClosed() {
+  if (momFoto) { momFoto = null; resetMomPick(); $('momTitle').value = ''; $('momDate').value = ''; } if (pinMode && !unlocked) { pinMode = null; resetPin = false; } }
 // Tras crear o cambiar el PIN desde Ajustes, Privado queda cerrado (no se abre solo).
 function relockPin() { unlocked = false; renderPrivate(); C.toast('PIN guardado', 'i-lock'); }
 let resetPin = false;
@@ -340,7 +341,7 @@ function renderLike() {
 }
 
 // ---------- recuerdos ----------
-let photoPriv = false, resetPhotoPick, resetMomPick;
+let photoPriv = false, resetPhotoPick, resetMomPick, momFoto = null; // momFoto: foto del álbum que se cuelga en la Historia
 // Al cambiar entre foto privada y del álbum se suelta la foto elegida, para que no termine en el lugar equivocado.
 const photoMode = priv => { if (photoPriv !== priv && resetPhotoPick) { resetPhotoPick(); $('photoCap').value = ''; } photoPriv = priv; };
 // ---------- portada: una foto de ustedes a pantalla completa arriba de Inicio ----------
@@ -364,11 +365,21 @@ function renderPortada() {
   img.src = url;
 }
 function coverLabel(p) {
+  // "Colgar en la Historia": solo fotos del álbum que todavía no son un momento.
+  $('viewHang').hidden = !!p.private || S.moments.some(m => m.photo_id === p.id);
   const actual = portadaFoto();
   $('viewCover').hidden = !!p.private;
   $('viewCover').textContent = actual && actual.id === p.id ? 'Quitar de la portada' : 'Usar de portada en Inicio';
 }
 function bindCover() {
+  $('viewHang').onclick = () => {
+    const p = viewing; if (!p || p.private) return;
+    momFoto = p;
+    $('momTitle').value = p.caption || ''; $('momDate').value = p.taken_on || ''; $('momNote').value = '';
+    const prev = $('momPrev'); prev.src = photoUrl(p); prev.hidden = false; $('momPickText').textContent = 'Foto del álbum';
+    C.openSheet('moment', 'Colgar en la Historia');
+    if (!p.caption) setTimeout(() => $('momTitle').focus(), 350);
+  };
   $('viewCover').onclick = () => {
     const p = viewing; if (!p || p.private) return;
     const actual = portadaFoto(), quitar = actual && actual.id === p.id;
@@ -440,12 +451,14 @@ function bindMemories() {
         if (!title) throw new Error('Ponle un título al momento');
         if (!date) throw new Error('Elige la fecha del momento');
         const ph = f ? await uploadPhoto(f, { caption: title, taken_on: date }) : null;
-        const { error } = await sb.from('moments').insert({ couple_id: S.me.couple_id, user_id: ME(), title, date, note: $('momNote').value.trim() || null, photo_id: ph ? ph.id : null });
+        const photo_id = ph ? ph.id : momFoto ? momFoto.id : null;
+        const { error } = await sb.from('moments').insert({ couple_id: S.me.couple_id, user_id: ME(), title, date, note: $('momNote').value.trim() || null, photo_id });
         if (error) { await dropPhoto(ph); throw error; }
       });
     } catch (err) { fail(err); return; }
+    const colgada = !!momFoto; momFoto = null;
     $('momTitle').value = ''; $('momNote').value = ''; $('momDate').value = ''; resetMomPick();
-    C.closeSheet(); C.toast('Momento guardado', 'i-heart'); C.refreshSoon();
+    C.closeSheet(); C.toast(colgada ? 'Colgada en la Historia' : 'Momento guardado', 'i-heart'); C.refreshSoon();
   };
 }
 function renderAlbum() {
