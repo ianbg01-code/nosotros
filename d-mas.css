@@ -1,0 +1,201 @@
+/* Más, hojas, Ajustes y entrada. Solo tokens de sistema.css.
+   Jerarquía: un elemento principal por pantalla (capa 1); lo demás en capa 0.
+   Las excepciones fuera de la escala son números de ancho fijo dentro de una pieza. */
+
+/* ========== Más ========== */
+.hubGrid{gap:var(--g2);margin-top:var(--g1)}
+.hubHome>.top,.hub>.top{margin:0 var(--g-half) var(--g2)}
+.hubGrid .hubTile.glass{gap:var(--g-half);min-height:128px;padding:var(--g2);border-radius:var(--r-l)}
+.hubTile svg,.hubGrid .hubTile svg{box-sizing:border-box;width:40px;height:40px;margin:0 0 var(--g1);padding:8px;border-radius:var(--r-m);
+  background:color-mix(in srgb,var(--c) 18%,transparent)}
+.hubTile b{font-size:var(--t-lead);line-height:var(--lh-snug)}
+.hubTile small{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2)}
+/* Cuidarnos: la entrada principal */
+.hubGrid .hubTile.glass:first-child{grid-template-columns:auto 1fr;column-gap:var(--g2);min-height:112px;padding:var(--g2);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 24%,var(--v1-bg)),var(--v1-bg));border-color:color-mix(in srgb,var(--c) 45%,var(--v1-line));
+  -webkit-backdrop-filter:var(--v1-blur);backdrop-filter:var(--v1-blur);box-shadow:var(--v-hi),var(--sombra-1)}
+.hubGrid .hubTile:first-child svg{grid-row:span 2;width:56px;height:56px;padding:12px;margin:0;align-self:center}
+.hubGrid .hubTile:first-child b{font-size:var(--t-h2);line-height:var(--lh-tight);align-self:end}
+.hubGrid .hubTile:first-child small{font-size:var(--t-body);align-self:start}
+@media (hover:hover) and (pointer:fine){.hubGrid .hubTile:hover{filter:brightness(1.1)}}
+/* Ajustes: lo terciario, una fila callada a todo lo ancho */
+.menu.hubApp{margin-top:var(--g2);grid-template-columns:1fr;gap:0}
+.menu.hubApp button{gap:var(--g2);min-height:56px;padding:var(--g1) var(--g2);border:1px solid var(--v0-line);border-radius:var(--r-m);background:var(--v0-bg);color:var(--ink-2)}
+.menu.hubApp button>span{font-size:var(--t-body);font-weight:500}
+.menu.hubApp button>svg:not(.chev){width:20px;height:20px;padding:6px}
+.menu.hubApp .chev{display:block;width:16px;height:16px}
+
+/* ---------- pantallas de cada grupo ---------- */
+.hubTop{gap:var(--g1)}
+.hubDesc{margin:0 var(--g-half) var(--g2);font-size:var(--t-body);color:var(--ink-2)}
+.hub .menu{padding:0;border-radius:var(--r-l);background:var(--v0-bg);border-color:var(--v0-line)}
+.hub .menu button{gap:var(--g2);min-height:56px;padding:var(--g1) var(--g2)}
+.hub .menu button>span{font-size:var(--t-body);line-height:var(--lh-snug)}
+.hub .menu button>svg:not(.chev){width:20px;height:20px;padding:10px}
+.hub .menu .chev{width:16px;height:16px}
+/* la primera fila es la principal */
+#hub-cuidar .menu button:first-child,#hub-juntos .menu button:first-child{min-height:80px;background:color-mix(in srgb,var(--acc) 14%,var(--v1-bg))}
+#hub-cuidar .menu button:first-child>span,#hub-juntos .menu button:first-child>span{font-size:var(--t-h3);font-weight:700}
+#hub-cuidar .menu button:first-child>svg:not(.chev),#hub-juntos .menu button:first-child>svg:not(.chev){width:24px;height:24px;padding:12px}
+/* grupos en mosaico */
+#hub-fechas .menu,#hub-juegos .menu,#hub-casa .menu{gap:var(--g2);background:none;border:0;box-shadow:none}
+#hub-fechas .menu button,#hub-juegos .menu button,#hub-casa .menu button{min-height:128px;gap:var(--g2);padding:var(--g2);border:1px solid var(--v0-line);border-radius:var(--r-l)}
+#hub-fechas .menu button>span,#hub-juegos .menu button>span,#hub-casa .menu button>span{font-size:var(--t-body)}
+#hub-fechas .menu button:first-child,#hub-juegos .menu button:first-child,#hub-casa .menu button:first-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;min-height:112px;
+  border-color:color-mix(in srgb,var(--acc) 40%,var(--v1-line));background:color-mix(in srgb,var(--acc) 18%,var(--v1-bg));box-shadow:var(--v-hi),var(--sombra-1)}
+#hub-fechas .menu button:first-child>span,#hub-juegos .menu button:first-child>span,#hub-casa .menu button:first-child>span{flex:1;font-size:var(--t-h3)}
+
+/* ========== Hojas: base ========== */
+.sheet{padding-left:var(--g2);padding-right:var(--g2);padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--g3))}
+.sheet>header{margin:0 calc(-1 * var(--g2)) var(--g2);padding:var(--g3) var(--g1) var(--g1) var(--g2);background:var(--sheet);border-bottom:1px solid var(--v0-line)}
+.sheet h2{font-size:var(--t-h3);line-height:var(--lh-snug)}
+.sheet.full{padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--g4))}
+.sheet.full>header{gap:var(--g1);padding:calc(env(safe-area-inset-top,0px) + var(--g1)) var(--g2) var(--g1) var(--g1)}
+.handle{top:var(--g1);height:4px}
+
+/* formularios iguales en todas las hojas y en la entrada (17px: en la escala y sin zoom en iPhone) */
+.sheet label,#s-auth label,#s-setup label{display:block;margin:var(--g2) 0 var(--g1);font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2)}
+.sheet label.check{display:flex;margin:var(--g1) 0;font-size:var(--t-body)}
+.sheet :is(input[type=text],input[type=email],input[type=password],input[type=date],input[type=url],input[type=time],input[type=number],input[type=datetime-local],select),
+#s-auth input,#s-setup input{min-height:48px;padding:var(--g1) var(--g2);border-radius:var(--r-m);font-size:var(--t-lead)}
+.sheet select{padding-right:var(--g5)}
+.sheet textarea{padding:var(--g2);border-radius:var(--r-m);font-size:var(--t-lead)}
+.sheet .primary,#s-auth .primary,#s-setup .primary{min-height:48px;padding:var(--g1) var(--g3);border-radius:var(--r-pill);font-size:var(--t-body);line-height:var(--lh-snug)}
+.sheet .primary.small{padding:var(--g1) var(--g2)}
+.sheet .link,#s-auth .link,#s-setup .link{min-height:48px;font-size:var(--t-meta);color:var(--ink-2)}
+.sheet .seg button{font-size:var(--t-meta)}
+.sheet .row{gap:var(--g1)}
+
+/* ========== Hojas de funciones (cuidado.js, cuidado2.js, gustos y frases) ========== */
+/* selector común: paneles con grupo, menos los de otras secciones */
+.panel[data-grupo]:not(#p-events) .featHead{gap:var(--g2);margin:0 0 var(--g3)}
+.panel[data-grupo] .featIc{width:48px;height:48px;border-radius:var(--r-m)}
+.panel[data-grupo] .featIc svg{width:24px;height:24px}
+.panel[data-grupo]:not(#p-events) .hint{font-size:var(--t-meta);line-height:var(--lh-body)}
+.panel[data-grupo] .featHead .hint{color:var(--ink-2)}
+.panel[data-grupo]:not(#p-events) .sub{margin:var(--g4) var(--g-half) var(--g1);font-size:var(--t-cap);line-height:var(--lh-snug)}
+.panel[data-grupo]:not(#p-events) .box>.sub:first-child,.panel[data-grupo]:not(#p-events) .box>div>.sub:first-child{margin-top:0}
+.panel[data-grupo] .box{margin-top:var(--g2);padding:var(--g2);border:1px solid var(--v0-line);border-radius:var(--r-l);background:var(--v0-bg)}
+.panel[data-grupo]:not(#p-events) .list{margin-top:var(--g1);gap:var(--g1)}
+.panel[data-grupo]:not(#p-events) .list li:not(.none){min-height:56px;gap:var(--g1);padding:var(--g1) var(--g2);border-radius:var(--r-m);font-size:var(--t-body);line-height:var(--lh-snug)}
+.panel[data-grupo]:not(#p-events) .list li:not(.none):is(.valeLi,.lugaresCard,.recipeItem,.tradLi){padding:var(--g2)}
+.panel[data-grupo] .list li.none{padding:var(--g2);font-size:var(--t-body);color:var(--ink-3)}
+.panel[data-grupo]:not(#p-events) .list small{font-size:var(--t-meta);color:var(--ink-2)}
+.panel[data-grupo] .list :is(.lugaresAct,.lugaresCita,.cookBtn){font-size:var(--t-meta)}
+.panel[data-grupo] .undoLink{font-size:var(--t-meta)}
+.panel[data-grupo] .q{font-size:var(--t-lead);line-height:var(--lh-snug)}
+.panel[data-grupo]:not(#p-events) .secBox>summary{min-height:48px;padding:var(--g2) var(--g-half);font-size:var(--t-body)}
+.panel[data-grupo] details.addBox{margin:var(--g2) 0}
+.panel[data-grupo] details.addBox[open]>summary{margin-bottom:var(--g1)}
+#p-likes #likeForm,#p-phrases #phraseForm{margin:0}
+#p-likes h2.sub:first-of-type{margin-top:var(--g3)}
+.panel[data-grupo] .row.stars{gap:var(--g-half)}
+
+/* la tarjeta principal de cada hoja: capa 1 */
+.panel[data-grupo] :is(.routineBox,.voiceBox),#p-frasco .box,#p-reto .box,#p-esto .estoCard,#p-ano .anoCard,#mnlBox>.box,#chk>.box{
+  border:1px solid var(--v1-line);box-shadow:var(--v-hi),var(--sombra-1)}
+.panel[data-grupo] :is(.routineBox,.voiceBox),#p-frasco .box,#p-reto .box,#mnlBox>.box,#chk>.box{padding:var(--g3) var(--g2);background:var(--v1-bg)}
+
+/* manual y check-in */
+.mnl{gap:var(--g1);margin-top:var(--g1)}
+.mnl div{padding:var(--g1) var(--g2);border-radius:var(--r-m);font-size:var(--t-body);line-height:var(--lh-body)}
+.mnl small{font-size:var(--t-cap);margin-bottom:var(--g-half)}
+.mnlMine,.quizAdd{margin-top:var(--g3)}
+.mnlMine form,.quizAdd form{padding-bottom:var(--g2)}
+/* esto o aquello */
+#p-esto .estoCard{padding:var(--g3) var(--g2);border-radius:var(--r-l);background:var(--v1-bg)}
+.estoN,.estoO{font-size:var(--t-meta)}
+.estoN{margin-bottom:var(--g2)}
+.estoOpts{gap:var(--g1)}
+.estoOpt{min-height:64px;padding:var(--g2);border-radius:var(--r-m);font-size:var(--t-h3)}
+.estoHist{margin-top:var(--g3)}
+/* metas, rutina, voz, frasco */
+.goalHead,.goalHead b{font-size:var(--t-lead)}
+.bar{margin:var(--g1) 0}
+.rutBars{gap:var(--g1);margin:var(--g2) 0 var(--g1)}
+.voiceAudio{margin:var(--g1) 0}
+.voiceBox .recBtn{width:80px;height:80px;min-height:80px;font-size:var(--t-cap)}
+.sheet .voiceBox .recBtn{padding:0;border-radius:50%;font-size:var(--t-cap)}
+.list .voicePlay{width:48px;height:48px;font-size:var(--t-body)}
+.jarArt b{font-size:var(--t-h2)}
+/* números destacados */
+#p-paseos .heroNum,#p-reto .heroNum{margin:var(--g2) 0 var(--g3);font-size:var(--t-body);color:var(--ink-2)}
+#p-paseos .heroNum b,#p-reto .heroNum b{font-size:var(--t-display);line-height:var(--lh-tight)}
+.list li.tradLi{column-gap:var(--g2)}
+.tradAcc{margin-top:var(--g1)}
+.sheet .tradAcc .primary.small{padding:var(--g1)}
+.list li.tradLi>.tradAcc{gap:var(--g-half)}
+/* canción: texto en escala */
+.song-card::before{font-size:var(--t-lead)}
+.panel[data-grupo] .song-card{padding-left:var(--g8);font-size:var(--t-body)}
+.panel[data-grupo] .song-card small,.song-week small{font-size:var(--t-meta)}
+/* nuestro año: el héroe son los días */
+.anoCard{margin-top:var(--g2);padding:var(--g3) var(--g2);border-radius:var(--r-l)}
+.anoKicker,.anoLabel{font-size:var(--t-meta)}
+.anoGrid{gap:var(--g1);margin-top:var(--g2)}
+.anoTile{padding:var(--g2) var(--g1);border-radius:var(--r-m)}
+.anoNum{font-size:var(--t-h1);line-height:var(--lh-tight)}
+.anoTile:first-child .anoNum{font-size:var(--t-display)}
+.anoFrase{margin-top:var(--g2);font-size:var(--t-lead);line-height:var(--lh-body)}
+.anoCard .hint{margin-top:var(--g1)}
+.anoNoPrint{margin-top:var(--g2)}
+
+/* ========== Ajustes ========== */
+#p-settings{padding-bottom:var(--g3)}
+#p-settings .sg{margin-top:var(--g4)}
+#p-settings .sg:first-child{margin-top:0}
+#p-settings .sgT{gap:var(--g1);margin:0 var(--g1) var(--g1);font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2)}
+#p-settings .sgCard{background:var(--v0-bg);border-color:var(--v0-line);border-radius:var(--r-m)}
+/* Pareja es lo principal */
+#p-settings .sg:first-child .sgCard{background:var(--v1-bg);border-color:var(--v1-line);box-shadow:var(--v-hi),var(--sombra-1)}
+#p-settings .sgRow,#p-settings .sgForm,#p-settings .sgBackup{padding:var(--g2)}
+#p-settings .sgRowT{font-size:var(--t-body)}
+#p-settings .sgCard .code{margin-top:var(--g1);font-size:var(--t-h2)}
+#p-settings .sgCard .hint{margin-top:var(--g1);font-size:var(--t-meta);color:var(--ink-2)}
+#p-settings .sgRow>.hint:first-child,#p-settings .sgBackup>.hint:first-child{margin-top:0;border:0;padding:0}
+#p-settings .sgCard label{margin:var(--g2) 0 var(--g1)}
+#p-settings .sgCard label:first-child{margin-top:0}
+#p-settings .sgCard input[type=text],#p-settings .sgCard input[type=date]{min-height:48px}
+#p-settings .sgCard .primary{min-height:48px;margin-top:var(--g2);border-radius:var(--r-pill)}
+#p-settings .sgAct{min-height:48px;padding:var(--g1) var(--g2);font-size:var(--t-body)}
+#p-settings .sgRow>.sgAct{padding:var(--g1) 0 0}
+#p-settings #pushOff.link{padding-top:var(--g1);font-size:var(--t-meta)}
+.sgBackup .bullets{margin:var(--g2) 0;padding-left:var(--g3);gap:var(--g1);font-size:var(--t-meta);color:var(--ink-2)}
+
+/* contraseña nueva */
+#p-newpass label{margin-top:0}
+#p-newpass .hint{margin:0;color:var(--ink-2)}
+#p-newpass .primary{margin-top:var(--g2)}
+
+/* ========== Entrar y crear el espacio ========== */
+#s-auth,#s-setup{padding:calc(env(safe-area-inset-top,0px) + var(--g4)) var(--g2) calc(env(safe-area-inset-bottom,0px) + var(--g4));max-width:448px}
+#s-auth .brand,#s-setup .brand{margin:0 0 var(--g4)}
+#s-auth .logo,#s-setup .logo{width:64px;height:64px}
+#s-auth .brand h1,#s-setup .brand h1{margin:var(--g2) 0 var(--g1);font-size:var(--t-xl);line-height:var(--lh-tight)}
+#s-auth .brand p,#s-setup .brand p{font-size:var(--t-lead);line-height:var(--lh-snug);color:var(--ink-2);text-wrap:balance}
+#s-auth .form,#s-setup .form{padding:var(--g3) var(--g2);background:var(--v1-bg);border:1px solid var(--v1-line);border-radius:var(--r-l);
+  -webkit-backdrop-filter:var(--v1-blur);backdrop-filter:var(--v1-blur);box-shadow:var(--v-hi),var(--sombra-1)}
+#s-auth .form>.seg{margin-bottom:0}
+#s-auth .form .primary,#s-setup .form .primary{margin-top:var(--g3)}
+#s-setup>.seg{margin-bottom:var(--g2)}
+#s-setup .form label:first-child{margin-top:0}
+#s-setup .hint{margin-top:var(--g1);font-size:var(--t-meta);color:var(--ink-2)}
+#s-auth .msg,#s-setup .msg{margin-top:var(--g2);font-size:var(--t-meta)}
+#s-auth .link,#s-setup .link{margin-top:var(--g2)}
+
+/* pantallas cortas y angostas */
+@media (max-height:700px){
+  .hubHome>.top{margin-bottom:var(--g1)}
+  .hubGrid{margin-top:0}
+  .hubGrid .hubTile.glass:first-child{min-height:96px}
+  #s-auth,#s-setup{padding-top:calc(env(safe-area-inset-top,0px) + var(--g2));padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--g2))}
+  #s-auth .brand,#s-setup .brand{margin-bottom:var(--g2)}
+  #s-auth .logo,#s-setup .logo{width:48px;height:48px}
+  #s-auth .brand h1,#s-setup .brand h1{margin-top:var(--g1);font-size:var(--t-h1)}
+}
+@media (max-width:360px){
+  .hubGrid{gap:var(--g1)}
+  .hubGrid .hubTile.glass{padding:var(--g2) var(--g1) var(--g2) var(--g2)}
+  .hubTile b{font-size:var(--t-body)}
+  #hub-cuidar .menu button:first-child>span,#hub-juntos .menu button:first-child>span{font-size:var(--t-lead)}
+}

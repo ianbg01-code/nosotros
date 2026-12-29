@@ -1,0 +1,165 @@
+/* d-recuerdos: Recuerdos (Cartas · Álbum · Historia · Privado), el visor y sus hojas.
+   Usa solo los tokens de sistema.css. 8 puntos; 4 solo dentro de un componente. */
+
+/* ---------- Cabecera y segmentos ---------- */
+#v-memories>.top{margin:var(--g1) var(--g-half) var(--g2)}
+#v-memories .top .add{width:var(--g6);height:var(--g6)}
+#v-memories .seg{margin-bottom:var(--g2)}
+#v-memories .seg button{font-size:var(--t-body);line-height:var(--lh-snug)}
+#v-memories .sub{font-size:var(--t-cap);margin:var(--g3) var(--g-half) var(--g1)}
+#v-memories .pane>.sub:first-child{margin-top:var(--g1)}
+@media (max-width:360px){#v-memories .seg.seg4 button{font-size:var(--t-meta)}}
+
+/* ---------- Cartas: la que se puede abrir manda; lo demás descansa ---------- */
+#v-memories #lettersIn,#v-memories #lettersOut{gap:var(--g1)}
+#v-memories .env{gap:var(--g2);min-height:var(--g8);padding:var(--g2);border-radius:var(--r-m);background:var(--v0-bg);border-color:var(--v0-line)}
+#v-memories .env .envIc{width:var(--g5);height:var(--g5);border-radius:var(--r-m)}
+#v-memories .env.locked .envIc{border-radius:var(--r-pill)}
+#v-memories .env b{font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink-1)}
+#v-memories .env small{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-3);margin-top:var(--g-half)}
+#v-memories .env.new{background:var(--v1-bg);border-color:var(--accent);box-shadow:var(--v-hi),var(--sombra-1)}
+#v-memories .env.ready{background:#fbf6ee;border-color:#fbf6ee;padding:var(--g3) var(--g2);box-shadow:var(--sombra-1)}
+#v-memories .env.ready b{font-size:var(--t-lead);color:#2a1f3a}
+#v-memories .env.ready small{color:#5a4d70}
+#v-memories .letters .none{padding:var(--g3) var(--g2);font-size:var(--t-body);line-height:var(--lh-body);color:var(--ink-3)}
+
+/* ---------- Álbum: fotos grandes y juntas, casi de orilla a orilla ---------- */
+#album .month{font-size:var(--t-lead);line-height:var(--lh-snug);margin:var(--g3) var(--g-half) var(--g1)}
+#album .month:first-child{margin-top:var(--g1)}
+#album .month small{font-size:var(--t-cap);color:var(--ink-3)}
+#v-memories .mosaic{gap:var(--g-half);margin:0 calc(-1 * var(--g1));border-radius:var(--r-m);overflow:hidden}
+#v-memories .mosaic .thumb{border-radius:0}
+#v-memories .mosaic .thumb:focus-visible{outline-offset:-4px}
+#v-memories .mosaic.n1 .thumb{aspect-ratio:4/3}
+#v-memories .mosaic.n2 .thumb{aspect-ratio:4/5}
+/* la última fila nunca queda coja */
+#v-memories .mosaic.n3 .thumb:nth-child(3n+4):last-child{grid-column:1/-1;aspect-ratio:2/1}
+#v-memories .mosaic.n3 .thumb:nth-child(3n+4):nth-last-child(2),
+#v-memories .mosaic.n3 .thumb:nth-child(3n+5):last-child{grid-column:span 3}
+#v-memories .empty{padding:var(--g4) var(--g2);font-size:var(--t-body);line-height:var(--lh-body);color:var(--ink-2)}
+#v-memories .empty .primary{margin-top:var(--g2)}
+
+/* ---------- Historia ---------- */
+#v-memories .timeline{padding-left:var(--g3);margin-top:var(--g1)}
+#v-memories .timeline::before{left:7px}
+#v-memories .timeline .year{font-size:var(--t-h2);line-height:var(--lh-tight);margin:var(--g3) 0 var(--g2)}
+#v-memories .timeline .year:first-child{margin-top:0}
+#v-memories .mom{margin-bottom:var(--g2)}
+#v-memories .mom::before{left:-20px;top:var(--g3);width:8px;height:8px}
+#v-memories .mom .glass{padding:var(--g2);border-radius:var(--r-m)}
+#v-memories .mom small{display:block;font-size:var(--t-cap);line-height:var(--lh-snug);color:var(--ink-3);padding-right:var(--g5)}
+#v-memories .mom b{font-size:var(--t-lead);line-height:var(--lh-snug);margin-top:var(--g-half);color:var(--ink-1)}
+#v-memories .mom p{font-size:var(--t-body);line-height:var(--lh-body);margin-top:var(--g-half);color:var(--ink-2)}
+/* la foto del momento llega hasta las orillas de la tarjeta */
+#v-memories .mom .thumb{width:calc(100% + 2 * var(--g2));margin:var(--g2) calc(-1 * var(--g2)) calc(-1 * var(--g2));aspect-ratio:4/3;border-radius:0 0 calc(var(--r-m) - 1px) calc(var(--r-m) - 1px)}
+#v-memories .mom .thumb:focus-visible{outline-offset:-4px}
+
+/* ---------- Privado ---------- */
+#v-memories .privTop{gap:var(--g2);margin:var(--g1) 0 var(--g2)}
+#v-memories .privTop .featIc{width:var(--g5);height:var(--g5);border-radius:var(--r-m)}
+#v-memories .privTop .featIc svg{width:var(--g3);height:var(--g3)}
+#v-memories .privTop .hint{margin:0;font-size:var(--t-meta);line-height:var(--lh-snug)}
+#v-memories .privTop .link{gap:var(--g-half);padding:var(--g1);font-size:var(--t-meta)}
+#privPhotoAdd{margin:0 0 var(--g2)}
+#privAlbum{gap:var(--g-half);margin:0 calc(-1 * var(--g1))}
+#privAlbum .thumb{border-radius:var(--r-s)}
+#privAlbum .hint{margin:var(--g1) 0;padding:0 var(--g1);line-height:var(--lh-body)}
+#privMsgs{gap:var(--g1);margin-bottom:var(--g2)}
+#privMsgs .bubble{padding:var(--g1) var(--g2);border-radius:var(--r-m) var(--r-m) var(--r-m) var(--r-s);background:var(--v0-bg);box-shadow:inset 0 0 0 1px var(--v0-line)}
+#privMsgs .bubble.me{border-radius:var(--r-m) var(--r-m) var(--r-s) var(--r-m);background:rgba(255,158,192,.22);box-shadow:inset 0 0 0 1px rgba(255,158,192,.3)}
+#privMsgs .bubble p{font-size:var(--t-body);line-height:var(--lh-body)}
+#privMsgs .bubble small{font-size:var(--t-cap);line-height:var(--lh-snug);color:var(--ink-3);margin-top:var(--g-half)}
+#privMsgs .bubble.me small{text-align:right;color:var(--ink-2)}
+/* capa 2: el campo para escribir flota */
+#privMsgForm.privComposer{gap:var(--g1);margin-top:var(--g1);padding:var(--g-half) var(--g-half) var(--g-half) var(--g2);border-radius:var(--r-l);
+  background:var(--v2-bg);border-color:var(--v2-line);-webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur);box-shadow:var(--v-hi),var(--sombra-2)}
+#privMsgForm.privComposer:focus-within{border-color:var(--accent)}
+#privMsgForm textarea{padding:var(--g1) 0;line-height:var(--g3);font-size:var(--t-lead)}
+
+/* ---------- Hojas: márgenes y formularios ---------- */
+.sheet:has(:is(#p-write,#p-read,#p-memAdd,#p-photoAdd,#p-moment,#p-pin).on){padding-left:var(--g2);padding-right:var(--g2)}
+.sheet:has(:is(#p-write,#p-read,#p-memAdd,#p-photoAdd,#p-moment,#p-pin).on)>header{margin:0 calc(-1 * var(--g2)) var(--g1);padding-top:var(--g3);padding-left:var(--g2)}
+.sheet.full:has(#p-read.on)>header{padding:calc(env(safe-area-inset-top) + var(--g1)) var(--g2) var(--g1) var(--g1)}
+:is(#writeForm,#photoForm,#momentForm) label:not(.pickPhoto){font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2);margin-top:var(--g1)}
+:is(#writeForm,#photoForm,#momentForm) :is(input:not([type=file]),select,textarea){font-size:var(--t-lead);min-height:var(--g6);padding:var(--g1) var(--g2);border-radius:var(--r-m)}
+#writeForm textarea{min-height:120px;line-height:var(--lh-body)}
+.sheet :is(#writeForm,#photoForm,#momentForm)>.primary{margin-top:var(--g2);min-height:var(--g6)}
+#writeForm .seg{margin-bottom:0}
+#writeForm .seg button{font-size:var(--t-body)}
+#writeHint{margin:var(--g1) var(--g-half) 0;line-height:var(--lh-body)}
+
+/* Agregar recuerdo: la foto es la opción principal */
+#p-memAdd .choices{gap:var(--g1);margin-top:var(--g1)}
+#p-memAdd .choice{column-gap:var(--g2);row-gap:var(--g-half);min-height:80px;padding:var(--g2);border-radius:var(--r-m);background:var(--v0-bg);border-color:var(--v0-line)}
+#p-memAdd .choice:first-child{background:var(--v1-bg);border-color:var(--v1-line);box-shadow:var(--v-hi),var(--sombra-1)}
+#p-memAdd .choice svg{width:var(--g4);height:var(--g4)}
+#p-memAdd .choice b{font-size:var(--t-lead);line-height:var(--lh-snug)}
+#p-memAdd .choice small{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-3)}
+
+/* La foto elegida se ve grande */
+#photoForm .pickPhoto{min-height:clamp(160px,32vh,240px);margin:0;border-radius:var(--r-l);font-size:var(--t-body)}
+#momentForm .pickPhoto.slim{min-height:var(--g8);margin-top:var(--g1);border-radius:var(--r-m);font-size:var(--t-body)}
+#momentForm .pickPhoto:has(img:not([hidden])){min-height:160px}
+:is(#photoForm,#momentForm) .pickPhoto img{opacity:.92}
+
+/* Carta abierta: el papel es lo principal */
+#p-read .paper{min-height:48vh;margin-top:var(--g1);padding:var(--g3) var(--g3) var(--g4);border-radius:var(--r-l);box-shadow:var(--sombra-2)}
+#p-read .paper .soft{font-size:var(--t-meta);line-height:var(--lh-snug)}
+#p-read .paper h3{font-size:var(--t-h2);line-height:var(--lh-tight);margin:var(--g1) 0 var(--g3)}
+#p-read .paper .body{font-size:var(--t-lead);line-height:var(--lh-body)}
+#p-read .link{margin-top:var(--g3);font-size:var(--t-meta)}
+
+/* PIN */
+#pinTitle{font-size:var(--t-h3);line-height:var(--lh-snug);margin-top:var(--g1)}
+#p-pin .dots{gap:var(--g2);margin:var(--g3) 0 0}
+#p-pin .dots i{width:var(--g2);height:var(--g2)}
+#p-pin .msg{min-height:var(--g3);margin:var(--g1) 0;font-size:var(--t-meta);line-height:var(--lh-body)}
+#p-pin .pad{grid-template-columns:repeat(3,72px);gap:var(--g2) var(--g3);margin:0 0 var(--g1)}
+#p-pin .key{width:72px;height:72px;font-size:var(--t-h1)}
+#p-pin .link{margin-top:var(--g1);font-size:var(--t-meta)}
+@media (max-width:360px),(max-height:640px){
+  #p-pin .pad{grid-template-columns:repeat(3,64px);gap:var(--g1) var(--g3)}
+  #p-pin .key{width:64px;height:64px}
+  #p-pin .dots{margin-top:var(--g2)}
+}
+
+/* ---------- Visor: la foto a pantalla completa ---------- */
+.sheet.full:has(#p-photo.on){padding:0;background:#000}
+.sheet.full:has(#p-photo.on)::before{content:none}
+.sheet.full:has(#p-photo.on)>header{position:absolute;left:0;right:0;top:0;z-index:2;margin:0;
+  padding:calc(env(safe-area-inset-top) + var(--g1)) var(--g2) var(--g4) var(--g1);
+  background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.4) 56%,transparent);pointer-events:none}
+.sheet.full:has(#p-photo.on)>header>*{pointer-events:auto}
+.sheet.full:has(#p-photo.on)>header h2{font-size:var(--t-lead);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.sheet.full:has(#p-photo.on) .x{background:var(--v2-bg);border:1px solid var(--v2-line);-webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur)}
+/* foto arriba (todo el espacio libre), barra de vidrio abajo */
+.sheet.full>#p-photo.on{display:grid;max-width:none;width:100%;margin:0;height:100vh;height:100dvh;align-content:start;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(240px,1fr) repeat(4,auto) auto;
+  column-gap:var(--g1);--borde:max(var(--g2),calc((100vw - 488px) / 2));padding:0 var(--borde)}
+#p-photo>*{grid-column:1/-1}
+#p-photo #viewImg{grid-row:1;width:calc(100% + 2 * var(--borde));height:100%;min-height:0;max-height:none;margin:0 calc(-1 * var(--borde));
+  border-radius:0;object-fit:contain;background:#000;aspect-ratio:auto;contain:size}
+/* capa 2 detrás de la descripción y los botones */
+#p-photo.on::before{content:"";grid-column:1/-1;grid-row:2/-1;margin:0 calc(-1 * var(--borde));
+  border-radius:var(--r-l) var(--r-l) 0 0;border-top:1px solid var(--v2-line);
+  background:linear-gradient(color-mix(in srgb,var(--amb-base) 72%,transparent),color-mix(in srgb,var(--amb-base) 92%,transparent)),var(--v2-bg);
+  -webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur);box-shadow:var(--v-hi),0 -24px 48px rgba(0,0,0,.6)}
+#p-photo :is(#viewCap,#viewMeta,#viewSave,#viewCover,#viewDel){position:relative}
+#p-photo #viewCap{grid-row:2;margin:var(--g2) 0 0;font-size:var(--t-lead);line-height:var(--lh-snug);color:var(--ink-1);max-height:96px;overflow:auto}
+#p-photo #viewMeta{grid-row:3;margin:var(--g1) 0 0;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2)}
+#p-photo #viewCap:not(:empty)+#viewMeta{margin-top:var(--g-half)}
+#p-photo #viewCap:empty+#viewMeta{margin-top:var(--g2)}
+#p-photo :is(#viewSave,#viewCover){grid-row:4;align-self:stretch;width:100%;margin:var(--g2) 0 0;min-height:var(--g6);padding:var(--g1) var(--g2);font-size:var(--t-meta);line-height:var(--lh-snug)}
+#p-photo #viewSave{grid-column:1}
+#p-photo #viewCover{grid-column:2}
+#p-photo #viewCover[hidden]{display:none}
+#p-photo:has(#viewCover[hidden]) #viewSave{grid-column:1/-1}
+#p-photo #viewDel{grid-row:5;justify-self:center;margin:var(--g1) 0 0;padding:var(--g1) var(--g2);min-height:var(--g6);font-size:var(--t-meta)}
+/* aire inferior, incluyendo la barra de gestos */
+#p-photo.on::after{content:"";grid-column:1/-1;grid-row:6;height:calc(env(safe-area-inset-bottom) + var(--g1))}
+/* teléfono acostado: menos alto mínimo para la foto */
+@media (max-height:480px){.sheet.full>#p-photo.on{grid-template-rows:minmax(100dvh,1fr) repeat(4,auto) auto}}
+
+@media (prefers-reduced-transparency:reduce){
+  #privMsgForm.privComposer,#p-photo.on::before,.sheet.full:has(#p-photo.on) .x{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

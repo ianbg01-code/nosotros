@@ -1,0 +1,210 @@
+/* ==========================================================================
+   Inicio y marco de la app (cabeceras, barra, avisos y hojas Hoy / toques / ánimo).
+   Orden de lectura: 1) contador  2) ánimos y pregunta del día  3) todo lo demás.
+   Solo tokens de sistema.css. El contador es el único texto en --t-display.
+   ========================================================================== */
+
+/* ---------- Cabeceras de todas las vistas ---------- */
+#s-home.screen{padding-top:calc(env(safe-area-inset-top) + var(--g2))}
+.top{min-height:var(--g6);gap:var(--g1);margin:0 var(--g-half) var(--g2)}
+.top h1{font-size:var(--t-h1);line-height:var(--lh-tight)}
+.top .topR{gap:var(--g1)}
+.top .add,.top .back{width:var(--g6);height:var(--g6)}
+.top .add svg{width:var(--g3);height:var(--g3)}
+.top .back{margin-right:0}
+.top .chip{height:var(--g4);gap:var(--g-half);padding:0 var(--g2) 0 var(--g1);font-size:var(--t-meta);color:var(--ink-2)}
+.top .chip svg{width:var(--g2);height:var(--g2)}
+.top .hoyBtn{width:var(--g6);height:var(--g6)}
+.top .hoyBtn svg{width:var(--g3);height:var(--g3)}
+.top .hoyBtn.on::after{top:var(--g1);right:var(--g1);width:var(--g1);height:var(--g1)}
+.hub>.top{margin-bottom:var(--g1)}
+/* los nombres comparten renglón con la racha y el corazón */
+@media (max-width:430px){#names{font-size:var(--t-h2)}}
+@media (max-width:360px){.top h1{font-size:var(--t-h2)}#names{font-size:var(--t-h3)}}
+
+/* ---------- Barra inferior (capa 2) ---------- */
+.tabbar{left:var(--g2);right:var(--g2);bottom:calc(env(safe-area-inset-bottom) + var(--g1));padding:var(--g-half);border-radius:var(--g4)}
+.tabbar button{min-width:0;min-height:56px;gap:var(--g-half);padding:var(--g-half) 0;border-radius:var(--r-l);
+  font-size:var(--t-cap);line-height:var(--lh-tight);font-weight:500;color:var(--ink-2)}
+.tabbar button[aria-current]{font-weight:700;color:var(--ink-1)}
+.tabbar svg{width:var(--g3);height:var(--g3)}
+.tabbar .pill{top:var(--g-half);bottom:var(--g-half);border-radius:var(--r-l)}
+.tabbar .badge{top:0;min-width:var(--g2);height:var(--g2);padding:0 var(--g-half);border-radius:var(--r-s);font-size:var(--t-cap);line-height:var(--g2)}
+@media (max-width:360px){.tabbar{left:var(--g1);right:var(--g1)}.tabbar button{letter-spacing:-.01em}}
+body:has(#tabbar:not([hidden]))::after{height:calc(env(safe-area-inset-bottom) + 80px)}
+
+/* ---------- Avisos cortos (capa 2) ---------- */
+.toast{bottom:calc(env(safe-area-inset-bottom, 0px) + 88px);min-height:var(--g6);gap:var(--g1);padding:var(--g1) var(--g3);
+  font-size:var(--t-body);line-height:var(--lh-snug);font-weight:600;color:var(--ink-1)}
+.toast .tIc svg{width:var(--g2);height:var(--g2)}
+
+/* ---------- Héroe: el contador ---------- */
+/* La luz de la hora tiñe la tarjeta; el resto de los acentos van en tinta para que no compitan. */
+#v-home .hero.glass{margin-top:0;padding:var(--g3);
+  background:linear-gradient(150deg,var(--amb-a),transparent 64%),var(--v1-bg)}
+#v-home .hero .soft{font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2)}
+#v-home .hero .big{margin:var(--g2) 0 var(--g1);font-size:var(--t-display);line-height:var(--lh-tight);font-weight:800;letter-spacing:-.03em;
+  color:var(--ink-1);background:none;-webkit-text-fill-color:currentColor}
+#v-home .hero .big small{margin-right:var(--g-half);font-size:var(--t-lead);font-weight:600;color:var(--ink-2);-webkit-text-fill-color:var(--ink-2)}
+#v-home .hero #total{color:var(--ink-3)}
+#v-home .hero .quote{margin:var(--g3) 0 0;font-size:var(--t-body);line-height:var(--lh-body);font-weight:500;color:var(--ink-2)}
+#v-home .hero .event{display:flex;align-items:center;gap:var(--g1);margin:var(--g2) 0 0;padding:var(--g2) 0 0;
+  background:none;border:0;border-top:1px solid var(--v1-line);border-radius:0;font-size:var(--t-meta);line-height:var(--lh-snug);color:var(--ink-2)}
+#v-home .hero .event svg{width:var(--g2);height:var(--g2);color:var(--amb-acc)}
+#v-home .hero .event b{font-weight:600;color:var(--ink-1)}
+#v-home .hero .event span{margin-left:auto;font-weight:600;color:var(--amb-acc)}
+@media (max-width:360px){
+  #v-home .hero .big{font-size:var(--t-xl)}
+  #v-home .hero .big small{font-size:var(--t-body)}
+}
+
+/* ---------- Portada: la foto a pantalla completa y el contador flotando encima ---------- */
+#v-home .portada{top:calc(-1 * (env(safe-area-inset-top) + var(--g2)))}
+/* velo propio: oscurece arriba (nombres), deja la foto limpia al centro y la funde con la luz de la hora */
+#v-home .portada::after{background:
+  linear-gradient(rgba(0,0,0,.56),rgba(0,0,0,.32) 88px,transparent 176px,transparent 56%,var(--amb-base)),
+  radial-gradient(90% 60% at 100% 24%,var(--amb-a),transparent 72%),
+  radial-gradient(90% 56% at 0 64%,var(--amb-b),transparent 72%)}
+/* capa 2 con un velo oscuro: se lee aunque la foto sea casi blanca */
+#v-home.conPortada .hero.glass{margin-top:calc(min(68vh,560px) - 296px);
+  background:linear-gradient(150deg,var(--amb-a),transparent 56%),linear-gradient(rgba(10,8,18,.4),rgba(10,8,18,.4)),var(--v2-bg)}
+#v-home.conPortada .hero #total{color:var(--ink-2)}
+#v-home.conPortada>.top .chip,#v-home.conPortada>.top .hoyBtn{background:rgba(10,8,18,.56);border-color:var(--v2-line);color:var(--ink-1)}
+#v-home.conPortada>.top .hoyBtn.on{color:var(--accent)}
+
+/* ---------- Ritmo: --g2 entre tarjetas, --g4 entre secciones ---------- */
+#v-home>.glass,#v-home>.moods,#v-home>.pings{margin-top:var(--g2)}
+#v-home>#qCard,#v-home>#yearAgo,#v-home>#yearAgo[hidden]+#likeCard{margin-top:var(--g4)}
+#v-home>.hero.glass+.invite:not([hidden]){margin-top:var(--g2)}
+
+/* ---------- Ánimos: segundo nivel ---------- */
+#v-home .moods{gap:var(--g1)}
+#v-home .mood{grid-template-columns:var(--g4) minmax(0,1fr);column-gap:var(--g1);min-height:80px;padding:var(--g2) var(--g1) var(--g2) var(--g2);border-radius:var(--r-l)}
+#v-home .mood .ic{width:var(--g4);height:var(--g4)}
+#v-home .mood .nm,#v-home .mood .ago{font-size:var(--t-cap);line-height:var(--lh-snug);color:var(--ink-2)}
+#v-home .mood b{font-size:var(--t-body);line-height:var(--lh-snug);font-weight:700}
+#v-home .mood.empty{display:flex;min-height:80px;padding:var(--g2);font-size:var(--t-meta)}
+@media (max-width:340px){
+  #v-home .moods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-home .mood{grid-template-columns:var(--g3) minmax(0,1fr);padding:var(--g1)}
+  #v-home .mood .ic{width:var(--g3);height:var(--g3)}
+  #v-home .mood b{font-size:var(--t-meta)}
+}
+/* energía y hora: dato de tercer nivel pegado a los ánimos */
+#v-home .cdoHome{margin-top:var(--g1);padding:0 var(--g1);gap:var(--g-half) var(--g2)}
+#v-home .cdoHome .cdoLine{margin:0;font-size:var(--t-cap);line-height:var(--lh-body);color:var(--ink-3)}
+
+/* ---------- Toques: atajos callados ---------- */
+#v-home .pings{gap:var(--g1)}
+#v-home .pings .ping{min-height:var(--g8);gap:var(--g-half);padding:var(--g1) var(--g-half);border:1px solid var(--v0-line);border-radius:var(--r-m);
+  background:var(--v0-bg);box-shadow:none;font-size:var(--t-cap);line-height:var(--lh-tight);color:var(--ink-2)}
+#v-home .pings .pingIc{height:var(--g3)}
+#v-home .pings .pingIc svg{width:var(--g3);height:var(--g3)}
+#v-home .pings .ping.sent{background:rgba(255,158,192,.28);border-color:rgba(255,158,192,.6);color:var(--ink-1)}
+
+/* ---------- Pregunta del día: la única otra tarjeta elevada (capa 1) ---------- */
+#v-home #qCard{padding:var(--g3);background:var(--v1-bg);border-color:var(--v1-line);box-shadow:var(--v-hi),var(--sombra-1)}
+#v-home #qCard .kicker{margin-bottom:var(--g1);color:var(--accent)}
+#v-home #qCard .q{font-size:var(--t-h3);line-height:var(--lh-snug);font-weight:700;color:var(--ink-1)}
+#v-home #qCard textarea{min-height:var(--g6);margin-top:var(--g2);padding:var(--g1) var(--g2);border-radius:var(--r-m);font-size:var(--t-lead);line-height:var(--lh-body)}
+#v-home #qCard textarea:focus,#v-home #qCard textarea:not(:placeholder-shown){min-height:96px}
+#v-home #qCard .qForm .primary{margin-top:var(--g1);min-height:var(--g6);padding:var(--g1) var(--g3);border-radius:var(--r-pill)}
+#v-home #qCard .hint{margin-top:var(--g2);font-size:var(--t-meta);line-height:var(--lh-body)}
+#v-home #qCard .ans{margin-top:var(--g1);padding:var(--g1) var(--g2);border-radius:var(--r-m)}
+#v-home #qCard .ans.them{margin-right:var(--g3)}
+#v-home #qCard .ans:not(.them){margin-left:var(--g3)}
+#v-home #qCard .ans small{font-size:var(--t-cap);color:var(--ink-2)}
+#v-home #qCard .ans p{margin-top:var(--g-half);font-size:var(--t-body);line-height:var(--lh-body)}
+/* ya contestada: se apaga a capa 0 y deja de competir */
+#v-home #qCard.qListo{padding:var(--g2) var(--g3) var(--g1);background:var(--v0-bg);border-color:var(--v0-line);box-shadow:var(--v-hi)}
+#v-home #qCard.qListo .kicker{margin-bottom:var(--g-half);color:var(--ink-3)}
+#v-home #qCard.qListo .q{margin:0;font-size:var(--t-body);font-weight:600;opacity:1;color:var(--ink-2)}
+#v-home #qCard .qDone>summary{min-height:var(--g6);font-size:var(--t-meta)}
+#v-home #qCard .qDone[open]>summary{margin-bottom:var(--g1)}
+
+/* ---------- Tarjeta "Hoy": nos vemos, ciclo y vales (capa 0) ---------- */
+#v-home .today{padding:0;overflow:hidden;background:var(--v0-bg);border-color:var(--v0-line);box-shadow:var(--v-hi);-webkit-backdrop-filter:none;backdrop-filter:none}
+#v-home .today>.todayRow{padding:var(--g2) var(--g3)}
+#v-home .today .kicker{margin-bottom:var(--g-half);font-size:var(--t-cap);color:var(--ink-3)}
+#v-home .today .count{margin:0;font-size:var(--t-h2);line-height:var(--lh-tight)}
+#v-home .today .phase{margin:0;font-size:var(--t-lead);line-height:var(--lh-snug)}
+#v-home .today .soft{margin-top:var(--g-half);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#v-home .today .todayRow.cycleCard{box-shadow:inset var(--g-half) 0 0 var(--ph,#ff7a9c)}
+#v-home .today>.ticket{min-height:var(--g8);padding:0}
+#v-home .today .tkNum{width:var(--g8);font-size:var(--t-h2)}
+#v-home .today .tkTxt{gap:0;padding:var(--g2)}
+#v-home .today .tkTxt b{font-size:var(--t-body);line-height:var(--lh-snug)}
+#v-home .today .tkTxt small{font-size:var(--t-meta);color:var(--ink-3)}
+#v-home .today .chev{width:var(--g2);height:var(--g2);margin-right:var(--g3)}
+
+/* ---------- Invitación, avisos y accesos ---------- */
+#v-home .inicioNuevo{gap:var(--g2);margin-top:var(--g2)}
+#v-home .inicioNuevo:not(:has(>:not([hidden]))){display:none}
+#v-home .invite{margin-top:var(--g2);padding:var(--g3);border-radius:var(--r-l)}
+#v-home .inviteArt{top:var(--g2);right:var(--g2);width:88px}
+#v-home .inviteKick,#v-home .pushKick{font-size:var(--t-cap);line-height:var(--lh-snug)}
+#v-home .inviteTitle{margin-top:var(--g1);font-size:var(--t-h3);line-height:var(--lh-snug)}
+#v-home .inviteCode{margin-top:var(--g2);font-size:var(--t-xl);line-height:var(--lh-tight)}
+#v-home .inviteHint{margin-top:var(--g1);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#v-home .inviteBtn{min-height:var(--g6);margin-top:var(--g2)}
+#v-home .pushNudge{gap:var(--g2);padding:var(--g2);border-radius:var(--r-l)}
+#v-home .pushBell{width:var(--g6);height:var(--g6)}
+#v-home .pushTitle{margin-top:var(--g-half);font-size:var(--t-lead);line-height:var(--lh-snug)}
+#v-home .pushHint{margin-top:var(--g1);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#v-home .pushActs{gap:var(--g1);margin-top:var(--g2)}
+#v-home .pushLater{padding:0 var(--g2);font-size:var(--t-meta);color:var(--ink-2)}
+#v-home .accesos{gap:var(--g1)}
+#v-home .acc{min-height:var(--g8);gap:var(--g1);padding:var(--g2) var(--g1);border-color:var(--v0-line);border-radius:var(--r-m);background:var(--v0-bg);
+  font-size:var(--t-cap);line-height:var(--lh-snug);font-weight:600;color:var(--ink-2)}
+#v-home .acc svg{width:var(--g3);height:var(--g3)}
+@media (hover:hover) and (pointer:fine){#v-home .acc:hover,#v-home .pings .ping:hover{background:var(--v1-bg)}}
+
+/* ---------- Recuerdo, "le gusta de ti" y lo último: tercer nivel ---------- */
+#v-home #yearAgo,#v-home #likeCard{padding:var(--g2) var(--g3)}
+#v-home #yearAgo .kicker,#v-home #likeCard .kicker{margin-bottom:var(--g1);color:var(--ink-3)}
+#v-home #yearAgo .q,#v-home #likeCard .q{font-size:var(--t-lead);line-height:var(--lh-snug);font-weight:600}
+#v-home #yearAgo .strip{gap:var(--g1);margin-top:var(--g1)}
+#v-home>.sub{margin:var(--g4) var(--g-half) var(--g1);font-size:var(--t-cap);line-height:var(--lh-snug);color:var(--ink-3)}
+#v-home>#feed{margin-top:0;padding:var(--g-half) var(--g2)}
+#v-home .feed li{gap:var(--g2);min-height:56px;padding:var(--g1) 0;border-bottom-color:var(--v0-line);font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink-2)}
+#v-home .feed li.none{justify-content:center;color:var(--ink-3)}
+#v-home .feed .dot{width:var(--g4);height:var(--g4)}
+#v-home .feed .dot svg,#v-home .feed .dot.dotToque svg{width:var(--g2);height:var(--g2)}
+#v-home .feed small{font-size:var(--t-cap);color:var(--ink-3)}
+
+/* ---------- Hoja: lo de hoy ---------- */
+#p-hoy .hoyList{gap:var(--g1);padding-bottom:var(--g-half)}
+#p-hoy .hoyItem{gap:var(--g2);min-height:var(--g8);padding:var(--g1) var(--g2);border:1px solid var(--v0-line);border-radius:var(--r-m);
+  background:var(--v0-bg);font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink-2)}
+#p-hoy .hoyItem.nuevo{background:var(--v1-bg);border-color:var(--v1-line);color:var(--ink-1);font-weight:600}
+#p-hoy .hoyItem small{font-size:var(--t-cap);font-weight:400;color:var(--ink-3)}
+#p-hoy .hoyIc{width:var(--g5);height:var(--g5)}
+#p-hoy .hoyIc svg{width:var(--g3);height:var(--g3)}
+#p-hoy .hoyDot{width:var(--g1);height:var(--g1)}
+#p-hoy .hoyEmpty{padding:var(--g4) 0;font-size:var(--t-body)}
+#p-hoy .hint{margin-top:var(--g1);font-size:var(--t-meta);line-height:var(--lh-body)}
+@media (max-width:360px){#p-hoy .hoyItem{gap:var(--g1);padding:var(--g1)}#p-hoy .hoyIc{width:var(--g4);height:var(--g4)}#p-hoy .hoyIc svg{width:var(--g2);height:var(--g2)}}
+
+/* ---------- Hoja: mandar un toque ---------- */
+#p-pings .pings{gap:var(--g1);margin-top:0}
+#p-pings #pingAll .ping{min-height:80px;gap:var(--g1);padding:var(--g1) var(--g-half);border:1px solid var(--v0-line);border-radius:var(--r-m);
+  background:var(--v0-bg);box-shadow:none;font-size:var(--t-meta);line-height:var(--lh-snug);text-align:center}
+#p-pings #pingAll .ping.sent{background:rgba(255,158,192,.28);border-color:rgba(255,158,192,.6)}
+#p-pings #pingAll .ping .pingIc{height:var(--g3)}
+/* el último ("Necesito un abrazo ya") es el que destaca */
+#p-pings #pingAll .ping:last-child{min-height:var(--g8);margin-top:var(--g1);background:rgba(255,158,192,.18);border-color:rgba(255,158,192,.4);font-size:var(--t-body);font-weight:700}
+
+/* ---------- Hoja: ánimo ---------- */
+#p-mood .energyPick{margin-bottom:var(--g2)}
+#p-mood .energyPick .kicker{margin-bottom:var(--g1);font-size:var(--t-cap)}
+#p-mood .seg.energy button{font-size:var(--t-meta);line-height:var(--lh-tight);padding:var(--g1) var(--g-half)}
+#p-mood .secBox{padding:var(--g-half) 0}
+#p-mood .secBox summary{min-height:var(--g6);padding:var(--g1) 0;font-size:var(--t-body)}
+#p-mood #moodGrid .sec{gap:var(--g1);margin:var(--g-half) 0 var(--g2)}
+#p-mood #moodGrid .pick{min-height:72px;gap:var(--g-half);padding:var(--g1) var(--g-half);border-radius:var(--r-m);font-size:var(--t-cap);line-height:var(--lh-tight);letter-spacing:-.01em}
+#p-mood #moodGrid .pick .ic{width:var(--g4);height:var(--g4)}
+
+/* ---------- Menos transparencia: fondos sólidos también aquí ---------- */
+@media (prefers-reduced-transparency:reduce){
+  #v-home .hero.glass,#v-home.conPortada .hero.glass,#v-home #qCard{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

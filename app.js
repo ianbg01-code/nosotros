@@ -120,7 +120,7 @@ async function logout() {
     if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
   } catch (e) { console.warn('push', e); }
   // Al salir se borran las copias y los hábitos guardados en este teléfono: en un teléfono compartido no deben quedar a la vista.
-  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k.startsWith('nos-portada-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
   await sb.auth.signOut(); location.reload();
 }
 $('logout').onclick = logout; $('setupOut').onclick = logout;
@@ -551,7 +551,7 @@ const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
   // "Próxima vez" vive arriba de Fechas importantes: se abre esa hoja y se va directo a la sección.
-  if (name === 'meet') { openSheet('events'); requestAnimationFrame(() => $('evMeet').scrollIntoView({ block: 'start' })); return; }
+  if (name === 'meet') { openSheet('events'); return; } // la sección ya está hasta arriba
   if (!SHEET_ONLY.has(name)) usar('open:' + name);
   if (name === 'private') { X.openPrivate(); return; }
   $('sheetTitle').textContent = title || TITLES[name];
