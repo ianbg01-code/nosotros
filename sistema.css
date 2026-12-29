@@ -94,3 +94,8 @@ body:has(#tabbar:not([hidden]))::after{background:linear-gradient(color-mix(in s
 #v-home.conPortada .hero.glass{margin-top:calc(min(68vh,560px) - 300px);background:var(--v2-bg);border-color:var(--v2-line);
   -webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur);box-shadow:var(--v-hi),var(--sombra-2)}
 @media (prefers-reduced-motion:reduce){.portada img{transition:none}}
+/* mientras falta la pareja, la invitación manda: la portada no empuja el contenido */
+#v-home.conPortada:has(#inviteHome:not([hidden])) .hero.glass{margin-top:var(--g2)}
+#v-home:has(#inviteHome:not([hidden])){display:flex;flex-direction:column}
+#v-home:has(#inviteHome:not([hidden]))>.top{order:-2}
+#v-home:has(#inviteHome:not([hidden]))>#inviteHome{order:-1}

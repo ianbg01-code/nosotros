@@ -551,7 +551,7 @@ const pushed = { sheet: false }; let ignorePop = false;
 let lastFocus = null, closeTimer = null;
 function openSheet(name, title) {
   // "Próxima vez" vive arriba de Fechas importantes: se abre esa hoja y se va directo a la sección.
-  if (name === 'meet') { openSheet('events'); requestAnimationFrame(() => $('evMeet').scrollIntoView({ block: 'start' })); return; }
+  if (name === 'meet') { openSheet('events'); return; } // la sección ya está hasta arriba
   if (!SHEET_ONLY.has(name)) usar('open:' + name);
   if (name === 'private') { X.openPrivate(); return; }
   $('sheetTitle').textContent = title || TITLES[name];
