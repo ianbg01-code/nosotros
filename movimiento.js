@@ -57,5 +57,14 @@
     if (ev.animationName === 'rvMov' && ev.target.classList.contains('rv-in')) ev.target.classList.remove('rv', 'rv-in');
   });
   window.addEventListener('popstate', abrirVentana);
+  // Portada en capas: al bajar, la foto va a media velocidad y el brillo un poco más rápido (profundidad).
+  var pxPend = false;
+  function capas() {
+    pxPend = false;
+    var p = document.getElementById('portada'); if (!p || p.hidden) return;
+    var y = Math.max(0, Math.min(window.scrollY, 900));
+    p.style.setProperty('--py', y.toFixed(1));
+  }
+  window.addEventListener('scroll', function () { if (!pxPend) { pxPend = true; requestAnimationFrame(capas); } }, { passive: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
