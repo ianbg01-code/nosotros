@@ -782,10 +782,7 @@ let introDone = false;
 function intro() {
   X.placePill();
   if (introDone || reduceMotion.matches) return;
-  introDone = true;
-  const items = [...$('v-home').children].filter(n => !n.hidden).slice(0, 6);
-  items.forEach((n, i) => { n.style.setProperty('--i', i); n.classList.add('rise'); });
-  setTimeout(() => items.forEach(n => n.classList.remove('rise')), 1000);
+  introDone = true; // la entrada de las tarjetas la hace movimiento.js (con rebote y al bajar)
 }
 $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; renderPushNudge(); }).catch(() => {});
