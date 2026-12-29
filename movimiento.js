@@ -3,7 +3,7 @@
 // para que la pantalla no "baile" cada vez que llegan datos.
 (function () {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var SEL = '.glass, .menu, .hubTile, .sub, .mom, .moods > *, .pings > *, .sg, .anoCard';
+  var SEL = '.glass, .menu, .hubTile, .sub, .tend, .moods > *, .pings > *, .sg, .anoCard';
   var ventana = Date.now() + 3000; // al abrir, todo lo primero que se dibuja entra animado
   var abrirVentana = function () { ventana = Date.now() + 900; };
   var lote = 0, loteT = 0;

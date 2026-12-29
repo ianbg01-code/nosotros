@@ -77,7 +77,7 @@ body{background-color:var(--amb-base);
     radial-gradient(70% 40% at 0 12%,var(--amb-b),transparent 70%),
     radial-gradient(60% 40% at 100% 85%,var(--amb-c),transparent 70%)}
 body:has(#tabbar:not([hidden]))::after{background:linear-gradient(color-mix(in srgb,var(--amb-base) 0%,transparent),color-mix(in srgb,var(--amb-base) 94%,transparent) 62%)}
-.mom::before{box-shadow:0 0 0 3px var(--amb-base)}
+
 /* el punto de la cabecera de Inicio toma el color de la hora */
 #v-home>.top{--acc:var(--amb-acc)}
 

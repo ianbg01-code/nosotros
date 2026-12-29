@@ -377,8 +377,31 @@ function bindCover() {
     C.toast(quitar ? 'Inicio queda sin portada' : 'Lista: ahora es la portada de Inicio', 'i-photo');
   };
 }
+// Las fotos del tendedero se mecen según qué tan rápido se desliza y luego se asientan (resorte).
+function bindTend() {
+  const box = $('tend'), ol = $('timeline');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let ang = 0, vel = 0, lastX = box.scrollLeft, lastT = performance.now(), raf = 0;
+  const paso = () => {
+    // resorte: rigidez 120, amortiguación 9 (rebota un par de veces y se queda quieto)
+    const dt = 1 / 60, a = -120 * ang - 9 * vel;
+    vel += a * dt; ang = Math.max(-10, Math.min(10, ang + vel * dt)); // nunca más de 10°
+    ol.style.setProperty('--mece', ang.toFixed(2) + 'deg');
+    if (Math.abs(ang) < 0.05 && Math.abs(vel) < 0.05) { ol.style.setProperty('--mece', '0deg'); raf = 0; return; }
+    raf = requestAnimationFrame(paso);
+  };
+  const empuja = v => { vel += v; if (!raf) raf = requestAnimationFrame(paso); };
+  box.addEventListener('scroll', () => {
+    const now = performance.now(), dx = box.scrollLeft - lastX, dt = Math.max(8, now - lastT);
+    lastX = box.scrollLeft; lastT = now;
+    // al deslizar hacia la derecha, lo colgado se queda atrás (gira al lado contrario)
+    empuja(Math.max(-60, Math.min(60, -dx / dt * 14)));
+  }, { passive: true });
+  // La primera vez que se ve la Historia, el tendedero saluda con un vaivén.
+  new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting) && ol.children.length) { io.disconnect(); setTimeout(() => empuja(-70), 250); } }).observe(box);
+}
 function bindMemories() {
-  bindCover();
+  bindCover(); bindTend();
   $('memAdd').onclick = () => {
     if (!$('pane-letters').hidden) { if (!C.partner()) { C.toast('Primero conecta a tu pareja'); return; } C.openSheet('write'); return; }
     if (!$('pane-private').hidden) { photoMode(true); C.openSheet('photoAdd', 'Foto privada'); return; }
@@ -470,22 +493,48 @@ function renderTimeline() {
   if (S.couple && S.couple.start_date) items.push({ date: S.couple.start_date, title: 'Empezamos', start: true });
   for (const p of S.plans) if (p.done_on && (!p.kind || p.kind === 'plan' || p.kind === 'cita')) items.push({ date: p.done_on, title: p.title, note: 'De su lista de cosas por hacer', photo: p.photo_id && photoById(p.photo_id), plan: true });
   items.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (b.start ? 1 : 0) - (a.start ? 1 : 0));
-  let year = '';
+  // Tendedero: cada momento cuelga de una pinza, de izquierda (lo más antiguo) a derecha.
+  // Con foto es una polaroid; sin foto, una notita de papel. Cada año es un letrero colgado.
+  let year = '', n = 0;
   for (const it of items) {
     const y = it.date.slice(0, 4);
-    if (y !== year) { year = y; ol.append(el('li', 'year', y)); }
-    const li = el('li', 'mom' + (it.start ? ' start' : '')), card = el('div', 'glass');
-    card.append(el('small', null, fmt(it.date)), el('b', null, it.title));
-    if (it.note) card.append(el('p', null, it.note));
-    if (it.photo && !it.photo.private) card.append(thumb(it.photo));
+    if (y !== year) { year = y; const t = el('li', 'colgAno'); t.append(el('span', 'pinza'), el('b', null, y)); t.setAttribute('aria-label', 'Año ' + y); ol.append(t); }
+    const foto = it.photo && !it.photo.private;
+    const li = el('li', 'colg ' + (foto ? 'polar' : 'nota') + (it.start ? ' start' : ''));
+    li.style.setProperty('--giro', ([-3, 2, -1.5, 3, -2.5, 1.5][n % 6]) + 'deg');
+    li.style.setProperty('--k', String([1, 0.75, 1.2, 0.85, 1.1, 0.9][n++ % 6]));
+    // Frente: la foto (o la notita) con fecha y título. Al tocarla se voltea.
+    const card = el('div', 'colgCard'), frente = el('button', 'colgFrente'), reverso = el('div', 'colgReverso');
+    frente.type = 'button'; frente.setAttribute('aria-expanded', 'false');
+    frente.setAttribute('aria-label', it.title + ', ' + fmt(it.date) + '. Voltear');
+    if (foto) { const img = el('img'); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = thumbUrl(it.photo); frente.append(img); }
+    frente.append(el('small', null, fmtShort(it.date)), el('b', null, it.title));
+    // Reverso: la nota, cuánto tiempo pasó y las acciones.
+    const desde = S.couple && S.couple.start_date && !it.start ? Math.round((C.parseDay(it.date) - C.parseDay(S.couple.start_date)) / 864e5) : null;
+    reverso.append(el('b', null, it.title));
+    reverso.append(el('p', null, it.note || (it.start ? 'Aquí empezó todo.' : 'Sin nota.')));
+    reverso.append(el('small', null, fmt(it.date) + (desde > 0 ? ' · ' + C.plural(desde, 'día', 'días') + ' después de empezar' : '')));
+    const acc = el('div', 'colgAcc');
+    if (foto) { const ver = el('button', 'link', 'Ver foto'); ver.type = 'button'; ver.onclick = () => openPhoto(it.photo); acc.append(ver); }
     if (it.id) {
-      const x = el('button', 'x'); x.type = 'button'; x.innerHTML = C.X_ICON; x.setAttribute('aria-label', 'Borrar ' + it.title);
+      const x = el('button', 'link danger', 'Borrar'); x.type = 'button'; x.setAttribute('aria-label', 'Borrar ' + it.title);
       x.onclick = async () => { if (!confirm('¿Borrar "' + it.title + '" de la Historia?' + (it.photo ? ' La foto se queda en el álbum.' : ''))) return; const { error } = await sb.from('moments').delete().eq('id', it.id); if (error) fail(error); else { C.toast('Momento borrado'); C.refreshSoon(); } };
-      card.append(x);
+      acc.append(x);
     }
+    const volver = el('button', 'link', 'Voltear'); volver.type = 'button'; acc.append(volver);
+    reverso.append(acc); reverso.inert = true;
+    const voltear = () => {
+      const v = !li.classList.contains('vuelta');
+      li.classList.toggle('vuelta', v); frente.setAttribute('aria-expanded', String(v));
+      reverso.inert = !v; frente.inert = v; (v ? volver : frente).focus({ preventScroll: true });
+    };
+    frente.onclick = voltear; volver.onclick = voltear;
+    card.append(frente, reverso);
+    li.append(el('span', 'pinza'));
     li.append(card); ol.append(li);
   }
-  const pane = ol.parentElement;
+  $('tendHint').hidden = items.length < 3;
+  const pane = $('pane-timeline');
   pane.querySelector('.tlEmpty')?.remove();
   if (items.length < 2) { const d = emptyState('Agreguen momentos: su primer beso, un viaje, el día que conocieron a la familia…', 'Agregar momento', () => C.openSheet('moment')); d.classList.add('tlEmpty'); pane.append(d); }
 }
