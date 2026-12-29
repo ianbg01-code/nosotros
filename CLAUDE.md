@@ -59,7 +59,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - La app dice que los cálculos son estimados y que no sirven como método anticonceptivo.
 - **SQL:** toda tabla nueva lleva RLS por pareja, tope `row_cap`, idempotencia y realtime. Las funciones que solo debe correr el servidor se otorgan únicamente a `service_role`.
 - **Si falta una tabla:** si falta una tabla o columna nueva, la app debe seguir funcionando; `load()` tolera el error.
-- **Animación:** solo `transform` y `opacity`, con la curva `cubic-bezier(0.23,1,0.32,1)`, respaldo para `prefers-reduced-motion`, y hover solo con `(hover:hover) and (pointer:fine)`.
+- **Animación:** solo `transform` y `opacity`, con la curva `cubic-bezier(0.23,1,0.32,1)`, respaldo para `prefers-reduced-motion`, y hover solo con `(hover:hover) and (pointer:fine)`. Excepción pedida por el usuario: los rebotes pequeños de `movimiento.css` (`--e-back`). `movimiento.js` hace aparecer tarjetas al bajar o al cambiar de pantalla (no en actualizaciones en vivo) y da un rebotito a lo que se toca.
 - **Git:**
   - Mensajes de commit en español que terminen con las líneas de atribución que indique la sesión.
   - No crear PRs si no los piden.
