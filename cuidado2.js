@@ -1104,8 +1104,10 @@ FEATURES.push((() => {
   function completo(s, day) {
     const act = aplica(s.items, day);
     if (!act.length) return null;
-    return [ME(), THEM()].every(u => u && act.every(it => s.set.has(key(u, it.id, day))));
+    return [ME(), THEM()].every(u => u && cuenta(s, u, act, day) >= act.length);
   }
+  // Cuántos pasos marcó alguien ese día. De la pareja solo llega el número (schema13); sin schema13 se cuentan las marcas.
+  const cuenta = (s, u, act, day) => u === THEM() && s.pc ? (s.pc.get(day) || 0) : act.filter(it => s.set.has(key(u, it.id, day))).length;
   // Días completos seguidos hacia atrás. Si hoy aún no está completo, la racha no se rompe: cuenta desde ayer.
   function racha(s) {
     const t = today(), limite = addDays(t, -MAX_DAYS);
@@ -1141,14 +1143,16 @@ FEATURES.push((() => {
   return {
     id: 'rutina', title: 'Rutina compartida', icon: 'i-list', tables: ['routine_items', 'routine_checks'],
     async load() {
-      const [a, b] = await Promise.all([
+      const [a, b, p] = await Promise.all([
         sb.from('routine_items').select('*').eq('couple_id', S.me.couple_id).order('id', { ascending: true }).limit(20),
         // Sin paginar, el límite de 1000 filas cortaba la racha en unos 25 días (2 personas × 20 pasos).
         todas(() => sb.from('routine_checks').select('user_id,item_id,day').eq('couple_id', S.me.couple_id).gte('day', addDays(today(), -MAX_DAYS)).order('day', { ascending: false }).order('item_id').order('user_id'), MAX_DAYS * MAX_SLOT * 4),
+        sb.rpc('routine_partner', { p_from: addDays(today(), -MAX_DAYS) }),
       ]);
       if (a.error || b.error) return bad(a.error || b.error);
       const checks = b.data || [];
-      return { items: a.data || [], checks, set: new Set(checks.map(c => key(c.user_id, c.item_id, c.day))) };
+      const pc = p && !p.error && Array.isArray(p.data) ? new Map(p.data.map(r => [r.day, r.n])) : null;
+      return { items: a.data || [], checks, pc, set: new Set(checks.map(c => key(c.user_id, c.item_id, c.day))) };
     },
     build(root) {
       root.append(el('p', 'hint', 'Pasos pequeños que cada quien hace cada día. Tu pareja ve cuántos llevas, no cuáles.'));
@@ -1178,7 +1182,7 @@ FEATURES.push((() => {
       cur = s;
       const t = today(), act = aplica(s.items, t), pn = (C.partner() || {}).name || 'Tu pareja';
       const mine = act.filter(it => s.set.has(key(ME(), it.id, t))).length;
-      const theirs = THEM() ? act.filter(it => s.set.has(key(THEM(), it.id, t))).length : 0;
+      const theirs = THEM() ? Math.min(act.length, cuenta(s, THEM(), act, t)) : 0;
       prog.textContent = s.items.length ? 'Tú: ' + mine + ' de ' + act.length + ' · ' + pn + ': ' + theirs + ' de ' + act.length : 'Agreguen sus primeros pasos abajo.';
       bars.hidden = !act.length;
       [mine, theirs].forEach((v, i) => { bars.children[i].firstChild.style.transform = 'scaleX(' + (act.length ? v / act.length : 0) + ')'; });

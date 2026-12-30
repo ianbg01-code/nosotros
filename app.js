@@ -119,9 +119,15 @@ async function logout() {
     const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
     if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
   } catch (e) { console.warn('push', e); }
-  // Al salir se borran las copias y los hábitos guardados en este teléfono: en un teléfono compartido no deben quedar a la vista.
-  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k.startsWith('nos-portada-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
+  await limpiarTelefono();
   await sb.auth.signOut(); location.reload();
+}
+// Al salir (con el botón o porque la sesión se cerró sola) se borran las copias y los hábitos guardados en este teléfono,
+// y se apagan sus avisos: en un teléfono compartido no deben quedar a la vista ni seguir llegando.
+async function limpiarTelefono() {
+  if (S.channel) { sb.removeChannel(S.channel); S.channel = null; }
+  Object.keys(localStorage).filter(k => k.startsWith('nosotros-fotos-') || k.startsWith('nos-hoy-visto-') || k.startsWith('nos-portada-') || k === USO_KEY).forEach(k => localStorage.removeItem(k));
+  try { const sub = await currentSub(); if (sub) await sub.unsubscribe(); } catch (e) { console.warn('push', e); }
 }
 $('logout').onclick = logout; $('setupOut').onclick = logout;
 
@@ -198,7 +204,9 @@ async function subscribe() {
   const f = 'couple_id=eq.' + S.me.couple_id;
   const ch = sb.channel('pareja-' + S.me.couple_id);
   S.channel = ch;
-  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES]) ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
+  // schema13 sacó estas del "en vivo" (al borrar revelaban datos): el ciclo llega por cycle_settings.
+  const SIN_VIVO = ['cycle_logs', 'cycle_predictions', 'wish_bought'];
+  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES].filter(t => !SIN_VIVO.includes(t))) ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
   ch.subscribe(status => {
     // Un canal ya reemplazado o quitado no debe disparar reconexiones.
@@ -679,8 +687,10 @@ async function renderPushState() {
   if (sub && S.me) {
     const j = sub.toJSON();
     // Sin await, el upsert de adentro nunca se mandaba: supabase solo envía la consulta al esperarla.
-    sb.from('push_subs').select('endpoint').eq('endpoint', j.endpoint).maybeSingle().then(async ({ data, error }) => {
+    sb.from('push_subs').select('endpoint,user_id').eq('endpoint', j.endpoint).maybeSingle().then(async ({ data, error }) => {
       if (!error && !data) await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: S.user.id, couple_id: S.me.couple_id, p256dh: j.keys.p256dh, auth: j.keys.auth });
+      // Este teléfono quedó con los avisos de la otra cuenta: se apagan y esta persona los activa para sí.
+      else if (!error && data.user_id && data.user_id !== S.user.id) { await sub.unsubscribe(); renderPushState(); renderPushNudge(); }
     });
   }
 }
@@ -793,7 +803,7 @@ X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX); H.setup(CTX);
 document.querySelectorAll('#sheet .panel:not(#p-settings) :is(input, textarea), #shopText').forEach(i => { i.dataset.fijo = '1'; });
 // Supabase repite SIGNED_IN al volver a la app; solo se arranca de nuevo si cambió la persona (antes recargaba todo con spinner).
 sb.auth.onAuthStateChange((ev, session) => {
-  if (ev === 'SIGNED_OUT') boot();
+  if (ev === 'SIGNED_OUT') limpiarTelefono().finally(boot);
   else if (ev === 'SIGNED_IN' && (!S.user || !session || session.user.id !== S.user.id)) boot();
   // Llegó desde el enlace del correo: se pide la contraseña nueva en cuanto termina de cargar.
   else if (ev === 'PASSWORD_RECOVERY') { const t = setInterval(() => { if (S.me || !$('s-setup').hidden) { clearInterval(t); openSheet('newpass'); } }, 200); setTimeout(() => clearInterval(t), 20000); }

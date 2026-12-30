@@ -114,7 +114,7 @@ const HEART = 'M12 20.5s-7.5-4.8-7.5-10.3A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5
 const FLAME = 'M12 2.5c1 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 .8-3.3 2-4.5.2 1.3.8 2 1.6 2.4C10 8 10.5 5 12 2.5z';
 
 // clave: [etiqueta, color, ¿carita sobre círculo blanco?, dibujo]
-export const MOODS = {
+export const MOODS = Object.assign(Object.create(null), { // sin prototipo: un valor como "constructor" no rompe nada
   feliz: ['Feliz', '#d49a3a', 1, dot(8.5, 10) + dot(15.5, 10) + fl('M7.5 14c1 2.6 3 3.8 4.5 3.8s3.5-1.2 4.5-3.8z')],
   tranquilo: ['Tranquilo', '#5f9a7c', 1, ln('M6.8 10.5q1.7 1.8 3.4 0') + ln('M13.8 10.5q1.7 1.8 3.4 0') + ln('M9 15.5q3 2 6 0')],
   emocionado: ['Emocionado', '#e0753f', 1, dot(8.5, 10, 1.9) + dot(15.5, 10, 1.9) + fl('M8 14.5h8a4 4 0 0 1-8 0z')],
@@ -205,7 +205,7 @@ export const MOODS = {
   mascota: ['Con la mascota', '#b08050', 0, '<circle cx="6.5" cy="10" r="2" fill="{c}"/><circle cx="10.5" cy="6" r="2" fill="{c}"/><circle cx="14.5" cy="6" r="2" fill="{c}"/><circle cx="18" cy="10" r="2" fill="{c}"/>' + fl('M12 11c-3 0-5.5 3-5.5 5.5 0 2 1.5 2.800 3 2.5 1-.2 1.5-.5 2.5-.5s1.5.3 2.5.5c1.5.3 3-.5 3-2.5C17.5 14 15 11 12 11z')],
   siesta: ['De siesta', '#7a7ab0', 0, ln('M5 5h6.5L5 12.5h6.5') + ln('M14 12h4.5L14 18h4.5')],
   doctor: ['En el doctor', '#4f9a9a', 0, fl('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z')]
-};
+});
 
 // Secciones del selector. Las que empiezan con # son títulos.
 export const ORDER = ['#Cómo me siento', 'feliz', 'tranquilo', 'emocionado', 'entusiasmado', 'orgulloso', 'enamorado', 'extrano', 'pensando', 'abrazo', 'travieso', 'aburrido', 'cansado', 'singanas', 'relajado', 'agradecido', 'esperanzado', 'inspirado', 'motivado', 'curioso', 'nostalgico', 'avergonzado', 'solo', 'abrumado', 'confundido', 'preocupado', 'nervioso', 'estresado', 'asustado', 'triste', 'molesto', 'enfermo', 'frio', 'calor',
@@ -224,7 +224,7 @@ export function moodIcon(k) {
 }
 
 // Toques rápidos ("pienso en ti").
-export const PINGS = {
+export const PINGS = Object.assign(Object.create(null), {
   pienso: ['💭', 'Pienso en ti', 'Está pensando en ti 💭'],
   abrazo: ['🤗', 'Abrazo', 'Te manda un abrazo 🤗'],
   beso: ['😘', 'Beso', 'Te manda un beso 😘'],
@@ -235,7 +235,7 @@ export const PINGS = {
   camino: ['🚗', 'Voy en camino', 'Va en camino 🚗'],
   llamame: ['📞', 'Llámame', 'Quiere que le llames 📞'],
   abrazoYa: ['🫂', 'Necesito un abrazo ya', 'Necesita un abrazo ya 🫂 Escríbele o llámale']
-};
+});
 
 // Icono (símbolo de index.html) de cada toque: botones, "Lo último", toasts y el corazón de Hoy.
-export const PING_IC = { pienso: 'i-bubble', abrazo: 'i-hug', beso: 'i-kiss', noches: 'i-moon', dias: 'i-sun', extrano: 'i-miss', llegue: 'i-home', camino: 'i-car', llamame: 'i-phone', abrazoYa: 'i-hug' };
+export const PING_IC = Object.assign(Object.create(null), { pienso: 'i-bubble', abrazo: 'i-hug', beso: 'i-kiss', noches: 'i-moon', dias: 'i-sun', extrano: 'i-miss', llegue: 'i-home', camino: 'i-car', llamame: 'i-phone', abrazoYa: 'i-hug' });

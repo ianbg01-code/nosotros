@@ -1059,7 +1059,9 @@ function bindPrivate() {
   $('bioToggle').onclick = async () => {
     const lock = getLock(); if (!lock) return;
     if (lock.cred) { delete lock.cred; setLock(lock); C.toast('Face ID / huella desactivado'); renderLockSettings(); }
-    else await enableBio();
+    // Activarla pide antes el PIN: si no, cualquiera con el teléfono en la mano registraría su propia huella.
+    else if (unlocked) await enableBio();
+    else startPin('unlock', async () => { unlocked = false; renderPrivate(); await enableBio(); });
   };
   // El campo crece con lo que se escribe (hasta 120 px) y se regresa a una línea al enviar.
   $('privMsg').oninput = e => { const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; };
