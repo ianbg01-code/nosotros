@@ -246,3 +246,26 @@
 /* Días en que podría terminar el periodo: una rayita abajo. */
 #v-cycle .ck-d.fin{background-image:linear-gradient(#fff,#fff);background-size:44% 2px;background-position:50% 86%;background-repeat:no-repeat}
 #v-cycle .ck-legend i.fin{background:linear-gradient(#fff,#fff) 50% 80%/80% 2px no-repeat}
+
+/* ---------- Pestaña Ciclo: selector de 3 partes (cy-tabs.js, #cyTabs) ---------- */
+#v-cycle>.cyTabs{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:4;display:grid;grid-template-columns:repeat(3,1fr);
+  margin:var(--g1) var(--g1) var(--g2);padding:var(--g-half);border-radius:var(--r-pill);
+  background:rgba(28,24,40,.96);border:1px solid var(--v2-line);-webkit-backdrop-filter:var(--v2-blur);backdrop-filter:var(--v2-blur);
+  box-shadow:var(--v-hi),var(--sombra-1)}
+#v-cycle .cyInd{position:absolute;top:var(--g-half);bottom:var(--g-half);left:var(--g-half);
+  width:calc((100% - 2 * var(--g-half)) / 3);border-radius:var(--r-pill);
+  background:var(--v1-bg);border:1px solid var(--v1-line);box-shadow:var(--v-hi);
+  transform:translateX(calc(var(--i,0) * 100%));pointer-events:none;z-index:0}
+#cyTabs[data-listo] .cyInd{transition:transform 240ms cubic-bezier(0.23,1,0.32,1)}
+#v-cycle .cyTabs [role=tab]{position:relative;z-index:1;min-height:44px;border:0;background:none;color:var(--ink-2);
+  font:inherit;font-size:var(--t-body);font-weight:600;line-height:1;border-radius:var(--r-pill);padding:0 var(--g1);
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+#v-cycle .cyTabs [role=tab][aria-selected=true]{color:var(--ink-1)}
+#v-cycle .cyTabs [role=tab]:focus-visible{outline:2px solid var(--amb-acc);outline-offset:2px}
+#v-cycle .cyPanel{display:flex;flex-direction:column;gap:var(--g2)}
+#v-cycle .cyPanel[hidden]{display:none}
+#v-cycle details.secBox{scroll-margin-top:calc(env(safe-area-inset-top) + 68px)} /* que el selector fijo no la tape */
+#v-cycle .ck-quick{margin-top:var(--g1)}
+#v-cycle .ck-quick-row{display:flex;flex-wrap:wrap;gap:var(--g1)}
+#v-cycle .ck-q{min-height:44px;min-width:44px;font-size:var(--t-body);padding:0 var(--g2);flex:1 1 auto}
+@media (prefers-reduced-motion:reduce){#cyTabs[data-listo] .cyInd{transition:none}}

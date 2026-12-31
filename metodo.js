@@ -81,8 +81,8 @@ function build(box) {
     card.append(historyFold());
   }
   card.append(el('p', 'hint me-aviso', AVISO));
+  card.append(el('p', 'hint me-fuente', 'Cifras del documento de referencia (sección 7); el uso típico es una estimación.'));
   box.append(card);
-  box.append(el('p', 'hint me-fuente', 'Cifras del documento de referencia (sección 7); el uso típico es una estimación.'));
 }
 
 // Tarjeta de los métodos activos de una persona.

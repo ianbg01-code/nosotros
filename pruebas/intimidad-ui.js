@@ -15,6 +15,7 @@ async function abrirCiclo(b, dispositivo, query, tag) {
   p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   await p.goto('http://localhost:' + PUERTO + '/?' + query); await p.waitForTimeout(1300);
   await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(700);
+  await p.tap('#cyT-intim'); await p.waitForTimeout(200); // las secciones de Intimidad van en su pestaña
   return { ctx, p, errs, tag };
 }
 

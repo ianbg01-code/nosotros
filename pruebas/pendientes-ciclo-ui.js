@@ -27,7 +27,7 @@ const ok = (name, v) => { console.log((v ? 'OK    ' : 'FALLA ') + name); if (!v)
   // 1. Borrado total: ec_doses (taken_by = yo) y contraception (about = yo).
   {
     const { ctx, p, errs } = await abrir(rec, 'cy=me&d=12&k=1');
-    await p.tap('[data-k=mas] > summary'); await p.waitForTimeout(250);
+    await p.tap('#cyT-mas'); await p.waitForTimeout(250);
     await p.tap('[data-k=set] summary'); await p.waitForTimeout(250);
     await p.tap('text=Borrar todo mi calendario'); await p.waitForTimeout(700);
     const w = await p.evaluate(() => window.__writes.filter(x => x[0] === 'delete').map(x => x[1]));
@@ -43,7 +43,7 @@ const ok = (name, v) => { console.log((v ? 'OK    ' : 'FALLA ') + name); if (!v)
   // 1b. Si la tabla no existe (e=1), el borrado sigue sin mostrar error.
   {
     const { ctx, p, errs } = await abrir(rec, 'cy=me&d=12&k=1&e=1');
-    await p.tap('[data-k=mas] > summary'); await p.waitForTimeout(250);
+    await p.tap('#cyT-mas'); await p.waitForTimeout(250);
     await p.tap('[data-k=set] summary'); await p.waitForTimeout(250);
     await p.tap('text=Borrar todo mi calendario'); await p.waitForTimeout(700);
     ok('tabla faltante: se ignora y termina el borrado', await p.evaluate(() => /Calendario borrado/.test(document.body.innerText)));

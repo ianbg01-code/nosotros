@@ -821,7 +821,7 @@ function abrirDestino(tag) {
   const d = (Object.hasOwn(DESTINO, tag) ? DESTINO[tag] : null) || (tag.startsWith('ping') ? ['home'] : null); if (!d) return;
   if (d[0] === 'open') { if (document.querySelector('[data-open="' + d[1] + '"]') || d[1] === 'private') openSheet(d[1]); }
   else if (d[0] === 'plan') { go('plans'); const t = document.querySelector('#planSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); }
-  else { go(d[0]); if (d[1]) { const t = document.querySelector('#memSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); } }
+  else { if (d[0] === 'cycle') Y.irCiclo(); go(d[0]); if (d[1]) { const t = document.querySelector('#memSeg [data-pane="' + d[1] + '"]'); if (t) t.click(); } }
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && 'abrir' in e.data) setTimeout(() => abrirDestino(e.data.abrir), 300); });
 // Un hash mal escrito (p. ej. "%E0") hace que decodeURIComponent lance error y se caiga todo el módulo.

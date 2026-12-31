@@ -378,9 +378,22 @@
 
 <div class="view" id="v-cycle" hidden>
   <header class="top"><h1>Ciclo</h1></header>
-  <div id="cycleBody" class="cyc"></div>
-  <div id="metodoBody" class="cyc"></div>
-  <div id="intimBody" class="cyc"></div>
+  <div id="cyTabs" class="cyTabs glass" role="tablist" aria-label="Partes de Ciclo">
+    <span class="cyInd" aria-hidden="true"></span>
+    <button type="button" role="tab" id="cyT-ciclo" data-cy="ciclo" aria-controls="cyP-ciclo" aria-selected="true" tabindex="0">Ciclo</button>
+    <button type="button" role="tab" id="cyT-intim" data-cy="intim" aria-controls="cyP-intim" aria-selected="false" tabindex="-1">Intimidad</button>
+    <button type="button" role="tab" id="cyT-mas" data-cy="mas" aria-controls="cyP-mas" aria-selected="false" tabindex="-1">Más</button>
+  </div>
+  <div class="cyPanel" role="tabpanel" id="cyP-ciclo" aria-labelledby="cyT-ciclo">
+    <div id="cycleBody" class="cyc"></div>
+  </div>
+  <div class="cyPanel" role="tabpanel" id="cyP-intim" aria-labelledby="cyT-intim" hidden>
+    <div id="intimBody" class="cyc"></div>
+    <div id="metodoBody" class="cyc"></div>
+  </div>
+  <div class="cyPanel" role="tabpanel" id="cyP-mas" aria-labelledby="cyT-mas" hidden>
+    <div id="cycleMore" class="cyc"></div>
+  </div>
 </div>
 
 <div class="view" id="v-more" hidden>

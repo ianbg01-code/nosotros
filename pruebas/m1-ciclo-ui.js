@@ -13,8 +13,8 @@ const mock = rec.replace("  if (params.get('p')) T.members", own);
   await ctx.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: mock }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('dialog', d => d.accept());
-  const go = async q => { await p.goto(`http://localhost:${PORT}/?m=home&${q}`); await p.waitForTimeout(1200); await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(400); };
-  const text = () => p.evaluate(() => document.getElementById('cycleBody').innerText);
+  const go = async q => { await p.goto(`http://localhost:${PORT}/?m=home&${q}`); await p.waitForTimeout(1200); await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(400); await p.tap('#cyT-ciclo'); await p.waitForTimeout(150); };
+  const text = () => p.evaluate(() => document.getElementById('cycleBody').innerText + '\n' + document.getElementById('cycleMore').innerText); // Ciclo + Más
   const wide = async n => { ok('sin desbordes: ' + n, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (out) await p.screenshot({ path: `${out}/${n}.png`, fullPage: true }); };
 
   await go('cy=me&d=10');
@@ -53,6 +53,7 @@ const mock = rec.replace("  if (params.get('p')) T.members", own);
   ok('quien solo tocó "registrar" sigue viendo el de ella', t.includes('Cómo acompañarla') && t.includes('Registrar mi propio ciclo'));
   ok('la pareja no lee señales', !/tus señales|Tus últimos/.test(t));
   await wide('pareja');
+  await p.tap('#cyT-mas'); await p.waitForTimeout(150);
   await p.tap('text=Registrar mi propio ciclo'); await p.waitForTimeout(400);
   ok('puede abrir el suyo y volver', (await text()).includes('Volver al ciclo de Concha'));
 
@@ -65,7 +66,7 @@ const mock = rec.replace("  if (params.get('p')) T.members", own);
   ok('"tu pareja" en minúscula a media frase', t.includes('ciclo de tu pareja') || !t.includes('de Tu pareja'));
 
   await go('cy=me&d=12');
-  if (!await p.isVisible('[data-k=imp] summary')) await p.tap('[data-k=mas] > summary'); // ahora van dentro de "Más de mi ciclo"
+  await p.tap('#cyT-mas'); // ahora van en la parte Más
   await p.tap('[data-k=imp] summary');
   await p.fill('textarea[aria-label="Fechas para importar"]', '5, 6 y 7 de marzo\n05/03');
   await p.tap('text=Revisar fechas'); await p.waitForTimeout(600);
@@ -73,7 +74,7 @@ const mock = rec.replace("  if (params.get('p')) T.members", own);
   ok('importar avisa lo que no entendió', t.includes('No entendí: "05/03"') && t.includes('Guardar 1 periodo'));
   await p.tap('.cyc .list .check'); await p.waitForTimeout(200);
   ok('sin nada marcado no se puede guardar', (await text()).includes('Marca al menos una fecha'));
-  if (!await p.isVisible('[data-k=sig] summary')) await p.tap('[data-k=mas] > summary'); // ahora van dentro de "Más de mi ciclo"
+  await p.tap('#cyT-mas');
   await p.tap('[data-k=sig] summary'); await p.waitForTimeout(300);
   ok('teléfonos de ayuda tocables', await p.locator('.ck-tel').count() === 2);
   await wide('ella-importar');

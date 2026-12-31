@@ -92,6 +92,12 @@ function paint() {
   if (sel) box.querySelector(sel)?.focus({ preventScroll: true });
 }
 
+// Para los botones rápidos del ciclo: qué tablas faltan (no mostrar lo que no existe).
+export const faltan = () => ({ rels: st.miss.rels, ecs: st.miss.ecs });
+// Abre el formulario de relación (fecha de hoy) o de pastilla, con el foco en el primer campo. La sección debe estar visible.
+export const abrirRelacion = () => openForm('rel');
+export const abrirPastilla = () => openForm('ec');
+
 function openForm(k) {
   st.form = k;
   if (k === 'rel') { st.draft.day = hoy(); st.focus = '[data-fk="rel-day"]'; }

@@ -30,7 +30,7 @@ const mock = fs.readFileSync(__dirname + '/mock6.js', 'utf8').replace("upsert(ro
     await go('m=home&cy=me&d=20&p=1');
     await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(400);
     await p.tap('.ck-today summary'); await p.waitForTimeout(300);
-    await p.evaluate(() => { document.querySelector('[data-k=mas] > summary').click(); }); await p.waitForTimeout(200);
+    await p.tap('#cyT-mas'); await p.waitForTimeout(200); // lo de ella (temperatura, historial, ajustes) va en la parte Más
     await p.evaluate(() => { document.querySelector('[data-k=set] > summary').click(); }); await p.waitForTimeout(300);
     ok(nombre + ': segmentos del ciclo sin texto salido', await p.evaluate(() => [...document.querySelectorAll('.cyc .seg button')].every(x => x.scrollWidth <= x.clientWidth + 1)));
     ok(nombre + ': "911" mide al menos 44 px de ancho', await p.evaluate(() => { document.querySelector('[data-k=sig] > summary').click(); return true; }) && await p.waitForTimeout(300).then(() => p.evaluate(() => [...document.querySelectorAll('.ck-tel')].every(x => x.getBoundingClientRect().width >= 43.5))));
@@ -42,8 +42,9 @@ const mock = fs.readFileSync(__dirname + '/mock6.js', 'utf8').replace("upsert(ro
 
     await go('m=home&k=1&cy=her&d=12&pl=1');
     await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(400);
-    for (const s of await p.locator('#cycleBody details > summary').all()) { await s.tap(); await p.waitForTimeout(150); }
-    const txt = await p.evaluate(() => document.getElementById('cycleBody').textContent);
+    await p.tap('#cyT-mas'); await p.waitForTimeout(200);
+    for (const s of await p.locator('#cycleMore details > summary').all()) { await s.tap(); await p.waitForTimeout(150); }
+    const txt = await p.evaluate(() => document.getElementById('cycleBody').textContent + document.getElementById('cycleMore').textContent);
     ok(nombre + ': la pareja no ve temperatura, LH ni moco', !/temperatura|\bLH\b|moco|°C/i.test(txt));
     ok(nombre + ': se aclara que no es anticonceptivo', /No es un método anticonceptivo/.test(txt));
     await ctx.close();

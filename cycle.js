@@ -3,7 +3,8 @@
 import { TIME_ZONE } from './config.js';
 import { predict, precise, addDays, between, faseRetraso } from './cycle-calc.js';
 import { CONTENT, HELP_TIPS, SYM_TIPS, SIGNALS, PRECISE_TEXT } from './cycle-content.js';
-import { marks as intimMarks, ecDays, dayBlock as intimDay } from './intimidad.js';
+import { marks as intimMarks, ecDays, dayBlock as intimDay, faltan as intimFaltan, abrirRelacion, abrirPastilla } from './intimidad.js';
+import { init as initTabs, irA } from './cy-tabs.js';
 
 export const TABLES = ['cycle_days', 'cycle_settings', 'cycle_logs', 'cycle_predictions'];
 let C, sb, S, $, el;
@@ -51,10 +52,15 @@ const HELP = { abrazo: 'Un abrazo', platicar: 'Platicar', espacio: 'Espacio', di
 const ui = { month: null, sel: null, open: new Set(), rot: { msg: 0, plan: 0 }, imp: null, impText: '', saved: '', own: false, undo: null, down: false, redraw: 0, dir: 0, pop: null };
 
 export function setup(ctx) {
-  C = ctx; ({ sb, S, $, el } = ctx); $('cycleCard').onclick = () => C.showView('cycle');
+  C = ctx; ({ sb, S, $, el } = ctx); $('cycleCard').onclick = () => { irCiclo(); C.showView('cycle'); };
   document.addEventListener('pointerdown', () => ui.down = true, true);
   for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => ui.down = false, true);
+  initTabs();
 }
+// Lo que llega "al ciclo" (tarjeta de Inicio, aviso) abre la parte Ciclo, no la última que se vio.
+export const irCiclo = () => irA('ciclo');
+// Mientras se escribe no se redibuja: aplica a Ciclo y a Más.
+const enCiclo = a => !!a && ($('cycleBody').contains(a) || $('cycleMore').contains(a));
 
 export async function load() {
   const cid = S.me.couple_id;
@@ -186,7 +192,7 @@ export function render() {
   }
   if ($('v-cycle').hidden) return;
   const a = document.activeElement;
-  if (a && $('cycleBody').contains(a) && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox') return; // no interrumpir mientras escribe
+  if (enCiclo(a) && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox') return; // no interrumpir mientras escribe
   view();
 }
 export function opened() { view(); }
@@ -201,18 +207,19 @@ function details(key, title, fill) {
 }
 // Al redibujar se conserva el foco (teclado y lector de pantalla no saltan al inicio).
 function view() {
-  const box = $('cycleBody'), a = document.activeElement;
-  const id = x => x.tagName + '|' + (x.getAttribute('aria-label') || x.textContent);
+  const a = document.activeElement, id = x => x.tagName + '|' + (x.getAttribute('aria-label') || x.textContent);
+  const cont = [$('cycleBody'), $('cycleMore')].find(c => a && c.contains(a));
   let key = null, nth = 0;
-  if (a && box.contains(a) && /BUTTON|SUMMARY/.test(a.tagName)) { key = id(a); nth = [...box.querySelectorAll(a.tagName)].filter(x => id(x) === key).indexOf(a); }
-  draw(box);
-  if (key) [...box.querySelectorAll('button,summary')].filter(x => id(x) === key)[nth]?.focus({ preventScroll: true });
+  if (cont && /BUTTON|SUMMARY/.test(a.tagName)) { key = id(a); nth = [...cont.querySelectorAll(a.tagName)].filter(x => id(x) === key).indexOf(a); }
+  draw($('cycleBody'), $('cycleMore'));
+  if (key) [...cont.querySelectorAll('button,summary')].filter(x => id(x) === key)[nth]?.focus({ preventScroll: true });
 }
-function draw(box) {
-  box.replaceChildren();
-  if (!S.cycle) { box.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
+// box = Ciclo (hoy, calendario, aviso); more = Más (lo de cada quien, debajo de los selectores).
+function draw(box, more) {
+  box.replaceChildren(); more.replaceChildren();
+  if (!S.cycle) { for (const x of [box, more]) x.append(el('p', 'hint notice', 'Esta parte aún se está preparando. Vuelve en un ratito.')); return; }
   const owner = ownerId();
-  if (!owner) { box.append(calendar(blank(), false)); intro(box); return; }
+  if (!owner) { box.append(calendar(blank(), false)); intro(box); emptyMore(more, 'Aquí verás consejos para acompañarla cuando ' + partnerName() + ' comparta su ciclo. Para registrar el tuyo, ve a la parte Ciclo.'); return; }
   const mine = owner === ME(), m = model(owner);
   if (!S.cycle.v7 && mine) box.append(el('p', 'hint notice', 'El registro diario, el modo preciso y los aciertos aún se están preparando.'));
   if (!m) {
@@ -223,31 +230,36 @@ function draw(box) {
       box.append(el('p', 'q', C.nameOf(owner) + ' ya comparte su calendario, pero todavía no hay fechas.'));
       if (canLog(owner)) { const b = el('button', 'primary', 'Le bajó hoy'); b.type = 'button'; b.onclick = () => C.busy(b, () => addStart(dayIn(TZ), owner)); box.append(b); }
       if (S.cycle.settings.some(x => x.user_id === ME())) box.append(ownLink());
+      emptyMore(more, 'Cuando haya fechas, aquí verás consejos para acompañarla.');
       return;
     }
     box.append(el('p', 'q', 'Registra el primer día de tu último periodo para empezar.'));
     const b = el('button', 'primary', 'Hoy me bajó'); b.type = 'button'; b.onclick = () => C.busy(b, () => addStart(dayIn(TZ)));
-    box.append(b, undoBar(), otherDate(), importBox(true), settingsBox());
+    box.append(b, undoBar(), otherDate(), importBox(true));
     if (ui.own) { const back = el('button', 'link', 'Volver al ciclo de ' + partnerName()); back.type = 'button'; back.onclick = () => { ui.own = false; render(); view(); }; box.append(back); }
+    emptyMore(more, 'Con tu primera fecha, aquí aparecerán tus consejos e historial.');
+    more.append(settingsBox());
     return;
   }
   if (!ui.month) ui.month = m.today.slice(0, 7);
   if (ui.sel && ui.sel > m.today) ui.sel = null;
   if (mine) savePreds(m).catch(() => {});
   box.append(todayCard(m, mine, owner), calendar(m, mine, canLog(owner), true));
+  box.append(el('p', 'hint warn', 'Fechas estimadas con ' + (mine ? 'tu' : 'su') + ' historial. No es un método anticonceptivo ni sustituye a una médica.'));
   if (mine) {
     if (m.days.length < 3 && !ui.open.has('imp')) {
       const nudge = el('button', 'link', '¿Tienes fechas anteriores en otra app? Importarlas'); nudge.type = 'button';
-      nudge.onclick = () => { ui.open.add('mas'); ui.open.add('imp'); view(); $('cycleBody').querySelector('[data-k="imp"]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+      nudge.onclick = () => { ui.open.add('imp'); irA('mas'); view(); $('cycleMore').querySelector('[data-k="imp"] > summary')?.focus({ preventScroll: true }); $('cycleMore').querySelector('[data-k="imp"]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
       box.append(nudge);
     }
-    ownerBelow(box, m);
-  } else partnerBelow(box, m);
-  box.append(el('p', 'hint warn', 'Fechas estimadas con ' + (mine ? 'tu' : 'su') + ' historial. No es un método anticonceptivo ni sustituye a una médica.'));
+    ownerBelow(more, m);
+  } else partnerBelow(more, m);
 }
+// Parte Más cuando todavía no hay datos: una explicación y lo que sirve aun sin fechas.
+function emptyMore(more, text) { more.append(el('p', 'hint', text), details('sig', 'Cuándo consultar', signals)); }
 function ownLink() {
   const b = el('button', 'link', 'Registrar mi propio ciclo'); b.type = 'button';
-  b.onclick = () => { ui.own = true; ui.sel = ui.month = null; render(); view(); window.scrollTo(0, 0); };
+  b.onclick = () => { ui.own = true; ui.sel = ui.month = null; irCiclo(); render(); view(); window.scrollTo(0, 0); };
   return b;
 }
 
@@ -425,6 +437,7 @@ function todayCard(m, mine, owner) {
       act.append(start);
     } else act.append(el('p', 'hint', 'Ya quedó anotado que hoy terminó. Si fue un error, toca el día en el calendario.'));
     card.append(act, undoBar());
+    const at = intimAtajos(); if (at) card.append(at); // arriba del registro diario: a la vista sin bajar
     if (S.cycle.v7) card.append(logEditor(m.today, m));
   } else {
     partnerToday(card, m);
@@ -439,7 +452,19 @@ function todayCard(m, mine, owner) {
       card.append(act, undoBar(), el('p', 'hint', 'También puedes tocar un día pasado en el calendario. ' + C.nameOf(owner) + ' ve quién anotó cada fecha.'));
     }
   }
+  if (!mine) { const atajos = intimAtajos(); if (atajos) card.append(atajos); }
   return card;
+}
+// Botones secundarios de Intimidad dentro de la tarjeta de hoy. Llevan a su parte y abren el formulario con la fecha de hoy.
+function intimAtajos() {
+  const f = intimFaltan();
+  if (f.rels && f.ecs) return null;
+  const row = el('div', 'ck-quick'), q = el('div', 'ck-quick-row');
+  row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Intimidad de hoy');
+  if (!f.rels) { const b = el('button', 'primary ghost small ck-q', 'Relación hoy'); b.type = 'button'; b.onclick = () => { irA('intim'); abrirRelacion(); }; q.append(b); }
+  if (!f.ecs) { const b = el('button', 'primary ghost small ck-q', 'Pastilla'); b.type = 'button'; b.onclick = () => { irA('intim'); abrirPastilla(); }; q.append(b); }
+  row.append(q);
+  return row;
 }
 function pastDay(card, m, d, owner = ME()) {
   const mine = owner === ME(), can = canLog(owner);
@@ -486,7 +511,7 @@ function redrawSoon() {
   ui.redraw = setTimeout(() => {
     if (ui.down) { redrawSoon(); return; }
     const a = document.activeElement;
-    if (a && $('cycleBody').contains(a) && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox') return;
+    if (enCiclo(a) && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== 'checkbox') return;
     if (!$('v-cycle').hidden) view();
   }, 350);
 }
@@ -568,17 +593,14 @@ function ownerBelow(box, m) {
   const c = content(m);
   box.append(tipsBox('Para ti hoy', pick(c.her, 2)));
   box.append(details('why', '¿Por qué me siento así?', d => { const ul = el('ul', 'tips'); c.why.forEach(t => ul.append(el('li', null, t))); d.append(ul); }));
-  // Todo lo que se consulta de vez en cuando queda junto, en un solo desplegable.
-  const g = details('mas', 'Más de mi ciclo', () => {});
-  g.classList.add('ck-group'); g.dataset.f = 1;
-  if (S.cycle.v7 && m.st.precise && m.mode === 'normal') g.append(details('chart', 'Mi temperatura', d => d.append(tempChart(m))));
-  if (m.mode === 'normal') g.append(details('acc', 'Mis aciertos', d => accuracy(d, m)));
-  g.append(details('hist', 'Historial (' + m.days.length + ')', d => history(d, m)));
-  g.append(details('doc', 'Resumen para la médica', d => doctor(d, m)));
-  g.append(importBox(false));
-  g.append(details('sig', 'Cuándo consultar', signals));
-  g.append(settingsBox());
-  box.append(g);
+  // Lo que se consulta de vez en cuando: cada sección va directo en la parte Más.
+  if (S.cycle.v7 && m.st.precise && m.mode === 'normal') box.append(details('chart', 'Mi temperatura', d => d.append(tempChart(m))));
+  if (m.mode === 'normal') box.append(details('acc', 'Mis aciertos', d => accuracy(d, m)));
+  box.append(details('hist', 'Historial (' + m.days.length + ')', d => history(d, m)));
+  box.append(details('doc', 'Resumen para la médica', d => doctor(d, m)));
+  box.append(importBox(false));
+  box.append(details('sig', 'Cuándo consultar', signals));
+  box.append(settingsBox());
 }
 function partnerBelow(box, m) {
   const c = content(m), t = S.cycle.ptoday, first = [];
