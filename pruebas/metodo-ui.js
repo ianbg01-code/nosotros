@@ -42,12 +42,13 @@ async function abrirCiclo(b, dispositivo, query) {
       const dets = await det.allTextContents();
       const cobre = dets.find(t => /0\.6%/.test(t)) || '';
       check(/0\.6%/.test(txt) && /0\.8%/.test(txt), 'los detalles muestran 0.6% y 0.8% del DIU de cobre');
-      check(/uso perfecto 0\.6%/.test(cobre) && /uso típico 0\.8% \(estimado\)/.test(cobre), 'la línea de embarazos dice "uso perfecto 0.6% · uso típico 0.8% (estimado)"');
-      check(/Protege de infecciones de transmisión sexual: no/.test(cobre), 'línea de ITS: no');
+      check(/0\.6%uso perfecto/.test(cobre) && /0\.8%uso típico \(estimado\)/.test(cobre), 'cifras: 0.6% perfecto y 0.8% típico (estimado)');
+      check(/No protege de infecciones de transmisión sexual/.test(cobre), 'línea de ITS: no');
       check(/el calendario sigue su ciclo/.test(cobre), 'calendario: el calendario sigue su ciclo (método no hormonal)');
+      check(/Efectos secundarios y riesgos/.test(cobre) && /ferritina/.test(cobre), 'efectos secundarios del documento');
       check(/conserva tu ciclo natural/.test(cobre), 'las notas aparecen (texto de la nota del DIU de cobre)');
       check((await p.locator('#metodoBody .me-det-list li').count()) >= 1, 'notas en lista (ul > li)');
-      check((await p.locator('#metodoBody .me-fuente').textContent()) === 'Cifras del documento de referencia (sección 7); el uso típico es una estimación.', 'línea fija debajo de la tarjeta');
+      check((await p.locator('#metodoBody .me-fuente').textContent()) === 'Cifras del documento de referencia (sección 7); puede haber otros efectos. El uso típico es una estimación.', 'línea fija debajo de la tarjeta');
       // Pliega/abre y captura en iPhone SE.
       await p.locator('#metodoBody details.me-det summary').first().tap(); await p.waitForTimeout(300);
       check(await p.locator('#metodoBody details.me-det[open]').count() >= 1, 'el "Ver detalles" se abre al tocarlo');
@@ -58,7 +59,7 @@ async function abrirCiclo(b, dispositivo, query) {
       await p.locator('#metodoBody summary', { hasText: 'Conocer todos los métodos' }).tap(); await p.waitForTimeout(300);
       const imp = p.locator('#metodoBody .me-fold details.me-det', { hasText: 'Implante' });
       await imp.locator('summary').tap(); await p.waitForTimeout(300);
-      check(/uso perfecto/.test(await imp.innerText()), 'la lista muestra los detalles de un método que no se usa');
+      check(/uso perfecto/i.test(await imp.innerText()), 'la lista muestra los detalles de un método que no se usa');
       check(await p.locator('#metodoBody .me-fold details.me-det').count() === 12, 'la lista tiene los 12 métodos');
       await p.screenshot({ path: CAPTURA.replace('.png', '-lista.png') });
       await p.locator('#metodoBody').scrollIntoViewIfNeeded(); await p.waitForTimeout(600);

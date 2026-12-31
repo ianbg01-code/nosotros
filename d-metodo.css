@@ -65,3 +65,19 @@
 @media (hover:hover) and (pointer:fine){
   #metodoBody .me-chip:hover{border-color:rgba(255,255,255,.36)}
 }
+
+/* Cifras grandes, etiqueta de ITS y entrada de los detalles */
+#metodoBody .me-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--g1)}
+#metodoBody .me-stat{margin:0;display:grid;padding:var(--g1) var(--g2);border-radius:16px;background:var(--v1-bg);border:1px solid var(--v1-line);box-shadow:var(--v-hi)}
+#metodoBody .me-stat b{font-size:var(--t-lead);color:var(--ink-1);font-variant-numeric:tabular-nums}
+#metodoBody .me-stat span{font-size:var(--t-meta)}
+#metodoBody .me-its{margin:0;justify-self:start;padding:var(--g-half) var(--g2);border-radius:var(--r-pill);border:1px solid var(--v1-line)}
+#metodoBody .me-its.si{color:#a8ecc4;border-color:#a8ecc480}
+#metodoBody :is(.me-det,.me-fold)>summary:active{opacity:.6}
+#metodoBody .me-det[open]>.me-det-body>*,#metodoBody .me-fold[open]>.me-det{animation:meIn 280ms cubic-bezier(0.23,1,0.32,1) both}
+#metodoBody :is(.me-det-body,.me-fold)>:nth-child(3){animation-delay:40ms}
+#metodoBody :is(.me-det-body,.me-fold)>:nth-child(4){animation-delay:80ms}
+#metodoBody :is(.me-det-body,.me-fold)>:nth-child(n+5){animation-delay:120ms}
+@keyframes meIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#metodoBody .me-det[open]>.me-det-body>*,#metodoBody .me-fold[open]>.me-det{animation:none}}
+#metodoBody .me-det-k{margin-top:var(--g1);font-weight:600;color:var(--ink-1)}

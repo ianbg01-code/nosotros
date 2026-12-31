@@ -14,6 +14,7 @@ export const METODOS = {
   condon: {
     nombre: 'Condón', quien: 'ambos', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '13%', fallaPerfecto: '2%', estimacionTipico: true, protegeITS: true, // doc L1074-1075
+    efectos: ['Puede romperse (0.5% a 6.7%) o deslizarse (0.1% a 16.6%).', 'Alergia al látex: hay de poliuretano o poliisopreno.'], // doc 7.2, matriz de métodos
     notas: [
       'Es el único método que protege de ITS y VIH.', // doc L843-844
       'Con uso constante reduce ~80% la incidencia de VIH.', // doc L845-846
@@ -23,6 +24,7 @@ export const METODOS = {
   combinada: {
     nombre: 'Pastilla combinada', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '4%–7%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L932-933
+    efectos: ['Náuseas, dolor en los senos, dolor de cabeza.', 'Manchado los primeros 3 a 6 meses (más común si hay olvidos).', 'Riesgo de trombosis: 6 a 15 por cada 10,000 mujeres al año (sin el método, 1 a 5).', 'No se recomienda con migraña con aura, presión de 160 o más, trombosis previa o si fumas y tienes 35 años o más.'], // doc 7.2, matriz de métodos
     notas: [
       NOTA_HORMONAL,
       'Los días de placebo son sangrado por deprivación.', // doc L854-855
@@ -32,25 +34,28 @@ export const METODOS = {
   parche: {
     nombre: 'Parche', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '4%–7%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L932-933 (COCs/Parche/Anillo)
+    efectos: ['Náuseas, dolor en los senos, dolor de cabeza.', 'Manchado los primeros 3 a 6 meses (más común si hay olvidos).', 'Riesgo de trombosis: 6 a 15 por cada 10,000 mujeres al año (sin el método, 1 a 5).', 'No se recomienda con migraña con aura, presión de 160 o más, trombosis previa o si fumas y tienes 35 años o más.', 'El parche expone a 71% más estrógeno.'], // doc 7.2, matriz de métodos
     notas: [NOTA_HORMONAL, 'No protege de ITS.'] // doc L843-848
   },
   anillo: {
     nombre: 'Anillo vaginal', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '4%–7%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L932-933 (COCs/Parche/Anillo)
+    efectos: ['Náuseas, dolor en los senos, dolor de cabeza.', 'Manchado los primeros 3 a 6 meses (más común si hay olvidos).', 'Riesgo de trombosis: 6 a 15 por cada 10,000 mujeres al año (sin el método, 1 a 5).', 'No se recomienda con migraña con aura, presión de 160 o más, trombosis previa o si fumas y tienes 35 años o más.'], // doc 7.2, matriz de métodos
     notas: [NOTA_HORMONAL, 'No protege de ITS.'] // doc L843-848
   },
   progestageno: {
     nombre: 'Pastilla de solo progestágeno', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '7%–9%', fallaPerfecto: '~0.3%–2%', estimacionTipico: true, protegeITS: false, // doc L959-961
+    efectos: ['Acné, dolor en los senos, dolor de cabeza y náuseas.', 'Sangrado irregular o manchado frecuente.', 'No aumenta el riesgo de trombosis.', 'Drospirenona: dolor de cabeza, posible mejora del acné y, raro, potasio alto (revisar función renal).'], // doc 7.2, matriz de métodos
     notas: [
       'La tradicional tiene una ventana estricta de 3 horas; si te retrasas más de 3 h o vomitas antes de 3 h, usa respaldo durante 48 h.', // doc L860-861
       'La de drospirenona 4 mg (Slynd) tiene ventana de 24 horas.', // doc L862-863
-      'Puede dar sangrado irregular o manchado frecuente.' // doc L966-967
     ]
   },
   inyeccion: {
     nombre: 'Inyección (DMPA)', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '4%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L993
+    efectos: ['Manchado al inicio; sin sangrado en 50% al año y 71% a 80% de 2 a 5 años.', 'Aumento de peso variable.', 'Pérdida de densidad ósea, reversible (5.7% a 7.5% a los 2 años; advertencia de la FDA).'], // doc 7.2, matriz de métodos
     notas: [
       NOTA_HORMONAL,
       'Cada 3 meses. El regreso a la fertilidad puede tardar: en promedio 210 días hasta ovular y 260 días hasta concebir.' // doc L1009-1012
@@ -59,15 +64,16 @@ export const METODOS = {
   implante: {
     nombre: 'Implante', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '0.05%–0.1%', fallaPerfecto: '0.05%', estimacionTipico: true, protegeITS: false, // doc L882
+    efectos: ['Dolor de cabeza, acné y senos sensibles.', 'Cambios de ánimo o de peso, variables.', 'Sangrado impredecible o manchado, la causa principal de retiro; sin sangrado en 13% a 22%.'], // doc 7.2, matriz de métodos
     notas: [
       NOTA_HORMONAL,
       'Dura 3 años.', // doc L885
-      'El sangrado puede ser impredecible; la amenorrea ocurre en 13%–22%.' // doc L887-889
     ]
   },
   diu_hormonal: {
     nombre: 'DIU hormonal', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '0.1%–0.2%', fallaPerfecto: '0.1%–0.2%', estimacionTipico: true, protegeITS: false, // doc L894-895
+    efectos: ['Manchado los primeros 3 a 6 meses.', 'Dolor o cólicos al colocarlo; expulsión cerca de 5%.', 'Con 52 mg, sin sangrado en 20% el año 1 y 50% a 60% el año 2.', 'Si aun así hay embarazo, es alta la probabilidad de que sea fuera del útero.'], // doc 7.2, matriz de métodos
     notas: [
       'Dura hasta 8 años en la versión de 52 mg.', // doc L898
       'Con dosis bajas la ovulación puede conservarse en parte.' // doc L896-898
@@ -76,15 +82,15 @@ export const METODOS = {
   diu_cobre: {
     nombre: 'DIU de cobre', quien: 'ella', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '0.8%', fallaPerfecto: '0.6%', estimacionTipico: true, protegeITS: false, // doc L915
+    efectos: ['Sangrado menstrual 50% a 55% mayor, de forma persistente.', 'Cólicos (38% al inicio, 33% a la semana 40).', 'Puede bajar las reservas de hierro (ferritina) después de 1 año.', 'Expulsión cerca de 5%; perforación cerca de 1 en 1,000.', '4% a 15% lo retira el primer año por sangrado o dolor.'], // doc 7.2, matriz de métodos
     notas: [
       'No usa hormonas y conserva tu ciclo natural.', // doc L915-917
-      'Puede aumentar la pérdida menstrual (+50%–55%) y los cólicos.', // doc L918-921
-      'Las reglas pueden ser más abundantes o dolorosas; los AINEs ayudan.' // doc L926-928 (reglas más abundantes/dolorosas, aliviables con AINEs)
     ]
   },
   vasectomia: {
     nombre: 'Vasectomía', quien: 'el', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '0.15%', fallaPerfecto: '0.10%', estimacionTipico: true, protegeITS: false, // doc L1092-1093
+    efectos: ['Hematoma o infección: 1% a 2%.', 'Dolor crónico en el escroto: 1% a 2%.', 'Falla de la oclusión (hay que repetirla): 1% o menos.', 'No se asocia con cáncer de próstata.'], // doc 7.2, matriz de métodos
     notas: [
       'No da esterilidad de inmediato: usa respaldo hasta el análisis de semen a las 8–16 semanas.', // doc L867-870
       'Aun después puede haber un riesgo tardío de ~1 en 2,000.' // doc L871
@@ -93,6 +99,7 @@ export const METODOS = {
   ligadura: {
     nombre: 'Ligadura de trompas', quien: 'ella', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '0.5%', fallaPerfecto: '0.5%', estimacionTipico: true, protegeITS: false, // doc L1056-1057
+    efectos: ['Riesgos de la cirugía laparoscópica.', 'Si hay embarazo después de una ligadura parcial, alto riesgo de que sea fuera del útero.'], // doc 7.2, matriz de métodos
     notas: [
       'Es permanente y casi no se revierte; el arrepentimiento va de 20% a 30%.', // doc L1068-1070
       'No cambia tus hormonas ni tu ciclo.' // doc L1057-1058
@@ -101,6 +108,7 @@ export const METODOS = {
   retiro: {
     nombre: 'Retiro', quien: 'el', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '20%–22%', fallaPerfecto: '4%', estimacionTipico: true, protegeITS: false, // doc L1113-1114
+    efectos: ['Sin efectos físicos; puede causar ansiedad.'], // doc 7.2, matriz de métodos
     notas: [
       'Tiene una tasa de fracaso alta: 1 de cada 5 parejas al año.', // doc L1119-1120
       'No protege de ITS.' // doc L1121-1122

@@ -82,7 +82,7 @@ function build(box) {
   }
   card.append(catalogFold()); // texto fijo: se ve aunque falte la tabla
   card.append(el('p', 'hint me-aviso', AVISO));
-  card.append(el('p', 'hint me-fuente', 'Cifras del documento de referencia (sección 7); el uso típico es una estimación.'));
+  card.append(el('p', 'hint me-fuente', 'Cifras del documento de referencia (sección 7); puede haber otros efectos. El uso típico es una estimación.'));
   box.append(card);
 }
 
@@ -131,13 +131,20 @@ function detalles(r, titulo) {
   d.append(sm);
   if (!m) return d;
   const body = el('div', 'me-det-body');
-  const partes = [];
-  if (m.fallaPerfecto != null) partes.push('uso perfecto ' + m.fallaPerfecto);
-  if (m.fallaTipico != null) partes.push('uso típico ' + m.fallaTipico + (m.estimacionTipico ? ' (estimado)' : ''));
-  if (partes.length) body.append(el('p', 'me-det-p', 'Embarazos en el primer año: ' + partes.join(' · ')));
+  const cifras = [['uso perfecto', m.fallaPerfecto], ['uso típico' + (m.estimacionTipico ? ' (estimado)' : ''), m.fallaTipico]].filter(c => c[1] != null);
+  if (cifras.length) {
+    const g = el('div', 'me-stats');
+    for (const [k, v] of cifras) { const t = el('p', 'me-stat'); t.append(el('b', null, v), el('span', null, k)); g.append(t); }
+    body.append(el('p', 'me-det-p', 'Embarazos en el primer año'), g);
+  }
   if (r.method !== 'otro') { // de "Otro" no se sabe nada: no se afirma si protege ni qué hace en el calendario
-    body.append(el('p', 'me-det-p', 'Protege de infecciones de transmisión sexual: ' + (m.protegeITS ? 'sí' : 'no')));
+    body.append(el('p', 'me-its' + (m.protegeITS ? ' si' : ''), (m.protegeITS ? 'Protege' : 'No protege') + ' de infecciones de transmisión sexual'));
     body.append(el('p', 'me-det-p', 'En el calendario: ' + (m.modoCalendario === MODO.HORMONAL ? 'la ventana fértil no aplica.' : 'el calendario sigue su ciclo.')));
+  }
+  if (m.efectos?.length) {
+    const ul = el('ul', 'me-det-list me-efectos');
+    for (const n of m.efectos) ul.append(el('li', null, n));
+    body.append(el('p', 'me-det-p me-det-k', 'Efectos secundarios y riesgos'), ul);
   }
   if (m.notas?.length) {
     const ul = el('ul', 'me-det-list');
