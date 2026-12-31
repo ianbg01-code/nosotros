@@ -8,16 +8,16 @@ const MOD_H = MODO.HORMONAL;
 const MOD_F = MODO.FISIOLOGICO;
 
 // Nota compartida: los métodos hormonales no tienen periodo ovulatorio.
-const NOTA_HORMONAL = 'El sangrado es por deprivación o irregular; no es un periodo ovulatorio, así que la ventana fértil no aplica (doc L853-855).';
+const NOTA_HORMONAL = 'El sangrado es por deprivación o irregular; no es un periodo ovulatorio, así que la ventana fértil no aplica.';
 
 export const METODOS = {
   condon: {
     nombre: 'Condón', quien: 'ambos', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '13%', fallaPerfecto: '2%', estimacionTipico: true, protegeITS: true, // doc L1074-1075
     notas: [
-      'Es el único método que protege de ITS y VIH (doc L843-844).', // doc L843-844
-      'Con uso constante reduce ~80% la incidencia de VIH (doc L845-846).', // doc L845-846
-      'Con látex no uses lubricantes aceitosos (doc L1084-1085).' // doc L1084-1085
+      'Es el único método que protege de ITS y VIH.', // doc L843-844
+      'Con uso constante reduce ~80% la incidencia de VIH.', // doc L845-846
+      'Con látex no uses lubricantes aceitosos.' // doc L1084-1085
     ]
   },
   combinada: {
@@ -25,27 +25,27 @@ export const METODOS = {
     fallaTipico: '4%–7%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L932-933
     notas: [
       NOTA_HORMONAL,
-      'Los días de placebo son sangrado por deprivación (doc L854-855).', // doc L854-855
-      'Con uso continuo, 88% no tiene sangrado al año 1 (doc L938-940).' // doc L938-940 (amenorrea 88% a 12 m)
+      'Los días de placebo son sangrado por deprivación.', // doc L854-855
+      'Con uso continuo, 88% no tiene sangrado al año 1.' // doc L938-940 (amenorrea 88% a 12 m)
     ]
   },
   parche: {
     nombre: 'Parche', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '4%–7%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L932-933 (COCs/Parche/Anillo)
-    notas: [NOTA_HORMONAL, 'No protege de ITS (doc L843-848).'] // doc L843-848
+    notas: [NOTA_HORMONAL, 'No protege de ITS.'] // doc L843-848
   },
   anillo: {
     nombre: 'Anillo vaginal', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '4%–7%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L932-933 (COCs/Parche/Anillo)
-    notas: [NOTA_HORMONAL, 'No protege de ITS (doc L843-848).'] // doc L843-848
+    notas: [NOTA_HORMONAL, 'No protege de ITS.'] // doc L843-848
   },
   progestageno: {
     nombre: 'Pastilla de solo progestágeno', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '7%–9%', fallaPerfecto: '~0.3%–2%', estimacionTipico: true, protegeITS: false, // doc L959-961
     notas: [
-      'La tradicional tiene una ventana estricta de 3 horas; si te retrasas más de 3 h o vomitas antes de 3 h, usa respaldo durante 48 h (doc L860-861).', // doc L860-861
-      'La de drospirenona 4 mg (Slynd) tiene ventana de 24 horas (doc L862-863).', // doc L862-863
-      'Puede dar sangrado irregular o manchado frecuente (doc L966-967).' // doc L966-967
+      'La tradicional tiene una ventana estricta de 3 horas; si te retrasas más de 3 h o vomitas antes de 3 h, usa respaldo durante 48 h.', // doc L860-861
+      'La de drospirenona 4 mg (Slynd) tiene ventana de 24 horas.', // doc L862-863
+      'Puede dar sangrado irregular o manchado frecuente.' // doc L966-967
     ]
   },
   inyeccion: {
@@ -53,7 +53,7 @@ export const METODOS = {
     fallaTipico: '4%', fallaPerfecto: '<1%', estimacionTipico: true, protegeITS: false, // doc L993
     notas: [
       NOTA_HORMONAL,
-      'Cada 3 meses. El regreso a la fertilidad puede tardar: en promedio 210 días hasta ovular y 260 días hasta concebir (doc L1009-1012).' // doc L1009-1012
+      'Cada 3 meses. El regreso a la fertilidad puede tardar: en promedio 210 días hasta ovular y 260 días hasta concebir.' // doc L1009-1012
     ]
   },
   implante: {
@@ -61,55 +61,55 @@ export const METODOS = {
     fallaTipico: '0.05%–0.1%', fallaPerfecto: '0.05%', estimacionTipico: true, protegeITS: false, // doc L882
     notas: [
       NOTA_HORMONAL,
-      'Dura 3 años (doc L885).', // doc L885
-      'El sangrado puede ser impredecible; la amenorrea ocurre en 13%–22% (doc L887-889).' // doc L887-889
+      'Dura 3 años.', // doc L885
+      'El sangrado puede ser impredecible; la amenorrea ocurre en 13%–22%.' // doc L887-889
     ]
   },
   diu_hormonal: {
     nombre: 'DIU hormonal', quien: 'ella', hormonal: true, modoCalendario: MOD_H,
     fallaTipico: '0.1%–0.2%', fallaPerfecto: '0.1%–0.2%', estimacionTipico: true, protegeITS: false, // doc L894-895
     notas: [
-      'Dura hasta 8 años en la versión de 52 mg (doc L898).', // doc L898
-      'Con dosis bajas la ovulación puede conservarse en parte (doc L896-898).' // doc L896-898
+      'Dura hasta 8 años en la versión de 52 mg.', // doc L898
+      'Con dosis bajas la ovulación puede conservarse en parte.' // doc L896-898
     ]
   },
   diu_cobre: {
     nombre: 'DIU de cobre', quien: 'ella', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '0.8%', fallaPerfecto: '0.6%', estimacionTipico: true, protegeITS: false, // doc L915
     notas: [
-      'No usa hormonas y conserva tu ciclo natural (doc L915-917).', // doc L915-917
-      'Puede aumentar la pérdida menstrual (+50%–55%) y los cólicos (doc L918-921).', // doc L918-921
-      'Las reglas pueden ser más abundantes o dolorosas; los AINEs ayudan (doc L926-928).' // doc L926-928 (reglas más abundantes/dolorosas, aliviables con AINEs)
+      'No usa hormonas y conserva tu ciclo natural.', // doc L915-917
+      'Puede aumentar la pérdida menstrual (+50%–55%) y los cólicos.', // doc L918-921
+      'Las reglas pueden ser más abundantes o dolorosas; los AINEs ayudan.' // doc L926-928 (reglas más abundantes/dolorosas, aliviables con AINEs)
     ]
   },
   vasectomia: {
     nombre: 'Vasectomía', quien: 'el', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '0.15%', fallaPerfecto: '0.10%', estimacionTipico: true, protegeITS: false, // doc L1092-1093
     notas: [
-      'No da esterilidad de inmediato: usa respaldo hasta el análisis de semen a las 8–16 semanas (doc L867-870).', // doc L867-870
-      'Aun después puede haber un riesgo tardío de ~1 en 2,000 (doc L871).' // doc L871
+      'No da esterilidad de inmediato: usa respaldo hasta el análisis de semen a las 8–16 semanas.', // doc L867-870
+      'Aun después puede haber un riesgo tardío de ~1 en 2,000.' // doc L871
     ]
   },
   ligadura: {
     nombre: 'Ligadura de trompas', quien: 'ella', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '0.5%', fallaPerfecto: '0.5%', estimacionTipico: true, protegeITS: false, // doc L1056-1057
     notas: [
-      'Es permanente y casi no se revierte; el arrepentimiento va de 20% a 30% (doc L1068-1070).', // doc L1068-1070
-      'No cambia tus hormonas ni tu ciclo (doc L1057-1058).' // doc L1057-1058
+      'Es permanente y casi no se revierte; el arrepentimiento va de 20% a 30%.', // doc L1068-1070
+      'No cambia tus hormonas ni tu ciclo.' // doc L1057-1058
     ]
   },
   retiro: {
     nombre: 'Retiro', quien: 'el', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: '20%–22%', fallaPerfecto: '4%', estimacionTipico: true, protegeITS: false, // doc L1113-1114
     notas: [
-      'Tiene una tasa de fracaso alta: 1 de cada 5 parejas al año (doc L1119-1120).', // doc L1119-1120
-      'No protege de ITS (doc L1121-1122).' // doc L1121-1122
+      'Tiene una tasa de fracaso alta: 1 de cada 5 parejas al año.', // doc L1119-1120
+      'No protege de ITS.' // doc L1121-1122
     ]
   },
   ninguno: {
     nombre: 'Ninguno', quien: 'ambos', hormonal: false, modoCalendario: MOD_F,
     fallaTipico: null, fallaPerfecto: null, estimacionTipico: false, protegeITS: false,
-    notas: ['Sin método, la tasa basal es de 85% de embarazo al año (doc L839-840).'] // doc L839-840
+    notas: ['Sin método, la tasa basal es de 85% de embarazo al año.'] // doc L839-840
   },
   otro: {
     nombre: 'Otro', quien: 'ambos', hormonal: false, modoCalendario: MOD_F,

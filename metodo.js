@@ -80,6 +80,7 @@ function build(box) {
     card.append(addFold());
     card.append(historyFold());
   }
+  card.append(catalogFold()); // texto fijo: se ve aunque falte la tabla
   card.append(el('p', 'hint me-aviso', AVISO));
   card.append(el('p', 'hint me-fuente', 'Cifras del documento de referencia (sección 7); el uso típico es una estimación.'));
   box.append(card);
@@ -120,13 +121,13 @@ function methodRow(r, esPareja) {
 
 // "Ver detalles" de un método activo: cifras del documento, ITS, efecto en el calendario y notas.
 // Una cifra null no muestra su línea. Lo abierto se recuerda entre redibujos.
-function detalles(r) {
+function detalles(r, titulo) {
   const m = METODOS[r.method];
   const d = el('details', 'me-det');
   d.open = st.detOpen.has(r.id);
   d.ontoggle = () => { if (d.open) st.detOpen.add(r.id); else st.detOpen.delete(r.id); };
-  const sm = el('summary', null, 'Ver detalles'); sm.dataset.fk = 'det-' + r.id;
-  sm.setAttribute('aria-label', 'Ver detalles de ' + (m?.nombre || r.method)); // distinguibles con lector de pantalla
+  const sm = el('summary', null, titulo || 'Ver detalles'); sm.dataset.fk = 'det-' + r.id;
+  if (!titulo) sm.setAttribute('aria-label', 'Ver detalles de ' + (m?.nombre || r.method)); // distinguibles con lector de pantalla
   d.append(sm);
   if (!m) return d;
   const body = el('div', 'me-det-body');
@@ -144,6 +145,16 @@ function detalles(r) {
     body.append(ul);
   }
   d.append(body);
+  return d;
+}
+
+// Lista de consulta: todos los métodos, se usen o no.
+function catalogFold() {
+  const d = el('details', 'me-fold'); d.open = st.detOpen.has('cat');
+  d.ontoggle = () => { d.open ? st.detOpen.add('cat') : st.detOpen.delete('cat'); };
+  const sm = el('summary', null, 'Conocer todos los métodos'); sm.dataset.fk = 'cat';
+  d.append(sm);
+  for (const k of Object.keys(METODOS)) if (k !== 'otro' && k !== 'ninguno') d.append(detalles({ id: 'cat-' + k, method: k }, METODOS[k].nombre));
   return d;
 }
 

@@ -53,8 +53,14 @@ async function abrirCiclo(b, dispositivo, query) {
       check(await p.locator('#metodoBody details.me-det[open]').count() >= 1, 'el "Ver detalles" se abre al tocarlo');
       const desborde = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       check(!desborde, 'iPhone SE: sin desborde horizontal');
-      const chicos = await p.evaluate(() => [...document.querySelectorAll('#metodoBody summary')].filter(e => e.getBoundingClientRect().height < 44).length);
+      const chicos = await p.evaluate(() => [...document.querySelectorAll('#metodoBody summary')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 44).length);
       check(chicos === 0, 'iPhone SE: los "Ver detalles" miden al menos 44 px de alto');
+      await p.locator('#metodoBody summary', { hasText: 'Conocer todos los métodos' }).tap(); await p.waitForTimeout(300);
+      const imp = p.locator('#metodoBody .me-fold details.me-det', { hasText: 'Implante' });
+      await imp.locator('summary').tap(); await p.waitForTimeout(300);
+      check(/uso perfecto/.test(await imp.innerText()), 'la lista muestra los detalles de un método que no se usa');
+      check(await p.locator('#metodoBody .me-fold details.me-det').count() === 12, 'la lista tiene los 12 métodos');
+      await p.screenshot({ path: CAPTURA.replace('.png', '-lista.png') });
       await p.locator('#metodoBody').scrollIntoViewIfNeeded(); await p.waitForTimeout(600);
       fs.mkdirSync(path.dirname(CAPTURA), { recursive: true });
       await p.screenshot({ path: CAPTURA });
