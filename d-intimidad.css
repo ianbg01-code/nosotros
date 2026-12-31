@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Intimidad (sección en la pestaña Ciclo). Usa solo los tokens de sistema.css.
+   Las marcas del calendario (.ck-im, .ck-legend i.rel/.ec) también viven aquí.
+   ========================================================================== */
+
+/* ---------- marcas en el calendario del ciclo ---------- */
+#v-cycle .ck-im{position:absolute;pointer-events:none;line-height:1}
+#v-cycle .ck-im.rel{top:var(--g-half);right:var(--g-half);font-size:9px;color:#ff8fb0}
+#v-cycle .ck-im.ec{top:var(--g-half);left:var(--g-half);width:8px;height:4px;border-radius:var(--r-pill);background:#9fd8ff;transform:rotate(-40deg)}
+/* sobre el rosa del periodo, las marcas van oscuras */
+#v-cycle .ck-d.per .ck-im.rel{color:#4a1030}
+#v-cycle .ck-d.per .ck-im.ec{background:#123a57}
+#v-cycle .ck-legend i.rel{background:none;width:auto;height:auto;border-radius:0;color:#ff8fb0;font-style:normal;font-size:11px}
+#v-cycle .ck-legend i.rel::before{content:'♥'}
+#v-cycle .ck-legend i.ec{width:10px;height:5px;border-radius:var(--r-pill);background:#9fd8ff;transform:rotate(-40deg)}
+
+/* ---------- sección ---------- */
+#intimBody{margin-top:var(--g3)}
+#intimBody .im-sec{padding:var(--g2);border-radius:var(--r-l);display:grid;gap:var(--g2)}
+#intimBody .im-title{margin:0;font-size:var(--t-h3);line-height:var(--lh-snug);color:var(--ink-1)}
+#intimBody .im-acts{display:flex;flex-wrap:wrap;gap:var(--g1);align-items:center}
+#intimBody .im-btn{min-height:var(--g6);flex:1 1 140px;margin:0}
+#intimBody .im-card{padding:var(--g2);border-radius:var(--r-m);background:var(--v0-bg);border:1px solid var(--v0-line);display:grid;gap:var(--g1)}
+#intimBody .im-win{border-color:rgba(255,160,200,.38)}
+#intimBody .im-urgente{border-color:rgba(255,190,120,.6)}
+#intimBody .im-k{margin:0;font-size:var(--t-cap);line-height:var(--lh-body);color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
+#intimBody .im-lead{margin:0;font-size:var(--t-lead);line-height:var(--lh-body);color:var(--ink-1)}
+#intimBody .im-meta{margin:0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#intimBody .im-list{margin:0;padding-left:var(--g2);display:grid;gap:var(--g-half);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#intimBody .im-rows{list-style:none;padding:0;margin:0}
+#intimBody .im-row{display:flex;align-items:center;justify-content:space-between;gap:var(--g1);padding:var(--g1) 0;border-top:1px solid var(--v0-line)}
+#intimBody .im-info{flex:1;display:grid;gap:var(--g-half);min-width:0;font-size:var(--t-body)}
+#intimBody .im-info b{font-weight:600;color:var(--ink-1)}
+#intimBody .im-del{min-height:var(--g6);width:auto;margin:0 0 0 auto;padding:0 var(--g1);flex:none}
+#intimBody .im-danger{min-height:var(--g6);color:#ffb3b3;justify-self:start}
+
+/* ---------- formularios ---------- */
+#intimBody .im-form{grid-template-columns:minmax(0,1fr);display:grid;gap:var(--g2);padding:var(--g2);border-radius:var(--r-m);background:var(--v1-bg);border:1px solid var(--v1-line);box-shadow:var(--v-hi)}
+#intimBody .im-field{min-width:0;grid-template-columns:minmax(0,1fr);display:grid;gap:var(--g-half)}
+#intimBody .im-lab{font-size:var(--t-meta);color:var(--ink-2)}
+#intimBody .im-in{width:100%;min-height:var(--g6);box-sizing:border-box;padding:0 var(--g1);border-radius:var(--r-s);border:1px solid var(--v1-line);background:rgba(255,255,255,.06);color:var(--ink-1);font:inherit;font-size:var(--t-body);color-scheme:dark;-webkit-appearance:none;appearance:none;min-width:0;display:block;max-width:100%}
+#intimBody select.im-in{-webkit-appearance:auto;appearance:auto}
+#intimBody .im-in option{background:#241a36}
+#intimBody .im-fs{border:0;margin:0;padding:0;display:grid;gap:var(--g1);min-width:0}
+#intimBody .im-fs legend{padding:0;margin-bottom:var(--g-half)}
+#intimBody .im-chips{display:flex;flex-wrap:wrap;gap:var(--g1)}
+#intimBody .im-chip{min-height:var(--g6);padding:0 var(--g2);border-radius:var(--r-pill);border:1px solid var(--v1-line);background:var(--v0-bg);color:var(--ink-2);font:inherit;font-size:var(--t-meta);cursor:pointer}
+#intimBody .im-chip[aria-pressed="true"]{background:rgba(255,255,255,.18);color:var(--ink-1);border-color:rgba(255,255,255,.45);box-shadow:var(--v-hi)}
+#intimBody .im-check{display:flex;align-items:center;gap:var(--g1);min-height:var(--g6);font-size:var(--t-body);color:var(--ink-1)}
+#intimBody .im-check input{width:24px;height:24px;margin:0;flex:none}
+#intimBody :is(button,input,select,summary,a):focus-visible{outline:2px solid #fff;outline-offset:2px}
+#intimBody .im-fold{border-top:1px solid var(--v0-line);padding-top:var(--g1);min-width:0}
+#intimBody .im-fold>summary{min-height:var(--g6);display:flex;align-items:center;gap:var(--g1);font-size:var(--t-meta);color:var(--ink-2);cursor:pointer;list-style:none}
+#intimBody .im-fold>summary::-webkit-details-marker{display:none}
+#intimBody .im-fold>summary::after{content:'›';margin-left:auto;font-size:var(--t-lead);transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+#intimBody .im-fold[open]>summary::after{transform:rotate(90deg)}
+#intimBody .im-hist{display:grid;gap:var(--g2);padding-top:var(--g1)}
+#intimBody .im-fold>.im-meta{padding-bottom:var(--g1)}
+#intimBody .im-src{list-style:none;margin:0;padding:0}
+#intimBody .im-src a{display:flex;align-items:center;min-height:var(--g6);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-1);overflow-wrap:anywhere}
+
+/* Entrada suave del formulario: solo transform y opacity; sin movimiento si el sistema lo pide. */
+@media (prefers-reduced-motion: no-preference){
+  #intimBody .im-form{animation:imIn 260ms cubic-bezier(0.23,1,0.32,1) both}
+}
+@keyframes imIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion: reduce){
+  #intimBody .im-fold>summary::after{transition:none}
+}
+
+@media (hover:hover) and (pointer:fine){
+  #intimBody .im-chip:hover{border-color:rgba(255,255,255,.36)}
+}

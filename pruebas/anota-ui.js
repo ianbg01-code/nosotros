@@ -10,9 +10,17 @@ for (const [k, q] of [['pareja-con', 'cy=her&d=12&pl=1'], ['pareja-sin', 'cy=her
   await p.tap('#tabbar [data-view=cycle]'); await p.waitForTimeout(600);
   const r = { errs };
   r.boton = await p.evaluate(() => [...document.querySelectorAll('.ck-today .ck-act button')].map(x => x.textContent));
-  r.diasTocables = await p.evaluate(() => [...document.querySelectorAll('.ck-d')].filter(x => !x.disabled).length);
+  r.diasTocables = await p.evaluate(() => [...document.querySelectorAll('button.ck-d')].filter(x => !x.disabled).length);
+  if (k === 'pareja-sin') {
+    // Sin permiso: los días pasados se tocan, pero la tarjeta no ofrece Empezó/Terminó; sí relación y pastilla.
+    await p.evaluate(() => [...document.querySelectorAll('button.ck-d')].filter(x => !x.disabled)[2].click()); await p.waitForTimeout(400);
+    r.diaPasado = await p.evaluate(() => [...document.querySelectorAll('.ck-today .ck-act button')].map(x => x.textContent));
+    r.diaRelacion = await p.evaluate(() => !!document.querySelector('.ck-today [data-fk="dday-tg-rel"]'));
+    r.diaPastilla = await p.evaluate(() => !!document.querySelector('.ck-today [data-fk="dday-tg-ec"]'));
+    await p.screenshot({ path: out + '/anota-' + k + '.png' });
+  }
   if (k.startsWith('pareja-con')) {
-    await p.evaluate(() => [...document.querySelectorAll('.ck-d')].filter(x => !x.disabled)[2].click()); await p.waitForTimeout(400);
+    await p.evaluate(() => [...document.querySelectorAll('button.ck-d')].filter(x => !x.disabled)[2].click()); await p.waitForTimeout(400);
     r.diaPasado = await p.evaluate(() => [...document.querySelectorAll('.ck-today .ck-act button')].map(x => x.textContent));
     r.sinRegistroDiario = await p.evaluate(() => !document.querySelector('.ck-today details'));
     await p.screenshot({ path: out + '/anota-' + k + '.png' });
@@ -26,6 +34,6 @@ for (const [k, q] of [['pareja-con', 'cy=her&d=12&pl=1'], ['pareja-sin', 'cy=her
 }
 console.log(JSON.stringify(res, null, 1));
 const ok = res['pareja-con'].boton.includes('Le bajó hoy') && res['pareja-con'].diasTocables > 0 && res['pareja-con'].diaPasado.includes('Empezó este día') && res['pareja-con'].sinRegistroDiario
-  && !res['pareja-sin'].boton.length && res['pareja-sin'].diasTocables === 0 && res['ella-ajustes'].ajuste.some(t => /Permitir/.test(t)) && res['ella-sin10'].ajuste.some(t => /todavía no está disponible/.test(t))
+  && !res['pareja-sin'].boton.length && res['pareja-sin'].diasTocables > 0 && res['pareja-sin'].diaPasado.length === 1 && res['pareja-sin'].diaPasado[0] === 'Volver a hoy' && res['pareja-sin'].diaRelacion && res['pareja-sin'].diaPastilla &&res['ella-ajustes'].ajuste.some(t => /Permitir/.test(t)) && res['ella-sin10'].ajuste.some(t => /todavía no está disponible/.test(t))
   && Object.values(res).every(r => !r.errs.length);
 console.log(ok ? 'OK' : 'FALLA'); await b.close(); process.exit(ok ? 0 : 1); })();

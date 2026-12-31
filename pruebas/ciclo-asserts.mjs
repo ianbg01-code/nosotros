@@ -5,7 +5,13 @@ const starts = (first, gaps) => { const a = [{ start_date: first }]; for (const 
 const c1 = predict(starts('2026-06-01', [29, 28, 31, 27, 30, 29]), '2026-12-01');
 assert.deepEqual([c1.len, c1.r, c1.nextLo, c1.nextHi, c1.ovu, c1.confidence, c1.phase], [29, 2, '2026-12-19', '2026-12-23', '2026-12-08', 'alta', 'folicular']);
 const c2 = predict([{ start_date: '2026-12-10' }], '2026-12-22');
-assert.deepEqual([c2.len, c2.r, c2.confidence, c2.phase], [28, 5, 'baja', 'fertil']);
+// Sin ciclos completos: 31 ± 7 (FIGO 24–38), nunca un 28 fijo.
+assert.deepEqual([c2.len, c2.r, c2.nextLo, c2.nextHi, c2.confidence, c2.phase], [31, 7, '2027-01-03', '2027-01-17', 'baja', 'folicular']);
+// Fin estimado del periodo en curso (sin historial: 4 a 6 días) y ciclo con pastilla fuera del cálculo.
+const c2b = predict([{ start_date: '2026-12-20' }], '2026-12-21');
+assert.deepEqual([c2b.bleeding, c2b.endLo, c2b.endHi], [true, '2026-12-23', '2026-12-25']);
+const c2c = predict(starts('2026-06-01', [28, 28, 40, 28]), '2026-10-10', 'normal', ['2026-08-05']);
+assert.deepEqual([c2c.aeSkipped, c2c.gaps], [1, [28, 28, 28]]);
 const c3d = starts('2026-05-01', [28, 29, 52, 28, 29, 28]), c3 = predict(c3d, addDays(c3d.at(-1).start_date, 19));
 assert.deepEqual([c3.len, c3.r, c3.confidence, c3.phase, c3.skipped[0]], [28, 2, 'media', 'lutea', 52]);
 const c4d = starts('2026-01-01', [50, 62, 31, 48]);

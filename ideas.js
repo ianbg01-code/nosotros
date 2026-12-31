@@ -212,4 +212,61 @@ export const PARES = [
   ['Viaje largo', 'Escapada corta'], ['Madrugar', 'Desvelarse'], ['Dulce', 'Salado'], ['Calor', 'Frío'], ['Perros', 'Gatos'],
   ['Cena en casa', 'Salir a cenar'], ['Planear todo', 'Improvisar'], ['Mensajes', 'Llamadas'], ['Series', 'Películas'], ['Bailar', 'Caminar'],
   ['Mar', 'Alberca'], ['Helado', 'Pastel'], ['Ciudad', 'Campo'], ['Música', 'Silencio'], ['Abrazo', 'Beso'],
+  // Desde aquí, los pares de cada semana (4 por semana). No cambies el orden: la respuesta se guarda por posición.
+  ['Desayuno', 'Cena'], ['Tamales', 'Pozole'], ['Lluvia', 'Sol'], ['Libro', 'Audiolibro'], ['Concierto', 'Festival'],
+  ['Elotes', 'Esquites'], ['Chilaquiles verdes', 'Chilaquiles rojos'], ['Carne asada', 'Pozole'], ['Hamburguesa', 'Hot dog'], ['Sushi', 'Ramen'],
+  ['Chocolate', 'Vainilla'], ['Agua de horchata', 'Agua de jamaica'], ['Pan dulce', 'Galletas'], ['Picante', 'Sin chile'], ['Fruta', 'Verdura'],
+  ['Comida casera', 'Comida rápida'], ['Cocinar', 'Lavar trastes'], ['Postre', 'Botana'], ['Refresco', 'Agua natural'], ['Mole', 'Enchiladas'],
+  ['Mañana', 'Noche'], ['Lunes', 'Viernes'], ['Verano', 'Invierno'], ['Primavera', 'Otoño'], ['Navidad', 'Año Nuevo'],
+  ['Cumpleaños grande', 'Cumpleaños tranquilo'], ['Fiesta', 'Plan en casa'], ['Karaoke', 'Boliche'], ['Museo', 'Parque'], ['Feria', 'Centro comercial'],
+  ['Avión', 'Carretera'], ['Hotel', 'Cabaña'], ['Acampar', 'Hotel con todo incluido'], ['Pueblo mágico', 'Gran ciudad'], ['Viajar en grupo', 'Viajar solos'],
+  ['Foto', 'Video'], ['Selfie', 'Que nos tomen la foto'], ['Recuerdo físico', 'Recuerdo digital'], ['Carta a mano', 'Mensaje largo'], ['Sorpresa', 'Saber el plan'],
+  ['Regalo hecho a mano', 'Regalo comprado'], ['Flores', 'Chocolates'], ['Cita romántica', 'Cita divertida'], ['Cena con velas', 'Picnic'], ['Mirar las estrellas', 'Ver el amanecer'],
+  ['Cucharita', 'Cada quien su lado'], ['Cobija gruesa', 'Sábana ligera'], ['Ventilador', 'Aire acondicionado'], ['Siesta', 'Café'], ['Dormir tarde el domingo', 'Aprovechar la mañana'],
+  ['Pijama', 'Ropa cómoda de día'], ['Bañarse en la mañana', 'Bañarse en la noche'], ['Regadera', 'Tina'], ['Despertador', 'Despertar solo'], ['Cama hecha', 'Cama libre'],
+  ['Comedia', 'Terror'], ['Romántica', 'Acción'], ['Animada', 'Documental'], ['Maratón de serie', 'Un capítulo diario'], ['Ver una nueva', 'Repetir una favorita'],
+  ['Cantar', 'Escuchar'], ['Música en español', 'Música en inglés'], ['Rock', 'Reguetón'], ['Banda', 'Pop'], ['Audífonos', 'Bocina'],
+  ['Videojuegos', 'Juegos de mesa'], ['Cartas', 'Dominó'], ['Rompecabezas', 'Crucigrama'], ['Ganar', 'Divertirse'], ['Competir', 'Hacer equipo'],
+  ['Gimnasio', 'Correr al aire libre'], ['Yoga', 'Pesas'], ['Bici', 'Patines'], ['Nadar', 'Caminar'], ['Futbol', 'Basquetbol'],
+  ['Ver deportes', 'Jugar deportes'], ['Mascota grande', 'Mascota pequeña'], ['Pájaros', 'Peces'], ['Plantas', 'Flores cortadas'], ['Jardín', 'Balcón'],
+  ['Casa', 'Departamento'], ['Ciudad grande', 'Ciudad chica'], ['Cerca del mar', 'Cerca de la montaña'], ['Decorar mucho', 'Minimalista'], ['Colores', 'Blanco y negro'],
+  ['Orden', 'Caos creativo'], ['Lista de pendientes', 'Ir viendo'], ['Llegar temprano', 'Llegar justo'], ['Puntual', 'Relajado'], ['Ahorrar', 'Darse un gusto'],
+  ['Efectivo', 'Tarjeta'], ['Comprar en tienda', 'Comprar en línea'], ['Marca', 'Lo más barato'], ['Ropa formal', 'Ropa casual'], ['Tenis', 'Sandalias'],
+  ['Hablarlo ya', 'Pensarlo primero'], ['Abrazo largo', 'Beso rápido'], ['Palabras', 'Detalles'], ['Mensaje de buenos días', 'Mensaje de buenas noches'], ['Llamada', 'Videollamada'],
+  ['Notas de voz', 'Texto'], ['Stickers', 'Emojis'], ['Contar todo', 'Guardar sorpresas'], ['Celebrar meses', 'Celebrar años'], ['Apodos', 'Nombres'],
+  ['Pasado', 'Futuro'], ['Recordar', 'Planear'], ['Leer la mente', 'Que me lo digan'], ['Volar', 'Ser invisible'], ['Viajar al pasado', 'Viajar al futuro'],
+  ['Saberlo todo', 'Sentirlo todo'], ['Fama', 'Tranquilidad'], ['Mucho tiempo libre', 'Mucho dinero'], ['Vivir sin internet', 'Vivir sin música'], ['Sin café', 'Sin postre'],
+  ['Hablar todos los idiomas', 'Tocar todos los instrumentos'], ['Casa en la playa', 'Casa en el bosque'], ['Un año viajando', 'Un año sin trabajar en casa'], ['Ser chef', 'Ser músico'], ['Superpoder', 'Una vida sin preocupaciones'],
+  ['Pan de muerto', 'Rosca de reyes'], ['Día de Muertos', 'Navidad'], ['Posada', 'Cena de fin de año'], ['Piñata', 'Pastel'], ['Mariachi', 'DJ'],
+  ['Tacos al pastor', 'Tacos de suadero'], ['Quesadilla con queso', 'Quesadilla sin queso'], ['Tortilla de maíz', 'Tortilla de harina'], ['Salsa verde', 'Salsa roja'], ['Limón', 'Sal'],
+  ['Mango con chile', 'Mango solo'], ['Churros', 'Buñuelos'], ['Champurrado', 'Chocolate caliente'], ['Café de olla', 'Capuchino'], ['Paleta', 'Nieve'],
+  ['Pizza con piña', 'Pizza sin piña'], ['Papas', 'Camotes'], ['Huevo estrellado', 'Huevo revuelto'], ['Hot cakes', 'Waffles'], ['Pan tostado', 'Pan suave'],
+  ['Vela aromática', 'Incienso'], ['Masaje en la espalda', 'Masaje en los pies'], ['Baño caliente', 'Baño frío'], ['Silencio juntos', 'Platicar sin parar'], ['Escribir', 'Dibujar'],
+  ['Fotos impresas', 'Álbum en el teléfono'], ['Diario', 'Notas en el teléfono'], ['Reloj', 'Pulsera'], ['Anillo', 'Collar'], ['Tatuaje', 'Perforación'],
+  ['Cabello corto', 'Cabello largo'], ['Barba', 'Rasurado'], ['Perfume suave', 'Perfume fuerte'], ['Lentes de sol', 'Gorra'], ['Mochila', 'Bolsa'],
+  ['Elegir la película', 'Elegir la comida'], ['Manejar', 'Ir de copiloto'], ['Poner la música', 'Escoger el lugar'], ['Ir por algo', 'Pedirlo a domicilio'], ['Cocinar juntos', 'Que cocine uno'],
+  ['Primero el postre', 'Primero la comida'], ['Probar algo nuevo', 'Pedir lo de siempre'], ['Restaurante elegante', 'Puesto de la esquina'], ['Mesa adentro', 'Terraza'], ['Comida para compartir', 'Cada quien su plato'],
+  ['Sorprender', 'Ser sorprendido'], ['Dar regalos', 'Recibir regalos'], ['Hacer reír', 'Reírse'], ['Escuchar', 'Aconsejar'], ['Bailar lento', 'Bailar rápido'],
+  ['Ver fotos viejas', 'Tomar fotos nuevas'], ['Volver a un lugar querido', 'Conocer uno nuevo'], ['Escapada sorpresa', 'Viaje planeado'], ['Atardecer en la playa', 'Noche en la ciudad'], ['Domingo de flojera', 'Domingo de aventura'],
+];
+// Esto o aquello cambia cada lunes: 4 pares por semana, los mismos para los dos.
+export const PARES_SEMANA = 4, PARES_BASE = 20;
+export function semanaPares(now = new Date()) {
+  const lunes = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7);
+  const w = Math.round((Date.UTC(lunes.getFullYear(), lunes.getMonth(), lunes.getDate()) - Date.UTC(2026, 11, 28)) / (7 * 864e5));
+  const n = Math.floor((PARES.length - PARES_BASE) / PARES_SEMANA), k = ((w % n) + n) % n;
+  return { w, lunes, idx: Array.from({ length: PARES_SEMANA }, (_, i) => PARES_BASE + k * PARES_SEMANA + i) };
+}
+// ¿Cuánto me conoces?: preguntas listas para contestar sobre ti (también puedes escribir las tuyas).
+export const QUIZ = [
+  '¿Cuál es mi comida favorita?', '¿Qué postre elegiría siempre?', '¿Cuál es mi bebida favorita?', '¿Qué comida no soporto?', '¿Cómo me gustan los tacos?',
+  '¿Cuál es mi color favorito?', '¿Cuál es mi canción favorita ahora?', '¿Qué artista o banda escucho más?', '¿Cuál es mi película favorita?', '¿Qué serie volvería a ver?',
+  '¿Cuál es mi lugar favorito de la ciudad?', '¿A qué país me gustaría viajar?', '¿Cuál fue el mejor viaje de mi vida?', '¿Dónde me gustaría vivir algún día?', '¿Cuál es mi estación del año favorita?',
+  '¿Qué me pone de buenas al instante?', '¿Qué me estresa más?', '¿Qué hago cuando estoy triste?', '¿Qué me da miedo?', '¿Qué me hace reír siempre?',
+  '¿Cuál es mi mayor sueño?', '¿Qué me gustaría aprender?', '¿De qué estoy más orgulloso u orgullosa?', '¿Qué trabajo tendría si pudiera elegir cualquiera?', '¿Qué haría con un día libre sin planes?',
+  '¿Cuál es mi recuerdo favorito de la infancia?', '¿Cómo se llamaba mi primera mascota o la que quería?', '¿Cuál era mi caricatura favorita?', '¿Qué quería ser de grande?', '¿Cuál es mi materia o tema favorito?',
+  '¿Cuál es mi forma favorita de recibir cariño?', '¿Qué detalle tuyo me encanta?', '¿Cuál es mi recuerdo favorito contigo?', '¿Qué fue lo primero que pensé de ti?', '¿Cuál es nuestra canción para mí?',
+  '¿Qué regalo me haría muy feliz?', '¿Qué flor o planta me gusta?', '¿Cuál es mi plan ideal de cita?', '¿Qué apodo me gusta más?', '¿Qué es lo que más extraño cuando no nos vemos?',
+  '¿Cuál es mi hora favorita del día?', '¿Cómo tomo el café (o qué tomo en su lugar)?', '¿Soy de madrugar o de desvelarme?', '¿Qué hago primero al despertar?', '¿Cuál es mi antojo de medianoche?',
+  '¿Qué número de zapato uso?', '¿Cuál es mi emoji más usado?', '¿Qué app uso más?', '¿Qué superpoder elegiría?', '¿Qué personaje sería en una película?',
 ];

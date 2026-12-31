@@ -56,6 +56,12 @@
     goals: params.get('k')?[{id:1,user_id:A,title:'Viaje a Oaxaca',target:'12000.00'},{id:2,user_id:B,title:'Fondo de emergencia',target:'30000.00'}]:[],
     goal_adds: params.get('k')?[{id:1,goal_id:1,user_id:A,amount:'2500.00'},{id:2,goal_id:1,user_id:B,amount:'4000.00'},{id:3,goal_id:2,user_id:B,amount:'31000.00'}]:[],
     voices: params.get('k')?[{id:1,user_id:B,path:'c1/b-1.m4a',secs:14,created_at:iso(25)},{id:2,user_id:A,path:'c1/a-1.m4a',secs:6,created_at:iso(300)}]:[],
+    // Intimidad (k=1): 4 relaciones recientes; la de hace ~20 h sin protección deja la ventana abierta; 1 pastilla de hace 10 días.
+    intimacy: params.get('k')?(()=>{ const dA=h=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date(now-h*36e5)), ago=h=>iso(h*60);
+      return [{id:1,user_id:B,couple_id:'c1',day:dA(72),protection:'condon',note:null,created_at:ago(72)},{id:2,user_id:A,couple_id:'c1',day:dA(9*24),protection:'hormonal',note:null,created_at:ago(9*24)},{id:3,user_id:A,couple_id:'c1',day:dA(20),protection:'ninguna',note:'Falló el condón',created_at:ago(20)},{id:4,user_id:B,couple_id:'c1',day:dA(15*24),protection:'nose',note:null,created_at:ago(15*24)}]; })():[],
+    ec_doses: params.get('k')?[{id:1,user_id:A,couple_id:'c1',taken_by:B,taken_at:iso(10*24*60),kind:'levonorgestrel',intimacy_id:2,vomited:false,note:null,created_at:iso(10*24*60)}]:[],
+    // Anticoncepción (k=1): ella tiene un DIU de cobre desde hace 200 días, visible para la pareja.
+    contraception: params.get('k')?[{id:1,about:B,added_by:B,couple_id:'c1',method:'diu_cobre',since:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Monterrey'}).format(new Date(now-200*864e5)),until:null,visible:true,note:null,created_at:iso(200*1440)}]:[],
     likes:[{id:1,user_id:B,text:'Cómo te ríes cuando algo te da mucha risa'},{id:2,user_id:A,text:'Su manera de cuidar a todos'}],
   };
   if (params.get('p')) T.members=T.members.slice(0,1); // p=1: pareja sola (solo yo en members)
@@ -63,7 +69,7 @@
   if (mode==='empty') for (const k of ['expenses','photos','moments','letters','sealed','answers','plans','wishes','wish_bought','likes']) T[k]=[];
   const colors=['#f6a','#7af','#fc6','#6d9','#c8f','#f86','#5cd','#e7a','#aaa'];
   const img = i => 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colors[i%9]}"/><stop offset="1" stop-color="#335"/></linearGradient></defs><rect width="1200" height="900" fill="url(#g)"/><circle cx="850" cy="300" r="140" fill="#fff8"/></svg>`);
-  const NEWT=new Set(['cycle_logs','cycle_predictions','manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices','vouchers','walks','comfort_items','recipes','recipe_cooks','songs','todo_places','routine_items','routine_checks','traditions','tradition_done']);
+  const NEWT=new Set(['intimacy','ec_doses','contraception','cycle_logs','cycle_predictions','manuals','checkins','thanks','quiz_q','quiz_a','quiz_guess','choices','goals','goal_adds','voices','vouchers','walks','comfort_items','recipes','recipe_cooks','songs','todo_places','routine_items','routine_checks','traditions','tradition_done']);
   window.__writes=[]; const w=(k,row)=>{ const r=Object.assign({id:Date.now()},row); window.__writes.push([k,window.__t,r]); const o={select(){return o},single(){return Promise.resolve({data:r,error:null})},then(f,g){return Promise.resolve({data:[r],error:null}).then(f,g)}}; return o; };
   const q = (table) => { let rows=(T[table]||[]).slice(); const api={select(c){api._c=c;return api},eq(c,v){rows=rows.filter(r=>r[c]===undefined||r[c]===v||c==='week');return api},gte(){return api},lt(){return api},lte(){return api},is(c,v){rows=rows.filter(r=>v===null?r[c]==null:r[c]===v);return api},not(){return api},in(){return api},order(){return api},limit(){return api},range(a,b){rows=rows.slice(a,b+1);return api},neq(){return api},
     single(){return Promise.resolve({data:rows[0]||null})},maybeSingle(){if(netDown())return Promise.resolve(netErr);return Promise.resolve({data:table==='members'?T.members.find(m=>m.user_id===A)||null:rows[0]||null})},

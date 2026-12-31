@@ -42,3 +42,41 @@
   .toast.show{transition:opacity 200ms}
   .portada img,.portada img.lista{transform:none;transition:opacity 300ms}
 }
+/* Luciérnagas de Inicio (luciernagas.js): puntitos de luz verde-amarilla con halo; solo transform y opacity. */
+.lucis{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.lucis[hidden]{display:none}
+.luci{position:absolute;left:-3px;top:-3px;width:6px;height:6px;will-change:transform,opacity}
+.luci b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#fdffe6 0 22%,rgba(220,255,130,.95) 32%,rgba(190,255,90,.35) 60%,rgba(190,255,90,0) 72%);will-change:transform}
+.luci::after{content:"";position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle,rgba(200,255,110,.4),rgba(200,255,110,0) 70%)}
+.luci-corazon{position:absolute;left:0;top:0;width:0;height:0;opacity:0;will-change:transform,opacity}
+.luci-corazon i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;opacity:0}
+.luci-corazon i b{position:absolute;inset:0;border-radius:50%;background:#f6ffc8;box-shadow:0 0 6px 2px rgba(200,255,110,.6),0 0 14px 4px rgba(200,255,110,.25);will-change:transform}
+.luci-halo{position:absolute;left:-95px;top:-85px;width:190px;height:170px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(215,255,130,.3),rgba(215,255,130,.1) 55%,rgba(215,255,130,0));will-change:opacity}
+@media (prefers-reduced-motion:reduce){.lucis{display:none}}
+
+/* Girasol y bolillo de Inicio (girasol.js): de día, al abrir la app. Solo transform y opacity. */
+/* Arriba a la izquierda, en el espacio libre de la portada; más grande con scale. El fundido es lento y parejo ("poco a poco"). */
+.gs-escena{position:fixed;left:18px;top:calc(env(safe-area-inset-top,0px) + 120px);width:184px;height:124px;pointer-events:none;z-index:1;transform-origin:0 100%;transform:scale(1.35);animation:gsSale 3000ms cubic-bezier(.45,0,.55,1) 3200ms both}
+.gs-girasol{position:absolute;left:14px;bottom:0;width:92px;height:110px;overflow:visible}
+.gs-bolillo{position:absolute;left:110px;bottom:0;width:60px;height:80px;overflow:visible;transform-origin:30px 72px;animation:gsBolillo 1000ms var(--e-back) both}
+.gs-girasol .gs-tallo{transform-box:view-box;transform-origin:50px 120px;animation:gsTallo 1100ms var(--e-out) both}
+.gs-girasol .gs-hoja{transform-box:view-box}
+.gs-girasol .gs-hoja-i{transform-origin:50px 98px;animation:gsHoja 600ms var(--e-back) 700ms both}
+.gs-girasol .gs-hoja-d{transform-origin:50px 86px;animation:gsHoja 600ms var(--e-back) 820ms both}
+.gs-girasol .gs-petalos{transform-box:view-box;transform-origin:50px 40px;animation:gsFlor 700ms var(--e-back) 560ms both}
+.gs-girasol .gs-centro{transform-box:view-box;transform-origin:50px 40px;animation:gsFlor 500ms var(--e-back) 760ms both}
+.gs-bolillo .gs-vapor{transform-box:view-box;animation:gsVapor 1800ms var(--e-out) infinite both}
+@keyframes gsSale{from{opacity:1;transform:scale(1.35)}to{opacity:0;transform:translateY(-10px) scale(1.35)}}
+@keyframes gsTallo{from{transform:scaleY(0)}to{transform:none}}
+@keyframes gsHoja{from{transform:scale(0)}to{transform:none}}
+@keyframes gsFlor{from{transform:scale(0)}to{transform:none}}
+@keyframes gsBolillo{from{transform:scale(.3)}to{transform:none}}
+@keyframes gsVapor{0%{transform:translateY(6px);opacity:0}30%{opacity:.8}100%{transform:translateY(-16px);opacity:0}}
+@keyframes gsFundido{from{opacity:0}to{opacity:1}}
+@keyframes gsFundidoSale{from{opacity:1}to{opacity:0}}
+/* Reducir movimiento: solo un fundido corto, sin giros ni vapor en bucle */
+@media (prefers-reduced-motion:reduce){
+  .gs-escena.gs-red{animation:gsFundido 300ms linear both,gsFundidoSale 500ms linear 2000ms both}
+  .gs-escena.gs-red *{animation:none !important}
+  .gs-escena.gs-red .gs-vapor{display:none}
+}

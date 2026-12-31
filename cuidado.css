@@ -194,3 +194,5 @@
 .recipeItem .cookBtn{min-height:44px}
 .recipeItem .cookBtn:disabled{opacity:.6}
 @media (prefers-reduced-motion:reduce){.undoBar,.undoBar.show{transition:opacity 150ms;transform:translate(-50%,0)}}
+.quizSug .row{gap:8px;align-items:center}
+.quizSug .row input{flex:1;min-width:0}

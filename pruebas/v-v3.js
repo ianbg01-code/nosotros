@@ -163,7 +163,13 @@ const ok = (name, cond, extra) => { console.log((cond ? 'OK   ' : 'FALLA ') + na
   await sheet(p, 'reto'); await click(p, '#p-reto >> text=¡Lo hicimos!'); await toastIs(p, '¡Reto cumplido!', 'i-sparkle'); await has(p, '#p-reto', 'Cumplido el', 'reto marcado');
   await click(p, '#p-reto .undoLink'); ok('reto deshecho', await p.isVisible('#p-reto >> text=¡Lo hicimos!')); await back(p);
   await sheet(p, 'esto'); const n0 = await text(p, '#p-esto .estoN'); await p.click('#p-esto .estoOpt >> nth=0'); await wait(p, 900); ok('esto o aquello avanza', await text(p, '#p-esto .estoN') !== n0); await back(p);
-  await sheet(p, 'quiz'); await unfold(p, 'quiz');
+  await sheet(p, 'esto'); for (let k = 0; k < 4; k++) { if (await p.isVisible('#p-esto .estoOpt')) { await p.click('#p-esto .estoOpt >> nth=0'); await wait(p, 900); } }
+  await has(p, '#p-esto', 'Listo por esta semana', 'esto o aquello: 4 pares por semana'); await back(p);
+  await sheet(p, 'quiz'); await has(p, '#p-quiz', 'Sugerida', 'quiz: pregunta sugerida');
+  const q0 = await text(p, '#p-quiz .quizSug .q'); await click(p, '#p-quiz .quizSug >> text=Otra'); ok('quiz: otra sugerida', await text(p, '#p-quiz .quizSug .q') !== q0);
+  const q1 = await text(p, '#p-quiz .quizSug .q'); await p.fill('#p-quiz .quizSug input', 'Tacos'); await click(p, '#p-quiz .quizSug button[type=submit]');
+  await has(p, '#p-quiz', q1, 'quiz: sugerida guardada en Mis preguntas'); ok('quiz: la siguiente es otra', await text(p, '#p-quiz .quizSug .q') !== q1);
+  await unfold(p, 'quiz');
   await p.fill('#p-quiz input[aria-label^="Una pregunta"]', '¿Mi fruta?'); await p.fill('#p-quiz input[aria-label^="La respuesta"]', 'Mango'); await click(p, '#p-quiz .quizAdd button[type=submit]');
   await has(p, '#p-quiz', '¿Mi fruta?', 'pregunta agregada'); await has(p, '#p-quiz', 'Mango', 'con su respuesta');
   await p.fill('#p-quiz input[aria-label="Tu respuesta"]', 'Jazz'); await click(p, '#p-quiz button:has-text("Adivinar")'); await has(p, '#p-quiz', 'Tú dijiste: Jazz', 'adivinanza guardada');

@@ -3,6 +3,7 @@
 import { TIME_ZONE } from './config.js';
 import { predict, precise, addDays, between } from './cycle-calc.js';
 import { CONTENT, HELP_TIPS, SYM_TIPS, SIGNALS, PRECISE_TEXT } from './cycle-content.js';
+import { marks as intimMarks, ecDays, dayBlock as intimDay } from './intimidad.js';
 
 export const TABLES = ['cycle_days', 'cycle_settings', 'cycle_logs', 'cycle_predictions'];
 let C, sb, S, $, el;
@@ -12,7 +13,7 @@ const dayIn = tz => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 
 const D = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const nice = s => D(s).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 const niceW = s => D(s).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-const range = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? D(a).getDate() + '–' + nice(b) : nice(a) + ' – ' + nice(b);
+const range = (a, b) => a === b ? nice(a) : a.slice(0, 7) === b.slice(0, 7) ? D(a).getDate() + '–' + nice(b) : nice(a) + ' – ' + nice(b);
 // Errores de la base o de la red dichos en claro.
 function why(e) {
   const m = String((e && e.message) || e || '');
@@ -95,10 +96,11 @@ function model(owner) {
   const st = settingsOf(owner), today = dayIn(owner === ME() ? TZ : (st.tz || TIME_ZONE)), mode = st.mode || 'normal';
   if (!days.length) return null;
   let m;
-  if (owner === ME()) m = precise(days, st.precise ? S.cycle.logs : [], today, mode, S.cycle.preds.filter(p => p.user_id === owner));
+  const ec = ecDays(owner);
+  if (owner === ME()) m = precise(days, st.precise ? S.cycle.logs : [], today, mode, S.cycle.preds.filter(p => p.user_id === owner), ec);
   else {
     // Mismo ajuste de rango que ve ella (sus aciertos), sin sus registros privados.
-    m = precise(days, [], today, mode, S.cycle.preds.filter(p => p.user_id === owner));
+    m = precise(days, [], today, mode, S.cycle.preds.filter(p => p.user_id === owner), ec);
     const sig = m && m.predictable && mode === 'normal' && S.cycle.preds.find(p => p.user_id === owner && p.cycle_start === m.last.start_date && p.method !== 'cal');
     if (sig) {
       const next = sig.next_date, ovu = sig.ovu || addDays(next, -13);
@@ -109,11 +111,31 @@ function model(owner) {
   return m && { ...m, days, today, mode, st };
 }
 const logOf = d => S.cycle.logs.find(x => x.day === d);
+// Lo que usa intimidad.js: días fértiles estimados del calendario que se ve (null si no hay estimación) y días de inicio del mismo ciclo.
+export function fertileOn(day) {
+  if (!S.cycle) return null;
+  const owner = ownerId(), m = owner && model(owner);
+  if (!m || !m.predictable) return null;
+  const info = dayInfo(m, owner === ME());
+  return info.fert.has(day) ? 'fertil' : info.wide.has(day) ? 'quiza' : info.per.has(day) ? 'periodo' : null;
+}
+// Quién tiene el ciclo (para "quién la tomó"): yo si tengo datos propios; si no, la pareja si me comparte; si no se sabe, yo.
+export function holder() {
+  const has = id => S.cycle.days.some(x => x.user_id === id) || S.cycle.settings.some(x => x.user_id === id);
+  const p = C.partner();
+  return S.cycle && !has(ME()) && p && has(p.user_id) ? p.user_id : ME();
+}
+const imMark = (k, t) => { const s = el('span', 'ck-im ' + k, t); s.setAttribute('aria-hidden', 'true'); return s; };
+export function startDays() {
+  if (!S.cycle) return [];
+  const owner = ownerId();
+  return owner ? S.cycle.days.filter(x => x.user_id === owner).map(x => x.start_date) : [];
+}
 
 // Guarda la predicción del ciclo actual: 'cal' queda congelada (mide aciertos); la de señales se actualiza.
 async function savePreds(m) {
   if (!S.cycle.v7 || !m.predictable || m.mode !== 'normal') return;
-  const cal = predict(m.days, m.today, m.mode), start = m.last.start_date;
+  const cal = predict(m.days, m.today, m.mode, ecDays(m.last.user_id)), start = m.last.start_date;
   const key = start + m.method + m.next + m.r;
   if (ui.saved === key) return; ui.saved = key;
   const base = { user_id: ME(), couple_id: S.me.couple_id, cycle_start: start };
@@ -128,7 +150,12 @@ async function savePreds(m) {
 const pick = (arr, n, off = 0) => { if (!arr || !arr.length) return []; const k = Math.floor(Date.now() / 864e5) + off; return Array.from({ length: Math.min(n, arr.length) }, (_, i) => arr[(k + i) % arr.length]); };
 function nextText(m, mine) {
   const su = mine ? 'Tu periodo' : 'Su periodo';
-  if (m.phase === 'menstrual') return 'Día ' + m.day + (mine ? ' del periodo' : ' de su periodo');
+  if (m.phase === 'menstrual') {
+    const dia = 'Día ' + m.day + (mine ? ' del periodo' : ' de su periodo');
+    // Estimado, siempre como rango: de su duración más corta a la más larga (sin historial, 4 a 6 días).
+    if (m.bleeding && m.endHi && m.today <= m.endHi) return dia + ' · podría terminar ' + (m.today >= m.endLo ? 'estos días' : range(m.endLo, m.endHi));
+    return dia;
+  }
   if (!m.predictable) {
     if (m.reason === 'paused') return 'Estimación en pausa';
     if (m.reason === 'long') return 'Los últimos ciclos fueron muy largos: no se estiman fechas';
@@ -200,9 +227,9 @@ function draw(box) {
     return;
   }
   if (!ui.month) ui.month = m.today.slice(0, 7);
-  if (ui.sel && (ui.sel > m.today || !canLog(owner))) ui.sel = null;
+  if (ui.sel && ui.sel > m.today) ui.sel = null;
   if (mine) savePreds(m).catch(() => {});
-  box.append(todayCard(m, mine, owner), calendar(m, mine, canLog(owner)));
+  box.append(todayCard(m, mine, owner), calendar(m, mine, canLog(owner), true));
   if (mine) {
     if (m.days.length < 3 && !ui.open.has('imp')) {
       const nudge = el('button', 'link', '¿Tienes fechas anteriores en otra app? Importarlas'); nudge.type = 'button';
@@ -247,11 +274,18 @@ function dayInfo(m, mine) {
     const end = x.end_date || (last ? (m.bleeding ? m.today : addDays(x.start_date, m.plen - 1)) : addDays(x.start_date, m.plen - 1));
     for (let d = x.start_date; d <= end && d <= m.today; d = addDays(d, 1)) per.add(d);
   });
+  const fin = new Set();
+  // Periodo en curso: los días que podrían faltar se ven como estimados, y del más corto al más largo, "podría terminar".
+  if (m.bleeding && m.endHi) {
+    for (let d = addDays(m.today, 1); d <= m.endHi; d = addDays(d, 1)) est.add(d);
+    for (let d = m.endLo; d <= m.endHi; d = addDays(d, 1)) if (d >= m.today) fin.add(d);
+  }
   if (m.predictable) {
     for (let k = 0; k < 3; k++) {
       const len = m.len || between(m.last.start_date, m.next), c = addDays(m.next, k * len), r = Math.min(9, m.r + k);
       for (let i = -r; i <= r; i++) { const d = addDays(c, i); if (d > m.today) rng.add(d); }
       for (let i = 0; i < m.plen; i++) { const d = addDays(c, i); if (d > m.today) est.add(d); }
+      if (addDays(c, m.plen - 1) > m.today) fin.add(addDays(c, m.plen - 1));
       if (m.ovu) {
         const o = addDays(m.ovu, k * len); ovu.add(o); for (let i = -5; i <= 0; i++) fert.add(addDays(o, i));
         // Rango amplio: por la incertidumbre, estos días tampoco se pueden descartar.
@@ -261,10 +295,11 @@ function dayInfo(m, mine) {
     }
   }
   const logs = new Set(mine ? S.cycle.logs.map(x => x.day) : []);
-  return { per, est, rng, fert, ovu, wide, logs };
+  return { per, est, rng, fert, ovu, wide, logs, fin };
 }
-function calendar(m, mine, log = mine) {
-  const info = dayInfo(m, mine), wrap = el('section', 'glass ck-cal');
+// tocaPasado: se pueden tocar los días pasados y hoy aunque no se pueda anotar el ciclo (para relación y pastilla).
+function calendar(m, mine, log = mine, tocaPasado = false) {
+  const info = dayInfo(m, mine), im = intimMarks(), wrap = el('section', 'glass ck-cal');
   const [y, mo] = ui.month.split('-').map(Number);
   const first = (m.days[0] ? m.days[0].start_date : m.today).slice(0, 7), lastM = addDays(m.today, 100).slice(0, 7);
   const head = el('div', 'ck-head'), monthName = cap(new Date(y, mo - 1, 1).toLocaleDateString('es-MX', { month: 'long' })) + ' ' + y, title = el('b', null, monthName);
@@ -282,9 +317,11 @@ function calendar(m, mine, log = mine) {
   if (ui.dir) { grid.style.setProperty('--dx', ui.dir * 28 + 'px'); grid.classList.add('slide'); ui.dir = 0; }
   for (const w of ['L', 'M', 'M', 'J', 'V', 'S', 'D']) { const h = el('span', 'ck-wd', w); h.setAttribute('aria-hidden', 'true'); grid.append(h); }
   const off = (new Date(y, mo - 1, 1).getDay() + 6) % 7, n = new Date(y, mo, 0).getDate();
-  for (let i = 0; i < off; i++) grid.append(el('span'));
-  for (let dd = 1; dd <= n; dd++) {
-    const d = ui.month + '-' + String(dd).padStart(2, '0'), b = el('button', 'ck-d', String(dd)); b.type = 'button';
+  // Las semanas se completan con los días del mes anterior y del siguiente (tenues, solo para ver; se tocan en su mes).
+  const first1 = ui.month + '-01', total = Math.ceil((off + n) / 7) * 7;
+  for (let i = 0; i < total; i++) {
+    const d = addDays(first1, i - off), otro = d.slice(0, 7) !== ui.month, dd = +d.slice(8);
+    const b = el(otro ? 'span' : 'button', 'ck-d' + (otro ? ' otro' : ''), String(dd)); if (!otro) b.type = 'button';
     const tags = [];
     if (info.per.has(d)) { b.classList.add('per'); tags.push('periodo'); }
     else if (info.est.has(d)) { b.classList.add('est'); tags.push('periodo estimado'); }
@@ -293,12 +330,19 @@ function calendar(m, mine, log = mine) {
     else if (!info.per.has(d) && !info.est.has(d) && info.wide.has(d)) { b.classList.add('maybe'); tags.push('posiblemente fértil'); }
     if (info.ovu.has(d)) { b.classList.add('ovu'); tags.push('ovulación estimada'); }
     if (info.logs.has(d)) { b.classList.add('lg'); tags.push('con registro'); }
+    if (info.fin.has(d)) { b.classList.add('fin'); tags.push('podría terminar el periodo'); }
+    // Intimidad: corazón (relación) y pastilla (AE). Son marcas pequeñas, sin texto visible.
+    if (im.rel.has(d)) { b.classList.add('rel'); tags.push('relación'); b.append(imMark('rel', '♥')); }
+    if (im.ec.has(d)) { b.classList.add('ec'); tags.push('pastilla de emergencia'); b.append(imMark('ec', '')); }
     if (d === m.today) { b.classList.add('now'); tags.push('hoy'); }
-    if (d === (ui.sel || m.today) && log) b.setAttribute('aria-pressed', 'true');
+    const tap = log || tocaPasado;
+    if (otro) { b.setAttribute('aria-hidden', 'true'); b.classList.remove('now'); grid.append(b); continue; }
+    if (d === (ui.sel || m.today) && tap) b.setAttribute('aria-pressed', 'true');
     if (d === ui.pop) { b.classList.add('pop'); ui.pop = null; }
     b.setAttribute('aria-label', niceW(d) + (tags.length ? ', ' + tags.join(', ') : ''));
-    if (!log || d > m.today) b.disabled = true;
-    else b.onclick = () => { ui.sel = d === m.today ? null : d; ui.pop = d; view(); };
+    if (!tap || d > m.today) b.disabled = true;
+    // Hoy sin permiso de anotar el ciclo abre su tarjeta (para relación y pastilla); con permiso, hoy es la tarjeta normal.
+    else b.onclick = () => { ui.sel = log && d === m.today ? null : d; ui.pop = d; view(); };
     grid.append(b);
   }
   const lg = el('div', 'ck-legend');
@@ -306,8 +350,11 @@ function calendar(m, mine, log = mine) {
   if (m.predictable) keys.push(['est', 'Estimado'], ['rng', 'Posible periodo']);
   if (info.fert.size) keys.push(['fert', 'Fértil'], ['maybe', 'Quizá fértil'], ['ovu', 'Ovulación']);
   if (info.logs.size) keys.push(['lg', 'Con registro']);
+  if (info.fin.size) keys.push(['fin', 'Podría terminar']);
+  if (im.rel.size) keys.push(['rel', 'Relación']);
+  if (im.ec.size) keys.push(['ec', 'Pastilla']);
   const item = ([k, t]) => { const s = el('span'); s.append(el('i', k), document.createTextNode(t)); return s; };
-  const fija = ['per', 'est', 'fert', 'ovu'], extra = keys.filter(([k]) => !fija.includes(k));
+  const fija = ['per', 'est', 'fin', 'fert', 'ovu'], extra = keys.filter(([k]) => !fija.includes(k));
   keys.filter(([k]) => fija.includes(k)).forEach(k => lg.append(item(k)));
   if (ui.month !== m.today.slice(0, 7) || ui.sel) { const b = el('button', 'link', 'Hoy'); b.type = 'button'; b.onclick = () => { ui.month = m.today.slice(0, 7); ui.sel = null; view(); }; lg.append(b); }
   if (extra.length) {
@@ -345,7 +392,7 @@ function chips(map, sel, onTap, read) {
 function todayCard(m, mine, owner) {
   const ph = phaseOf(m), card = el('section', 'glass ck-today');
   card.style.setProperty('--ph', ph.color);
-  const sel = canLog(owner) && ui.sel;
+  const sel = ui.sel;
   if (sel) return pastDay(card, m, sel, owner);
   const top = el('div', 'ck-top'), txt = el('div');
   txt.append(el('small', 'ck-kick', mine ? 'Hoy' : 'Ciclo de ' + C.nameOf(m.last.user_id)), el('b', 'ck-phase', ph.name), el('p', 'ck-next', nextText(m, mine)));
@@ -355,6 +402,8 @@ function todayCard(m, mine, owner) {
   }
   top.append(ring(m), txt); card.append(top);
   if (m.irregular) card.append(el('p', 'hint', (mine ? 'Tus' : 'Sus') + ' últimos ciclos han variado; las fechas pueden moverse.'));
+  if (m.prolonged) card.append(el('p', 'hint warn', 'Si el sangrado sigue: más de 8 días seguidos se considera prolongado y vale la pena comentarlo con una médica. Si ya terminó, falta anotar qué día.'));
+  if (mine && m.aeSkipped) card.append(el('p', 'hint', C.plural(m.aeSkipped, 'ciclo con pastilla de emergencia no se usó', 'ciclos con pastilla de emergencia no se usaron') + ' en el cálculo: la pastilla lo mueve y no dice cómo es tu ciclo.'));
   if (mine && m.skipped && m.skipped.length) card.append(el('p', 'hint', 'Un ciclo muy corto o muy largo no se usó en el cálculo. Revisa el historial si fue un error.'));
   if (m.askTest && mine) card.append(el('p', 'hint warn', 'Tu temperatura sigue alta desde hace 18 días o más y el periodo no llega: hazte una prueba de embarazo.'));
   if (mine) {
@@ -387,7 +436,7 @@ function todayCard(m, mine, owner) {
   return card;
 }
 function pastDay(card, m, d, owner = ME()) {
-  const mine = owner === ME();
+  const mine = owner === ME(), can = canLog(owner);
   card.append(el('small', 'ck-kick', d === addDays(m.today, -1) ? 'Ayer' : 'Día elegido'), el('b', 'ck-phase', niceW(d)));
   const rec = m.days.find(x => x.start_date === d), within = [...m.days].reverse().find(x => x.start_date < d && between(x.start_date, d) <= 14);
   const act = el('div', 'ck-act');
@@ -395,18 +444,20 @@ function pastDay(card, m, d, owner = ME()) {
   if (!rec && within && (within.end_date ? d <= within.end_date : n <= m.plen)) card.append(el('p', 'ck-next', 'Día ' + n + ' del periodo que empezó el ' + nice(within.start_date) + '.'));
   if (rec) {
     card.append(el('p', 'ck-next', 'Aquí empezó un periodo.' + (rec.end_date ? ' Duró ' + C.plural(between(rec.start_date, rec.end_date) + 1, 'día', 'días') + '.' : '') + (rec.added_by && rec.added_by !== rec.user_id ? (rec.added_by === ME() ? ' Lo anotaste tú.' : ' Lo anotó ' + C.nameOf(rec.added_by) + '.') : '')));
-    if (mine || rec.added_by === ME()) {
+    if ((mine || rec.added_by === ME()) && can) {
       const del = el('button', 'link danger', 'Quitar este inicio'); del.type = 'button';
       del.onclick = async () => { if (!confirm('¿Quitar el periodo que empezó el ' + nice(rec.start_date) + '?')) return; const { error } = await sb.from('cycle_days').delete().eq('id', rec.id); if (error) fail(error); else { ui.sel = ui.undo = null; C.toast('Fecha quitada', 'i-check'); C.refreshSoon(); } };
       act.append(del);
     }
-  } else {
+  } else if (can) {
     const st = el('button', 'primary', 'Empezó este día'); st.type = 'button'; st.onclick = () => C.busy(st, () => addStart(d, owner));
     act.append(st);
     if (within) { const en = el('button', 'primary ghost', 'Terminó este día'); en.type = 'button'; en.onclick = () => C.busy(en, () => setEnd(within, d, owner)); act.append(en); }
   }
   const back = el('button', 'link', 'Volver a hoy'); back.type = 'button'; back.onclick = () => { ui.sel = null; view(); };
   act.append(back); card.append(act);
+  // Relación y pastilla: las puede anotar cualquiera de los dos, con o sin permiso del ciclo.
+  const ib = intimDay(d); if (ib) card.append(ib);
   if (S.cycle.v7 && mine) { if (m.st.precise && m.mode === 'normal') card.append(preciseRow(d)); card.append(logEditor(d, m)); }
   return card;
 }
@@ -799,7 +850,7 @@ function settingsBox() {
       if (help) b.append(el('p', 'hint', help));
     };
     b.append(el('p', 'ck-lbl', 'Con ' + pn));
-    toggle('Compartir mi calendario', 'share', 'Verá la fase, las fechas estimadas y consejos para acompañarte. Nunca ve tu temperatura, LH ni moco.');
+    toggle('Compartir mi calendario', 'share', 'Verá la fase, las fechas estimadas, las pastillas del día siguiente anotadas y consejos para acompañarte. Nunca ve tu temperatura, LH ni moco.');
     if (st.share) {
       toggle('Compartir mi ánimo', 'share_mood', null, true);
       toggle('Compartir síntomas y dolor', 'share_symptoms', '"Me ayudaría" siempre le llega si compartes. Puedes marcar un día como "solo para mí".', true);

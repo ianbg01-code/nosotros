@@ -21,12 +21,14 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Cada módulo exporta `TABLES`, `setup(CTX)`, `load()` y `render()`:
   - `extras.js`: Recuerdos, Privado con PIN, cartas, pregunta del día, planes, deseos, me gusta y calendario.
   - `tools.js`: "nos vemos en", la lista de compras, cuentas y respaldo.
+  - `girasol.js`: de día, al abrir la app, un girasol se levanta junto a un bolillo calentito y se difuminan (prueba `node pruebas/girasol-ui.js`). De noche no sale.
+  - `luciernagas.js`: de noche, dos luciérnagas en Inicio que forman un corazón al juntarse (solo transform/opacity; no corre fuera de Inicio ni con reducir movimiento). Prueba `node pruebas/luciernagas-ui.js`.
   - `cycle.js`: calendario del ciclo (pestaña principal `v-cycle`, visible si hay ciclo propio o compartido). Cálculo en `cycle-calc.js` (mediana + rango calibrado, lútea 13 o personal, modo preciso temperatura/LH/moco), textos en `cycle-content.js`, importación en `cycle-import.js` (se carga con `import()`). La pareja nunca ve temperatura/LH/moco; lee lo compartido por `partner_cycle_today()`.
   - `cuidado.js`: manual de uso y check-in semanal.
   - `cuidado2.js`: registro `FEATURES` con vales, paseos, consuelo, recetas, canción de la semana, lugares por probar, rutina, tradiciones, "Nuestro año", gratitud, energía, relojes, vibración, visitas, reto, cápsula, "esto o aquello", quiz, meta de ahorro y voz. Cada feature crea su hoja y su fila en Más, en el grupo que indica `LUGAR`.
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
-- `supabase/schema.sql` → `schema13.sql`: se corren en orden en el SQL Editor y son idempotentes.
+- `supabase/schema.sql` → `schema15.sql`: se corren en orden en el SQL Editor y son idempotentes.
   - El usuario confirmó (28 dic 2026) que corrió todo hasta **schema12** en orden, que la función `notify` del repo está publicada con sus tres secretos, que el recordatorio de pg_cron está activo y que las URLs de Auth están bien. Si se cambia un schema, hay que volver a correrlo. Mientras falte una tabla, la app muestra "Esta parte aún se está preparando".
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
@@ -34,6 +36,8 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
   - **schema11.sql** (avisos y seguridad del servidor: `notify_due()`, reintentos, límite de envíos `notify_allow()`, `push_subs` válidos y con tope, máximo dos por pareja, funciones con permisos elevados cerradas a anónimos) va AL FINAL; si se repite cualquier schema anterior, se vuelve a correr. La función `notify` se publica con "Verify JWT" apagado (ella misma revisa sesión y secreto). Pruebas: `node pruebas/m4-sql.mjs`, `m4-notify.mjs`, `m4-llaves.mjs`.
   - **schema12.sql** (seguridad extra: cada quien borra solo sus teléfonos, topes de filas faltantes) va después de schema11; si se repite un schema anterior, se vuelven a correr 11 y 12. Prueba: `node pruebas/sqltest12.mjs`.
   - **schema13.sql** (arreglos de la auditoría de dic 2026: fechas en rango, horas puestas por el servidor, fotos solo las borra quien las subió, la pareja ve cuántos pasos de rutina llevas y no cuáles (`routine_partner()`), `cycle_logs`/`cycle_predictions`/`wish_bought` fuera del "en vivo", código de pareja de 10 caracteres que cambia al completarse, avisos de fechas y tradiciones sin el nombre) va después de schema12; si se repite un schema anterior, se vuelven a correr 11, 12 y 13. Prueba: `node pruebas/sqltest13.mjs`.
+  - **schema14.sql** (Intimidad: `intimacy` = días con relaciones, en vivo y visible para los dos; `ec_doses` = pastilla del día siguiente, la ve quien la tomó o la anotó, y la pareja solo si ella comparte su ciclo; fuera del "en vivo"; nada en avisos ni respaldo) va después de schema13; si se repite un schema anterior, se vuelven a correr 11, 12, 13 y 14. Pruebas: `node pruebas/sqltest14.mjs`, `node pruebas/intimidad-content.mjs`, `node pruebas/intimidad-ui.js`. UI en `intimidad.js` + `intimidad-content.js` + `d-intimidad.css`, debajo del ciclo (`#intimBody`).
+  - **schema15.sql** (`contraception` = método anticonceptivo activo: cada quien el suyo; la pareja anota el de ella solo con su permiso `partner_log`; `visible` lo decide la dueña del método) va después de schema14; si se repite un schema anterior, se vuelven a correr 11 a 15. Prueba: `node pruebas/sqltest15.mjs`, `node pruebas/metodo-content.mjs`. UI en `metodo.js` + `metodo-content.js` + `d-metodo.css` (`#metodoBody`, arriba de Intimidad). Cifras solo del documento de referencia.
   - `supabase/schema9y10.sql` junta 9+10 (regenerar con `cat` si cambian).
   - **schema10.sql** (la pareja anota inicio/fin con permiso de ella) va después de schema9. Prueba: `node pruebas/sqltest10.mjs` y `node pruebas/anota-ui.js` (mock `pl=1|0`).
   - **schema9.sql** (ciclo: registro diario `cycle_logs`, `cycle_predictions`, modo, compartir selectivo, `partner_cycle_today()`) va después de schema8. Re-correr schema5 restaura los avisos viejos del ciclo: volver a correr schema9.
@@ -47,7 +51,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Inicio: ánimos, 3 toques + "Todos" (hoja `pings`), pregunta del día (se pliega a una línea cuando los dos respondieron), tarjeta "Hoy" (nos vemos, ciclo, vales), accesos, contador. La energía está en la hoja del ánimo.
 - "Próxima vez que nos vemos" vive arriba de la hoja `events` ("Nuestras fechas"); `openSheet('meet')` abre esa hoja en la sección `#evMeet`.
 - Planes: segmentos Juntos (con "Ruleta e ideas" plegada) · Fechas (próxima vez + calendario) · Lista · Deseos. `data-plan="<pane>"` abre Planes en ese segmento. "Lo que nos gusta" es la hoja `likes` en Más › Cuidarnos.
-- Esto o aquello muestra un par a la vez; Manual y Quiz ponen lo de la pareja primero y el formulario propio plegado.
+- Esto o aquello cambia cada lunes: 4 pares de la semana (`semanaPares` en `ideas.js`; no reordenar `PARES`, se guarda por índice), uno a la vez. Quiz: pregunta sugerida (`QUIZ`) arriba con "Otra", el formulario propio plegado; Manual y Quiz ponen lo de la pareja primero.
 
 ## Reglas (no romper)
 - **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.
@@ -75,7 +79,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - **SQL con RLS en pglite:** `cd pruebas && npm i && node sqltest6.mjs` y `node sqltest7.mjs` (vales y paseos). Hojas (servidor en :8766; `pruebas/sw.js` prueba el modo sin señal y `pruebas/mejoras1.js` los textos de reto y Esto o aquello): `node pruebas/vales.js`, `paseos.js`, `consuelo.js`, `sinfecha.js` y `<función>-ui.js` (ano, recetas, cancion, lugares, rutina, tradiciones). Los `ERROR` que salen son los rechazos esperados.
 - **Montos:** `node pruebas/money6.mjs`.
 - **Verificación por área:** `node pruebas/v-hoy.js` (recuperar contraseña con mock `out=1` y `rec=1`, pregunta plegada, Próxima vez dentro de Fechas, Respaldo en Ajustes), `node pruebas/v-v1.js` (Inicio, Hoy, Ciclo), `v-v2.js` (Recuerdos, Privado, Planes), `v-v3.js` (Más, Ajustes); también `atras-ui.js`, `m1-ciclo-ui.js`, `m2-recuerdos-ui.js`, `m3-funciones-ui.js`, `m5-acceso.js`.
-- **Ciclo:** `node pruebas/ciclo-asserts.mjs` (casos del cálculo), `node pruebas/shots-ciclo.js` (vista en 3 teléfonos; mock acepta `p=1` modo preciso), `node pruebas/sqltest9.mjs` (RLS de schema9).
+- **Ciclo:** referencia clínica = el PDF "Ciclo Menstrual, Anticoncepción y Predicción" que dio el usuario (FIGO 2018: ciclo 24–38, sangrado ≤8 días, media 4–6; nunca un 28 fijo; los ciclos con pastilla de emergencia no entran al cálculo; rangos, no fechas seguras; sin cycle-blaming). El calendario rellena la semana con días del mes anterior/siguiente y marca "Podría terminar". `node pruebas/ciclo-asserts.mjs` (casos del cálculo), `node pruebas/shots-ciclo.js` (vista en 3 teléfonos; mock acepta `p=1` modo preciso), `node pruebas/sqltest9.mjs` (RLS de schema9).
 - **Contra Supabase real (Node):** usa `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` y solo lecturas anónimas. No crear cuentas.
 
 ## Tareas programadas existentes
@@ -88,7 +92,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
 
 ## Pendiente / sin comprobar
-- Orden de los schemas: schema.sql → schema2…schema10 → schema11 → schema12 → schema13 (idempotentes; si se repite uno anterior, se vuelven a correr 11, 12 y 13). Falta que el usuario corra schema13. El correo integrado de Supabase (recuperar contraseña) tiene un límite bajo por hora.
+- Orden de los schemas: schema.sql → schema2…schema10 → schema11 → schema12 → schema13 → schema14 → schema15 (idempotentes; si se repite uno anterior, se vuelven a correr 11 a 15). Falta que el usuario corra schema13, schema14 y schema15. El correo integrado de Supabase (recuperar contraseña) tiene un límite bajo por hora.
 - Faltan pruebas en teléfonos reales:
   - Grabar y escuchar voz en el iPhone (audio/mp4).
   - Vibración en Android.

@@ -1,7 +1,7 @@
 // Cuidado (2): más funciones de pareja. Cada una se registra en FEATURES y crea su hoja y su fila del menú.
 // Si falta su tabla en la base (schema6.sql sin correr), la hoja avisa y el resto de la app sigue igual.
 import { TIME_ZONE } from './config.js';
-import { RETOS, PARES } from './ideas.js';
+import { RETOS, PARES, QUIZ, semanaPares } from './ideas.js';
 
 let C, sb, S, $, el;
 export const TITLES = {};
@@ -405,7 +405,7 @@ FEATURES.push((() => {
       const r = await sb.from('choices').select('user_id,idx,pick').eq('couple_id', S.me.couple_id);
       return r.error ? bad(r.error) : r.data || [];
     },
-    build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Una a la vez. Lo que eligió tu pareja se ve cuando tú ya elegiste.'), list, score); },
+    build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Cada lunes llegan pares nuevos. Lo que eligió tu pareja se ve cuando tú ya elegiste; todo queda guardado.'), list, score); },
     render(rows) {
       const pn = (C.partner() || {}).name || 'Tu pareja', both = [];
       const mine = i => rows.find(r => r.user_id === ME() && r.idx === i), theirs = i => rows.find(r => r.user_id !== ME() && r.idx === i);
@@ -414,24 +414,38 @@ FEATURES.push((() => {
         b.classList.add('chosen'); card.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k });
         if (error && error.code !== '23505') { card.classList.remove('going'); needs(error); } else C.refreshSoon();
       };
-      // Primero los que tu pareja ya contestó (ves el resultado al momento), luego el resto en orden.
-      const open = PARES.map((_, i) => i).filter(i => !mine(i)).sort((x, y) => (theirs(y) ? 1 : 0) - (theirs(x) ? 1 : 0));
-      const done = PARES.length - open.length, kids = [];
+      // Los pares de esta semana, uno a la vez: primero los que tu pareja ya contestó (ves el resultado al momento).
+      const wk = semanaPares(), semana = wk.idx;
+      const open = semana.filter(i => !mine(i)).sort((x, y) => (theirs(y) ? 1 : 0) - (theirs(x) ? 1 : 0));
+      const done = semana.length - open.length, kids = [];
       if (open.length) {
         const i = open[0], card = el('div', 'estoCard glass');
-        card.append(el('p', 'estoN', 'Par ' + (done + 1) + ' de ' + PARES.length + (theirs(i) ? ' · ' + pn + ' ya eligió' : '')));
+        card.append(el('p', 'estoN', 'Esta semana · par ' + (done + 1) + ' de ' + semana.length + (theirs(i) ? ' · ' + pn + ' ya eligió' : '')));
         const opts = el('div', 'estoOpts');
         PARES[i].forEach((txt, k) => { const b = el('button', 'estoOpt', txt); b.type = 'button'; b.onclick = () => pick(i, k, b); opts.append(b); if (!k) opts.append(el('span', 'estoO', 'o')); });
         card.append(opts); kids.push(card);
-      } else kids.push(el('p', 'estoN', '¡Ya contestaste los ' + PARES.length + ' pares!'));
-      const hist = PARES.map((pair, i) => [pair, i, mine(i), theirs(i)]).filter(x => x[2]).reverse().map(([pair, i, m, t]) => {
+      } else {
+        const lunes = new Date(wk.lunes); lunes.setDate(lunes.getDate() + 7);
+        // Día del mes del lunes siguiente; con nombre del mes solo si cambia respecto al lunes de esta semana (p. ej. 31 dic → 4 de enero).
+        const cuando = lunes.getMonth() === wk.lunes.getMonth() ? lunes.getDate() : lunes.getDate() + ' de ' + lunes.toLocaleDateString('es-MX', { month: 'long' });
+        kids.push(el('p', 'estoN', '¡Listo por esta semana! Los siguientes pares llegan el lunes ' + cuando + '.'));
+        const res = el('ul', 'list');
+        for (const i of semana) {
+          const m = mine(i), t = theirs(i), li = el('li', 'estoDone'); li.append(el('b', null, PARES[i][m.pick]));
+          li.append(el('small', t && t.pick === m.pick ? 'same' : null, !t ? 'Esperando a ' + pn : t.pick === m.pick ? 'Coinciden' : pn + ': ' + PARES[i][t.pick]));
+          res.append(li);
+        }
+        kids.push(res);
+      }
+      const hist = PARES.map((pair, i) => [pair, i, mine(i), theirs(i)]).filter(x => x[2] && !(semana.includes(x[1]) && !open.length)).reverse().map(([pair, i, m, t]) => {
         const li = el('li', 'estoDone'); li.append(el('b', null, pair[m.pick]));
-        if (t) { const same = m.pick === t.pick; if (same) both.push(i); li.append(el('small', same ? 'same' : null, same ? 'Coinciden' : pn + ': ' + pair[t.pick])); }
+        if (t) { const same = m.pick === t.pick; li.append(el('small', same ? 'same' : null, same ? 'Coinciden' : pn + ': ' + pair[t.pick])); }
         else li.append(el('small', null, 'Esperando a ' + pn));
         return li;
       });
       if (hist.length) { const d = el('details', 'secBox estoHist'), ul = el('ul', 'list'); d.append(el('summary', null, 'Ya contestados (' + hist.length + ')')); ul.append(...hist); d.append(ul); kids.push(d); }
       list.replaceChildren(...kids);
+      PARES.forEach((_, i) => { const m = mine(i), t = theirs(i); if (m && t && m.pick === t.pick) both.push(i); });
       const answered = PARES.filter((_, i) => mine(i) && theirs(i)).length;
       score.textContent = !answered ? 'Contesten algunos pares para ver sus coincidencias.' : both.length === answered ? '¡Coinciden en todo lo que han contestado!' : 'Coincidencias: ' + both.length + ' de ' + answered + ' contestadas por los dos';
     },
@@ -440,7 +454,30 @@ FEATURES.push((() => {
 
 // ---------- ¿Cuánto me conoces? ----------
 FEATURES.push((() => {
-  let mineBox, guessBox, score, qIn, aIn;
+  let mineBox, guessBox, score, qIn, aIn, sugBox, sugK = 0;
+  // Pregunta sugerida: una de la lista que aún no has contestado; "Otra" pasa a la siguiente.
+  const sugerida = mine => {
+    const usadas = new Set(mine.map(x => x.question)), libres = QUIZ.filter(t => !usadas.has(t));
+    if (!libres.length) return el('p', 'hint', 'Ya contestaste todas las preguntas sugeridas. Escribe las tuyas.');
+    const q = libres[sugK % libres.length], box = el('form', 'box quizSug'), i = el('input');
+    i.type = 'text'; i.maxLength = 100; i.placeholder = 'Tu respuesta'; i.setAttribute('aria-label', 'Respuesta a: ' + q); i.required = true;
+    const save = el('button', 'primary small', 'Guardar'); save.type = 'submit';
+    const otra = el('button', 'primary ghost small', 'Otra'); otra.type = 'button';
+    otra.onclick = () => { sugK++; sugBox.replaceChildren(sugerida(mine)); sugBox.querySelector('input').focus(); };
+    const row = el('div', 'row'); row.append(i, save, otra);
+    box.append(el('p', 'estoN', 'Sugerida · ' + (QUIZ.length - libres.length) + ' de ' + QUIZ.length + ' contestadas'), el('p', 'q', q), row);
+    box.onsubmit = async e => {
+      e.preventDefault(); if (!i.value.trim()) { C.toast('Escribe tu respuesta'); return; }
+      await C.busy(save, async () => {
+        const { data, error } = await insertRow('quiz_q', { question: q }).select('id').single();
+        if (error) { needs(error); return; }
+        const r = await insertRow('quiz_a', { quiz_id: data.id, answer: i.value.trim() });
+        if (r.error) { await sb.from('quiz_q').delete().eq('id', data.id); needs(r.error); return; }
+        i.value = ''; C.toast('Pregunta guardada', 'i-check'); C.refreshSoon();
+      });
+    };
+    return box;
+  };
   return {
     id: 'quiz', title: '¿Cuánto me conoces?', icon: 'i-help', tables: ['quiz_q', 'quiz_a', 'quiz_guess'],
     async load() {
@@ -465,9 +502,9 @@ FEATURES.push((() => {
           qIn.value = aIn.value = ''; C.toast('Pregunta agregada', 'i-check'); C.refreshSoon();
         });
       };
-      score = el('p', 'hint'); guessBox = el('div'); mineBox = el('div');
-      const add = el('details', 'secBox quizAdd'); add.append(el('summary', null, 'Agregar una pregunta sobre ti'), f);
-      root.append(sub('Para adivinar'), score, guessBox, add, sub('Mis preguntas'), mineBox);
+      score = el('p', 'hint'); guessBox = el('div'); mineBox = el('div'); sugBox = el('div');
+      const add = el('details', 'secBox quizAdd'); add.append(el('summary', null, 'Escribir mi propia pregunta'), f);
+      root.append(sub('Para adivinar'), score, guessBox, sub('Preguntas sobre ti'), sugBox, add, sub('Mis preguntas'), mineBox);
     },
     render({ q, a, g }) {
       const pn = (C.partner() || {}).name || 'Tu pareja';
@@ -499,6 +536,8 @@ FEATURES.push((() => {
         return ul(li(t, xBtn('Quitar pregunta: ' + x.question, async () => { if (!confirm('¿Quitar esta pregunta? También se borra lo que adivinó ' + pn + '.')) return; const { error } = await sb.from('quiz_q').delete().eq('id', x.id); if (error) fail(error); else C.refreshSoon(); })));
       }));
       if (!mine.length) mineBox.append(el('p', 'hint', 'Aún no escribes preguntas.'));
+      // No rehacer la sugerencia mientras escribes la respuesta (llegan cambios en vivo).
+      if (!sugBox.querySelector('input')?.value) sugBox.replaceChildren(sugerida(mine));
     },
   };
 })());

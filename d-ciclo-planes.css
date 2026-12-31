@@ -241,3 +241,8 @@
   #v-plans #wishPartner>li{flex-wrap:wrap;justify-content:flex-end}
   #v-plans #wishPartner>li>.t{flex:1 1 160px}
 }
+/* Días del mes anterior y siguiente: tenues, solo para ubicar. */
+#v-cycle .ck-d.otro{opacity:.38;pointer-events:none}
+/* Días en que podría terminar el periodo: una rayita abajo. */
+#v-cycle .ck-d.fin{background-image:linear-gradient(#fff,#fff);background-size:44% 2px;background-position:50% 86%;background-repeat:no-repeat}
+#v-cycle .ck-legend i.fin{background:linear-gradient(#fff,#fff) 50% 80%/80% 2px no-repeat}

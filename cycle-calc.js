@@ -6,29 +6,41 @@ export const between = (a, b) => Math.round((t(b)-t(a))/DAY);
 const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 export const LUTEAL = 13;
 // days: [{start_date, end_date}], mode: 'normal' | 'hormonal' | 'paused'
-export function predict(days, today, mode = 'normal') {
+// ec: días ('YYYY-MM-DD') con pastilla del día siguiente. El ciclo en que se tomó no entra al cálculo:
+// la pastilla mueve la ovulación y el periodo, y ese ciclo no dice cómo es su ciclo natural.
+export function predict(days, today, mode = 'normal', ec = []) {
   const d = days.filter(x => x.start_date <= today).sort((a,b) => a.start_date < b.start_date ? -1 : 1);
   if (!d.length) return null;
   const last = d[d.length-1], day = between(last.start_date, today) + 1;
-  const all = d.slice(1).map((x,i) => between(d[i].start_date, x.start_date));
+  const conAE = d.slice(1).map((x,i) => ec.some(e => e >= d[i].start_date && e < x.start_date));
+  const all = d.slice(1).map((x,i) => between(d[i].start_date, x.start_date)).filter((_, i) => !conAE[i]);
+  const aeSkipped = conAE.filter(Boolean).length;
   // Un fin anterior al inicio (dato roto) no cuenta como duración.
   const lens = d.filter(x => x.end_date && x.end_date >= x.start_date).map(x => between(x.start_date, x.end_date)+1).slice(-6);
   const plen = Math.min(10, Math.max(2, lens.length ? Math.round(median(lens)) : 5));
   const bleeding = !last.end_date && day <= Math.max(plen+3, 8);
+  // Cuándo debería terminar el periodo en curso: con 3 o más duraciones anotadas, entre la más corta y la más larga;
+  // si no, su duración típica ±1 día (sin historial: 4 a 6 días, la media clínica de FIGO 2018). Siempre es un rango.
+  const durLo = lens.length >= 3 ? Math.min(...lens) : Math.max(2, plen - 1), durHi = lens.length >= 3 ? Math.max(...lens) : plen + 1;
+  const endLo = addDays(last.start_date, durLo - 1), endHi = addDays(last.start_date, durHi - 1);
+  // FIGO 2018: más de 8 días seguidos de sangrado es prolongado.
+  const prolonged = !last.end_date && day > 8 && day <= 15;
   const gaps = all.filter(g => g >= 18 && g <= 45).slice(-6), n = gaps.length;
   const long = all.slice(-6).filter(g => g > 45 && g <= 90).length;
-  const base = { last, day, plen, bleeding, n, gaps, long, skipped: all.slice(-6).filter(g => g < 18 || g > 45) };
+  const base = { last, day, plen, bleeding, endLo, endHi, prolonged, aeSkipped, n, gaps, long, skipped: all.slice(-6).filter(g => g < 18 || g > 45) };
   const lastLen = last.end_date && last.end_date >= last.start_date ? between(last.start_date, last.end_date)+1 : plen;
   const inPeriod = day <= lastLen || bleeding;
   const none = reason => ({ ...base, predictable:false, reason, phase: inPeriod ? 'menstrual' : 'sin_datos' });
   if (mode === 'paused') return none('paused');
   if (long >= 2) return none('long');
   if (day > 60) return none('stale');
-  const len = !n ? 28 : n < 3 ? Math.round((gaps.reduce((a,b)=>a+b,0) + 28) / (n+1)) : Math.round(median(gaps));
+  // Sin ningún ciclo completo no se asume un ciclo fijo de 28 días: se centra en 31 con ±7, que cubre
+  // el rango normal de FIGO 2018 (24 a 38 días).
+  const len = !n ? 31 : n < 3 ? Math.round((gaps.reduce((a,b)=>a+b,0) + 31) / (n+1)) : Math.round(median(gaps));
   const dev = gaps.map(g => Math.abs(g-len)).sort((a,b)=>b-a);
   const spread = n >= 5 ? dev[1] : n ? dev[0] : 0;
   const floor = [5,4,3][n] ?? 2;
-  const r = Math.min(9, Math.max(floor, spread));
+  const r = !n ? 7 : Math.min(9, Math.max(floor, spread));
   const next = addDays(last.start_date, len), nextLo = addDays(next,-r), nextHi = addDays(next,r);
   const fertile = mode === 'normal';
   const ovu = fertile ? addDays(next, -LUTEAL) : null;
@@ -93,9 +105,12 @@ export function ovulation(logs, start) {
 const inCycle = (logs, a, b) => logs.filter(x => x.day >= a && x.day < b);
 const sorted = days => [...days].sort((a, b) => a.start_date < b.start_date ? -1 : 1);
 
-export function luteal(days, logs) {
+// ec: igual que en predict(); un ciclo con pastilla de emergencia no enseña ni la lútea ni el error.
+const hayAE = (ec, a, b) => ec.some(e => e >= a && e < b);
+export function luteal(days, logs, ec = []) {
   const d = sorted(days), list = [];
   for (let i = 0; i + 1 < d.length; i++) {
+    if (hayAE(ec, d[i].start_date, d[i + 1].start_date)) continue;
     const o = ovulation(inCycle(logs, d[i].start_date, d[i + 1].start_date), d[i].start_date);
     if (!o || o.method === 'moco') continue;
     const l = between(o.ovu, d[i + 1].start_date);
@@ -107,15 +122,15 @@ export function luteal(days, logs) {
   return { len, r, k };
 }
 // Errores de predicción: los guardados (método 'cal') y, si hay menos de 3, simulados con el historial.
-export function errors(days, stored = []) {
+export function errors(days, stored = [], ec = []) {
   const d = sorted(days), real = [], sim = [];
   for (let i = 1; i < d.length; i++) {
     const gap = between(d[i - 1].start_date, d[i].start_date);
-    if (gap < 18 || gap > 45) continue;
+    if (gap < 18 || gap > 45 || hayAE(ec, d[i - 1].start_date, d[i].start_date)) continue;
     const row = stored.find(p => p.method === 'cal' && p.cycle_start === d[i - 1].start_date);
     if (row) real.push({ err: between(row.next_date, d[i].start_date), hit: d[i].start_date >= row.lo && d[i].start_date <= row.hi });
     if (i >= 2) {
-      const p = predict(d.slice(0, i), d[i - 1].start_date);
+      const p = predict(d.slice(0, i), d[i - 1].start_date, 'normal', ec);
       if (p?.predictable) sim.push({ err: between(p.next, d[i].start_date), hit: d[i].start_date >= p.nextLo && d[i].start_date <= p.nextHi });
     }
   }
@@ -124,10 +139,10 @@ export function errors(days, stored = []) {
   return { n: list.length, simulated: real.length < 3, mae: Math.round(list.reduce((a, e) => a + Math.abs(e.err), 0) / list.length * 10) / 10,
     hits: list.filter(e => e.hit).length, q: trimmed(list.map(e => Math.abs(e.err))) };
 }
-export function precise(days, logs, today, mode = 'normal', stored = []) {
-  const base = predict(days, today, mode);
+export function precise(days, logs, today, mode = 'normal', stored = [], ec = []) {
+  const base = predict(days, today, mode, ec);
   if (!base || mode !== 'normal') return base && { ...base, method: 'cal' };
-  const start = base.last.start_date, lut = luteal(days, logs), acc = errors(days, stored);
+  const start = base.last.start_date, lut = luteal(days, logs, ec), acc = errors(days, stored, ec);
   const sig = ovulation(logs.filter(x => x.day >= start && x.day <= today), start);
   if (!sig && !base.predictable) return { ...base, method: 'cal', lut, acc };
   const r = sig ? lut.r + (sig.method === 'moco' ? 1 : 0) : acc ? clamp(acc.q, 2, 9) : base.r;

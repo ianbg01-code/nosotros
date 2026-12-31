@@ -17,7 +17,7 @@ const CASES = [['ella', 'cy=me&d=12'], ['ella-preciso', 'cy=me&d=20&p=1'], ['ell
       await p.tap('#tabbar [data-view=cycle]'); await shot(n);
       if (n === 'ella') {
         await p.tap('.ck-today summary'); await shot('ella-registro');
-        await p.tap('.ck-d:not([disabled])'); await shot('ella-dia');
+        await p.locator('button.ck-d:not([disabled])').first().evaluate(b => b.click()); await shot('ella-dia');
         await p.tap('[data-k=mas] > summary'); await p.tap('[data-k=imp] summary'); await shot('ella-importar');
         await p.fill('.cyc textarea[aria-label="Fechas para importar"]', '5 al 9 de marzo\n2 de abril\n30/04/2026');
         await p.click('text=Revisar fechas'); await shot('ella-importar-vista');

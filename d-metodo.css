@@ -1,0 +1,56 @@
+/* ==========================================================================
+   Métodos anticonceptivos (tarjeta dentro de la pestaña Ciclo, debajo de Intimidad).
+   Usa solo los tokens de sistema.css, igual que d-intimidad.css.
+   ========================================================================== */
+
+#metodoBody{margin-top:var(--g3)}
+#metodoBody .me-sec{padding:var(--g2);border-radius:var(--r-l);display:grid;gap:var(--g2)}
+#metodoBody .me-title{margin:0;font-size:var(--t-h3);line-height:var(--lh-snug);color:var(--ink-1)}
+#metodoBody .me-acts{display:flex;flex-wrap:wrap;gap:var(--g1);align-items:center}
+#metodoBody .me-btn{min-height:var(--g6);flex:1 1 140px;margin:0}
+#metodoBody .me-card{padding:var(--g2);border-radius:var(--r-m);background:var(--v0-bg);border:1px solid var(--v0-line);display:grid;gap:var(--g1)}
+#metodoBody .me-k{margin:0;font-size:var(--t-cap);line-height:var(--lh-body);color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
+#metodoBody .me-lead{margin:0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-1)}
+#metodoBody .me-meta{margin:0;font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#metodoBody .me-list{margin:0;padding-left:var(--g2);display:grid;gap:var(--g-half);font-size:var(--t-meta);line-height:var(--lh-body);color:var(--ink-2)}
+#metodoBody .me-rows{list-style:none;padding:0;margin:0}
+#metodoBody .me-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--g1);padding:var(--g1) 0;border-top:1px solid var(--v0-line)}
+#metodoBody .me-info{flex:1 1 180px;display:grid;gap:var(--g-half);min-width:0;font-size:var(--t-body)}
+#metodoBody .me-info b{font-weight:600;color:var(--ink-1)}
+#metodoBody .me-btn-sm{min-height:var(--g6);min-width:44px;padding:0 var(--g1);margin:0;border-radius:var(--r-s);border:1px solid var(--v1-line);background:var(--v0-bg);color:var(--ink-1);font:inherit;font-size:var(--t-meta);cursor:pointer}
+#metodoBody .me-btn-sm.link{border-color:transparent;background:none}
+#metodoBody .me-danger{color:#ffb3b3}
+#metodoBody .me-aviso{margin:0}
+
+/* ---------- formulario ---------- */
+#metodoBody .me-form{grid-template-columns:minmax(0,1fr);display:grid;gap:var(--g2);padding:var(--g2);border-radius:var(--r-m);background:var(--v1-bg);border:1px solid var(--v1-line);box-shadow:var(--v-hi)}
+#metodoBody .me-field{min-width:0;display:grid;gap:var(--g-half)}
+#metodoBody .me-lab{font-size:var(--t-meta);color:var(--ink-2)}
+#metodoBody .me-in{width:100%;min-height:var(--g6);box-sizing:border-box;padding:0 var(--g1);border-radius:var(--r-s);border:1px solid var(--v1-line);background:rgba(255,255,255,.06);color:var(--ink-1);font:inherit;font-size:var(--t-body);color-scheme:dark;-webkit-appearance:none;appearance:none;min-width:0;display:block;max-width:100%}
+#metodoBody .me-fs{border:0;margin:0;padding:0;display:grid;gap:var(--g1);min-width:0}
+#metodoBody .me-fs legend{padding:0;margin-bottom:var(--g-half)}
+#metodoBody .me-chips{display:flex;flex-wrap:wrap;gap:var(--g1)}
+#metodoBody .me-chip{min-height:var(--g6);min-width:44px;padding:0 var(--g2);border-radius:var(--r-pill);border:1px solid var(--v1-line);background:var(--v0-bg);color:var(--ink-2);font:inherit;font-size:var(--t-meta);cursor:pointer}
+#metodoBody .me-chip[aria-pressed="true"]{background:rgba(255,255,255,.18);color:var(--ink-1);border-color:rgba(255,255,255,.45);box-shadow:var(--v-hi)}
+#metodoBody :is(button,input,summary):focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---------- plegables ---------- */
+#metodoBody .me-fold{border-top:1px solid var(--v0-line);padding-top:var(--g1);min-width:0}
+#metodoBody .me-fold>summary{min-height:var(--g6);display:flex;align-items:center;gap:var(--g1);font-size:var(--t-meta);color:var(--ink-2);cursor:pointer;list-style:none}
+#metodoBody .me-fold>summary::-webkit-details-marker{display:none}
+#metodoBody .me-fold>summary::after{content:'›';margin-left:auto;font-size:var(--t-lead);transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+#metodoBody .me-fold[open]>summary::after{transform:rotate(90deg)}
+
+/* Entrada suave del formulario: solo transform y opacity; sin movimiento si el sistema lo pide. */
+@media (prefers-reduced-motion: no-preference){
+  #metodoBody .me-form{animation:meIn 260ms cubic-bezier(0.23,1,0.32,1) both}
+}
+@keyframes meIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion: reduce){
+  #metodoBody .me-fold>summary::after{transition:none}
+}
+
+@media (hover:hover) and (pointer:fine){
+  #metodoBody .me-chip:hover{border-color:rgba(255,255,255,.36)}
+}

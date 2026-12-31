@@ -5,6 +5,8 @@ import * as T from './tools.js';
 import * as Y from './cycle.js';
 import * as K from './cuidado.js';
 import * as H from './hoy.js';
+import * as IM from './intimidad.js';
+import * as ME_ from './metodo.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -180,7 +182,7 @@ async function loadAll() {
   // Si la racha falla, se conserva la que ya se mostraba (no se pone 0 por un error de red).
   if (!st.error) S.streak = st.data || 0;
   S.me = S.members.find(m => m.user_id === S.user.id) || S.me;
-  await Promise.all([X.load(), T.load(), Y.load(), K.load()]);
+  await Promise.all([X.load(), T.load(), Y.load(), K.load(), IM.load(), ME_.load()]);
 }
 let refreshTimer;
 // Una sola carga a la vez: si llega otro cambio mientras carga, se vuelve a cargar al terminar (sin pisar datos nuevos con viejos).
@@ -206,7 +208,7 @@ async function subscribe() {
   S.channel = ch;
   // schema13 sacó estas del "en vivo" (al borrar revelaban datos): el ciclo llega por cycle_settings.
   const SIN_VIVO = ['cycle_logs', 'cycle_predictions', 'wish_bought'];
-  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES].filter(t => !SIN_VIVO.includes(t))) ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
+  for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES, ...IM.TABLES, ...ME_.TABLES].filter(t => !SIN_VIVO.includes(t))) ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
   ch.subscribe(status => {
     // Un canal ya reemplazado o quitado no debe disparar reconexiones.
@@ -426,7 +428,7 @@ function renderSettings() {
   $('inviteBox').hidden = S.members.length >= 2;
   renderPushState();
 }
-function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); K.render(); renderAccesos(); H.render(); } // accesos otra vez: la tarjeta de vales se llena en K.render y no se repite ahí
+function renderAll() { renderHero(); renderMoods(); renderFeed(); renderPhrases(); renderEvents(); renderSettings(); renderPicker(); renderInicioNuevo(); X.render(); T.render(); Y.render(); IM.render(); ME_.render(); K.render(); renderAccesos(); H.render(); } // accesos otra vez: la tarjeta de vales se llena en K.render y no se repite ahí
 
 // ---------- selector de ánimo ----------
 function buildPicker() {
@@ -798,7 +800,7 @@ $('retry').onclick = () => boot();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; renderPushNudge(); }).catch(() => {});
 buildPicker(); renderPings();
 const CTX = { TITLES, sb, S, $, el, toast, busy, errText, openSheet, closeSheet, notify, refreshSoon, nameOf, partner, parseDay, fmtDay, today0, daysTo, plural, ago, X_ICON, nextOcc, milestones, showView: v => go(v), placePill: () => X.placePill() };
-X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX); H.setup(CTX);
+X.setup(CTX); T.setup(CTX); Y.setup(CTX); K.setup(CTX); H.setup(CTX); IM.setup(CTX); ME_.setup(CTX);
 // Fijos: los campos que ya existen al arrancar (los de Ajustes no, porque el repintado los rellena).
 document.querySelectorAll('#sheet .panel:not(#p-settings) :is(input, textarea), #shopText').forEach(i => { i.dataset.fijo = '1'; });
 // Supabase repite SIGNED_IN al volver a la app; solo se arranca de nuevo si cambió la persona (antes recargaba todo con spinner).
