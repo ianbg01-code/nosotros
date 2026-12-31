@@ -1,7 +1,7 @@
 // Pruebas de la lógica pura de intimidad-content.js (sin dependencias).
 // Uso: node pruebas/intimidad-content.mjs
 import {
-  notasVentana, ventanas, despuesAE, pruebaSugerida, resumen, riesgo, FUENTES, AVISO, AE, PROTECCION, SIN_PROTECCION
+  notasVentana, ventanas, despuesAE, despuesAEPorDia, DIAS_AVISO, pruebaSugerida, resumen, riesgo, FUENTES, AVISO, AE, PROTECCION, SIN_PROTECCION
 } from '../intimidad-content.js';
 
 let fallos = 0;
@@ -171,6 +171,36 @@ caso('pruebaSugerida: sin ciclo visible no afirma que el periodo falta', () => {
 
 caso('pruebaSugerida: no insiste con relaciones de hace meses', () => {
   afirma(pruebaSugerida([rel(33, '2026-01-01')], [], [], diasDespues('2026-01-01', 200)) === null);
+});
+
+// Tarjeta "Después de la pastilla" por ventana de días (día 0-10 completa; 11-35 corta; después nada).
+// Documento de referencia: L1331-1333 (urgencias 3–5 semanas tras AE) y L748-749 (prueba si hay retraso >7 días o 3 semanas).
+const ecHoy = { id: 50, taken_at: new Date(2026, 11, 1, 12).toISOString(), kind: 'levonorgestrel', vomited: false, taken_by: 'u1' };
+caso('despuesAEPorDia: día 0 y 10 muestran la tarjeta completa', () => {
+  const completa = despuesAE(ecHoy, new Date(), true);
+  for (const d of [0, 10]) {
+    const c = despuesAEPorDia(ecHoy, new Date(), true, d, false);
+    afirma(c && c.puntos.length === completa.puntos.length && !c.corta, `día ${d}: debía ser completa, es ${JSON.stringify(c)}`);
+  }
+});
+caso('despuesAEPorDia: día 11 a 35 muestran versión corta con urgencias', () => {
+  for (const d of [11, 20, DIAS_AVISO]) {
+    const c = despuesAEPorDia(ecHoy, new Date(), true, d, false);
+    afirma(c && c.corta === true && c.puntos.length === 1, `día ${d}: debía ser corta de 1 punto, es ${JSON.stringify(c)}`);
+    afirma(/urgencias/.test(c.puntos[0]) && /3 a 5 semanas/.test(c.puntos[0]), `día ${d}: falta el aviso de urgencias`);
+  }
+});
+caso('despuesAEPorDia: versión corta agrega la prueba solo si aplica', () => {
+  const c = despuesAEPorDia(ecHoy, new Date(), true, 15, true);
+  afirma(c.puntos.length === 2 && /prueba de embarazo/.test(c.puntos[0]) && /urgencias/.test(c.puntos[1]), JSON.stringify(c.puntos));
+  const sin = despuesAEPorDia(ecHoy, new Date(), true, 15, false);
+  afirma(!sin.puntos.some(p => /prueba de embarazo/.test(p)), 'sin aplicar, no debe salir la prueba');
+});
+caso('despuesAEPorDia: día 36 o más, negativo o sin AE no muestra nada', () => {
+  afirma(despuesAEPorDia(ecHoy, new Date(), true, DIAS_AVISO + 1, true) === null, 'día 36 debía ser null');
+  afirma(despuesAEPorDia(ecHoy, new Date(), true, -1, true) === null, 'día negativo debía ser null');
+  afirma(despuesAEPorDia(null, new Date(), true, 3, true) === null, 'sin AE debía ser null');
+  afirma(despuesAEPorDia(ecHoy, new Date(), true, NaN, true) === null, 'días NaN debía ser null');
 });
 
 console.log(fallos === 0 ? '\nTodo ok.' : `\n${fallos} caso(s) fallaron.`);

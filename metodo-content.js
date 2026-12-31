@@ -152,7 +152,7 @@ export function resumenPareja(rows, hoy) {
 export function proteccionDe(rows, hoy) {
   const act = activos(rows, hoy).map(r => r.method);
   if (act.includes('condon')) return 'condon';
+  if (act.includes('diu_cobre') || act.includes('diu_hormonal')) return 'diu'; // antes que hormonal: el DIU hormonal es DIU
   if (act.some(m => METODOS[m]?.hormonal)) return 'hormonal';
-  if (act.includes('diu_cobre') || act.includes('diu_hormonal')) return 'diu';
   return null;
 }

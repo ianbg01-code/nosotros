@@ -52,6 +52,7 @@ caso('proteccionDe: condón gana; hormonal después; DIU al final; null si nada'
   afirma(proteccionDe([m('implante'), m('condon')], HOY) === 'condon', 'condón primero');
   afirma(proteccionDe([m('implante')], HOY) === 'hormonal', 'hormonal');
   afirma(proteccionDe([m('diu_cobre')], HOY) === 'diu', 'diu');
+  afirma(proteccionDe([m('diu_hormonal')], HOY) === 'diu', 'DIU hormonal cuenta como DIU');
   afirma(proteccionDe([m('vasectomia')], HOY) === null, 'null');
 });
 

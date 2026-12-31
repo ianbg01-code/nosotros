@@ -53,6 +53,13 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - Planes: segmentos Juntos (con "Ruleta e ideas" plegada) · Fechas (próxima vez + calendario) · Lista · Deseos. `data-plan="<pane>"` abre Planes en ese segmento. "Lo que nos gusta" es la hoja `likes` en Más › Cuidarnos.
 - Esto o aquello cambia cada lunes: 4 pares de la semana (`semanaPares` en `ideas.js`; no reordenar `PARES`, se guarda por índice), uno a la vez. Quiz: pregunta sugerida (`QUIZ`) arriba con "Otra", el formulario propio plegado; Manual y Quiz ponen lo de la pareja primero.
 
+## Contenido nuevo en cada revisión (pedido del usuario)
+En cada revisión de seguridad o auditoría, renueva el contenido de juegos y frases:
+- **Esto o aquello** (`PARES` en `ideas.js`): mira en qué semana va `semanaPares(hoy)`. Si quedan menos de 8 semanas antes de que el ciclo vuelva a empezar, agrega pares nuevos y distintos AL FINAL. Nunca borres ni reordenes, porque las respuestas se guardan por índice. Lo viejo se retira sacándolo de la rotación (lista de índices retirados), no borrándolo, para que el historial siga leyéndose.
+- **Quiz** (`QUIZ`), **reto** (`RETOS`), **pregunta del día**, y mensajes y planes de pareja en `cycle-content.js`: agrega unos 20 nuevos que no repitan los existentes y retira los más gastados de la rotación. Las preguntas que la pareja ya respondió se quedan con su respuesta.
+- No se puede ver qué respondió la pareja (no hay acceso a sus datos): "terminado" se decide por las semanas de la rotación.
+- Textos cálidos, sin nada explícito ni que culpe al ciclo. Corre `pruebas/juegos-ui.js` y `pruebas/mejoras1.js`.
+
 ## Reglas (no romper)
 - **Llaves y contraseñas:** nunca pedir ni manejar la llave `service_role`/secret, la contraseña de la base de datos, la llave privada VAPID ni el CRON_SECRET. El usuario las pone en Supabase Secrets.
 - **Datos personales:** no mandar datos del usuario a servicios externos.

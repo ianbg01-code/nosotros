@@ -3,7 +3,7 @@
 import { TIME_ZONE } from './config.js';
 import { isMissing } from './cuidado2.js';
 import { holder } from './cycle.js';
-import { METODOS, AVISO, activos, modoSugerido, resumenPareja, proteccionDe } from './metodo-content.js';
+import { METODOS, MODO, AVISO, activos, modoSugerido, resumenPareja, proteccionDe } from './metodo-content.js';
 
 export const TABLES = ['contraception'];
 let C, sb, S, $, el;
@@ -18,7 +18,7 @@ const AVISO_BORRAR = '¿Borrar este método? Se quita del registro. No se puede 
 
 // Estado. El borrador del formulario sobrevive a los redibujos en vivo.
 const blank = () => ({ about: 'me', para: 'ella', method: null, since: '', note: '' });
-const st = { rows: [], miss: false, form: false, draft: blank(), focus: null, histOpen: false };
+const st = { rows: [], miss: false, form: false, draft: blank(), focus: null, histOpen: false, detOpen: new Set() };
 const partner = () => (C.partner() || null);
 const isRlsErr = e => /row-level security|42501|violates/i.test(((e && e.code) || '') + ' ' + ((e && e.message) || ''));
 const needs = e => isMissing(e) ? C.toast(MISSING) : isRlsErr(e) ? C.toast(RLS_MSG) : C.toast(C.errText(e));
@@ -42,8 +42,8 @@ export function sugerencia() {
 }
 
 // Protección para preseleccionar al anotar una relación: 'condon' | 'hormonal' | 'diu' | null.
-export function proteccionPorDefecto() {
-  return proteccionDe(visiblesDePareja(), hoy());
+export function proteccionPorDefecto(dia) {
+  return proteccionDe(visiblesDePareja(), dia || hoy()); // el método que había ese día, no el de hoy
 }
 
 export function render() {
@@ -82,6 +82,7 @@ function build(box) {
   }
   card.append(el('p', 'hint me-aviso', AVISO));
   box.append(card);
+  box.append(el('p', 'hint me-fuente', 'Cifras del documento de referencia (sección 7); el uso típico es una estimación.'));
 }
 
 // Tarjeta de los métodos activos de una persona.
@@ -103,6 +104,7 @@ function methodRow(r, esPareja) {
   if (esPareja) meta.push(r.added_by === ME() ? 'lo anotaste tú' : 'lo anotó ' + (C.nameOf(r.added_by) || 'tu pareja'));
   info.append(el('span', 'me-meta', meta.join(' · ')));
   if (r.note) info.append(el('span', 'me-meta', r.note));
+  info.append(detalles(r));
   li.append(info);
   const mio = r.about === ME() || r.added_by === ME();
   if (mio) {
@@ -114,6 +116,35 @@ function methodRow(r, esPareja) {
     li.append(acts);
   }
   return li;
+}
+
+// "Ver detalles" de un método activo: cifras del documento, ITS, efecto en el calendario y notas.
+// Una cifra null no muestra su línea. Lo abierto se recuerda entre redibujos.
+function detalles(r) {
+  const m = METODOS[r.method];
+  const d = el('details', 'me-det');
+  d.open = st.detOpen.has(r.id);
+  d.ontoggle = () => { if (d.open) st.detOpen.add(r.id); else st.detOpen.delete(r.id); };
+  const sm = el('summary', null, 'Ver detalles'); sm.dataset.fk = 'det-' + r.id;
+  sm.setAttribute('aria-label', 'Ver detalles de ' + (m?.nombre || r.method)); // distinguibles con lector de pantalla
+  d.append(sm);
+  if (!m) return d;
+  const body = el('div', 'me-det-body');
+  const partes = [];
+  if (m.fallaPerfecto != null) partes.push('uso perfecto ' + m.fallaPerfecto);
+  if (m.fallaTipico != null) partes.push('uso típico ' + m.fallaTipico + (m.estimacionTipico ? ' (estimado)' : ''));
+  if (partes.length) body.append(el('p', 'me-det-p', 'Embarazos en el primer año: ' + partes.join(' · ')));
+  if (r.method !== 'otro') { // de "Otro" no se sabe nada: no se afirma si protege ni qué hace en el calendario
+    body.append(el('p', 'me-det-p', 'Protege de infecciones de transmisión sexual: ' + (m.protegeITS ? 'sí' : 'no')));
+    body.append(el('p', 'me-det-p', 'En el calendario: ' + (m.modoCalendario === MODO.HORMONAL ? 'la ventana fértil no aplica.' : 'el calendario sigue su ciclo.')));
+  }
+  if (m.notas?.length) {
+    const ul = el('ul', 'me-det-list');
+    for (const n of m.notas) ul.append(el('li', null, n));
+    body.append(ul);
+  }
+  d.append(body);
+  return d;
 }
 
 // Sugerencia para la dueña del ciclo cuando lo mira ella y tiene un método hormonal activo.

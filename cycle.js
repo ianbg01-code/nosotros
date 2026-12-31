@@ -1,7 +1,7 @@
 // Calendario del ciclo: sección principal. Ella registra; la app estima con su historial
 // (y, si quiere, con temperatura/LH/moco). Su pareja solo lo ve si ella activa "Compartir".
 import { TIME_ZONE } from './config.js';
-import { predict, precise, addDays, between } from './cycle-calc.js';
+import { predict, precise, addDays, between, faseRetraso } from './cycle-calc.js';
 import { CONTENT, HELP_TIPS, SYM_TIPS, SIGNALS, PRECISE_TEXT } from './cycle-content.js';
 import { marks as intimMarks, ecDays, dayBlock as intimDay } from './intimidad.js';
 
@@ -36,6 +36,8 @@ const PHASES = {
   lutea: { name: 'Fase lútea', color: '#c7a6ff' },
   premenstrual: { name: 'Antes del periodo', color: '#ffb37a' },
   tarde: { name: 'Retraso', color: '#ffd36b' },
+  // Retraso dentro de 7 días con pastilla de emergencia: neutro, sin rojo ni alerta.
+  pastilla: { name: 'Tras la pastilla', color: '#b9b4cc' },
   normal: { name: 'Entre periodos', color: '#8fb8ff' },
   sin_datos: { name: 'Sin estimación', color: '#b9b4cc' },
 };
@@ -104,7 +106,7 @@ function model(owner) {
     const sig = m && m.predictable && mode === 'normal' && S.cycle.preds.find(p => p.user_id === owner && p.cycle_start === m.last.start_date && p.method !== 'cal');
     if (sig) {
       const next = sig.next_date, ovu = sig.ovu || addDays(next, -13);
-      const phase = today > sig.hi ? 'tarde' : m.phase === 'menstrual' ? 'menstrual' : between(today, next) <= 5 ? 'premenstrual' : today > ovu ? 'lutea' : today >= addDays(ovu, -5) ? 'fertil' : 'folicular';
+      const phase = today > sig.hi ? faseRetraso(m.aeEnCiclo, Math.max(0, between(next, today))) : m.phase === 'menstrual' ? 'menstrual' : between(today, next) <= 5 ? 'premenstrual' : today > ovu ? 'lutea' : today >= addDays(ovu, -5) ? 'fertil' : 'folicular';
       m = { ...m, method: sig.method, next, nextLo: sig.lo, nextHi: sig.hi, r: between(next, sig.hi), ovu, fertA: addDays(ovu, -5), fertB: ovu, wideA: addDays(ovu, -5), wideB: addDays(ovu, 1), phase, late: Math.max(0, between(next, today)) };
     }
   }
@@ -162,6 +164,9 @@ function nextText(m, mine) {
     if (m.reason === 'stale') return 'Hace más de 60 días del último inicio anotado';
     return 'Sin estimación por ahora';
   }
+  if (m.phase === 'pastilla') return 'La pastilla de emergencia puede mover el periodo unos días';
+  // Más de 7 días de retraso después de una pastilla: se sugiere la prueba, sin alarma.
+  if (m.phase === 'tarde' && m.aeEnCiclo) return 'Se retrasó más de 7 días después de la pastilla: conviene una prueba de embarazo';
   if (m.phase === 'tarde') return su + ' se esperaba ' + range(m.nextLo, m.nextHi) + ' · ' + C.plural(m.late, 'día', 'días') + ' de retraso';
   if (m.today >= m.nextLo) return su + ' puede llegar estos días · ' + range(m.nextLo, m.nextHi);
   return (mine ? 'Periodo' : su) + ' en ' + C.plural(between(m.today, m.next), 'día', 'días') + ' · ' + range(m.nextLo, m.nextHi);
@@ -285,7 +290,8 @@ function dayInfo(m, mine) {
       const len = m.len || between(m.last.start_date, m.next), c = addDays(m.next, k * len), r = Math.min(9, m.r + k);
       for (let i = -r; i <= r; i++) { const d = addDays(c, i); if (d > m.today) rng.add(d); }
       for (let i = 0; i < m.plen; i++) { const d = addDays(c, i); if (d > m.today) est.add(d); }
-      if (addDays(c, m.plen - 1) > m.today) fin.add(addDays(c, m.plen - 1));
+      // Podría terminar: todo el rango de duraciones (del periodo más corto al más largo), solo días futuros.
+      for (let i = m.durLo; i <= m.durHi; i++) { const d = addDays(c, i - 1); if (d > m.today) fin.add(d); }
       if (m.ovu) {
         const o = addDays(m.ovu, k * len); ovu.add(o); for (let i = -5; i <= 0; i++) fert.add(addDays(o, i));
         // Rango amplio: por la incertidumbre, estos días tampoco se pueden descartar.
@@ -873,17 +879,20 @@ function settingsBox() {
     }
     const wipe = el('button', 'link danger', 'Borrar todo mi calendario'); wipe.type = 'button';
     wipe.onclick = async () => {
-      if (!confirm('¿Borrar todas tus fechas, registros y ajustes del ciclo? No se puede deshacer.')) return;
+      if (!confirm('¿Borrar todo tu calendario? Se borran tus fechas, registros y ajustes del ciclo, las pastillas de emergencia que tomaste y tus métodos anticonceptivos. Las pastillas que tomó tu pareja se quedan, y las relaciones tampoco se borran porque son de los dos. No se puede deshacer.')) return;
       const rs = await Promise.all([
         sb.from('cycle_days').delete().eq('user_id', ME()),
         sb.from('cycle_logs').delete().eq('user_id', ME()),
         sb.from('cycle_predictions').delete().eq('user_id', ME()),
+        // Pastillas de emergencia que tomaste tú (ec_doses) y tus métodos anticonceptivos (contraception): cada quien borra lo suyo.
+        sb.from('ec_doses').delete().eq('taken_by', ME()),
+        sb.from('contraception').delete().eq('about', ME()),
       ]);
       // Se intenta borrar todo aunque la carga haya fallado; solo se perdona la tabla que no existe.
       rs.forEach(r => { if (r.error && /does not exist|schema cache|Could not find/i.test(r.error.message || '')) r.error = null; });
       const r2 = await sb.from('cycle_settings').delete().eq('user_id', ME());
       const err = rs.find(r => r.error)?.error || r2.error;
-      if (err) fail(err); else { C.toast('Calendario borrado', 'i-check'); ui.month = ui.sel = ui.imp = ui.undo = null; ui.impText = ''; ui.own = false; await load(); render(); view(); }
+      if (err) fail(err); else { C.toast('Calendario borrado', 'i-check'); ui.month = ui.sel = ui.imp = ui.undo = null; ui.impText = ''; ui.own = false; await load(); render(); view(); C.refreshSoon(); }
     };
     b.append(wipe);
   });

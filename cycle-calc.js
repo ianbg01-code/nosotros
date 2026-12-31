@@ -5,6 +5,10 @@ export const addDays = (s, n) => new Date(t(s) + n*DAY).toISOString().slice(0,10
 export const between = (a, b) => Math.round((t(b)-t(a))/DAY);
 const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 export const LUTEAL = 13;
+// Retraso con pastilla de emergencia (CICLO_PERTURBADO_AE, documento de referencia 6.2 regla 3, ~L736-749):
+// el levonorgestrel suele adelantar ~1 día y el ulipristal retrasa +1 a +2 días. Hasta 7 días de retraso se
+// dice con calma y no es alerta; más de 7 días: prueba de embarazo (~L1368-1371: suspender alertas de retraso <7 días).
+export const faseRetraso = (aeEnCiclo, late) => aeEnCiclo && late <= 7 ? 'pastilla' : 'tarde';
 // days: [{start_date, end_date}], mode: 'normal' | 'hormonal' | 'paused'
 // ec: días ('YYYY-MM-DD') con pastilla del día siguiente. El ciclo en que se tomó no entra al cálculo:
 // la pastilla mueve la ovulación y el periodo, y ese ciclo no dice cómo es su ciclo natural.
@@ -27,7 +31,9 @@ export function predict(days, today, mode = 'normal', ec = []) {
   const prolonged = !last.end_date && day > 8 && day <= 15;
   const gaps = all.filter(g => g >= 18 && g <= 45).slice(-6), n = gaps.length;
   const long = all.slice(-6).filter(g => g > 45 && g <= 90).length;
-  const base = { last, day, plen, bleeding, endLo, endHi, prolonged, aeSkipped, n, gaps, long, skipped: all.slice(-6).filter(g => g < 18 || g > 45) };
+  // Duración de cada periodo futuro estimado (mismo rango que endLo/endHi): cada uno puede terminar en cualquier día de ese rango.
+  const aeEnCiclo = ec.some(e => e >= last.start_date);
+  const base = { last, day, plen, bleeding, endLo, endHi, durLo, durHi, prolonged, aeSkipped, aeEnCiclo, n, gaps, long, skipped: all.slice(-6).filter(g => g < 18 || g > 45) };
   const lastLen = last.end_date && last.end_date >= last.start_date ? between(last.start_date, last.end_date)+1 : plen;
   const inPeriod = day <= lastLen || bleeding;
   const none = reason => ({ ...base, predictable:false, reason, phase: inPeriod ? 'menstrual' : 'sin_datos' });
@@ -50,7 +56,7 @@ export function predict(days, today, mode = 'normal', ec = []) {
   const irregular = n >= 3 && (Math.max(...gaps)-Math.min(...gaps) > 7 || gaps.some(g => g < 21 || g > 35));
   const late = Math.max(0, between(next, today));
   let phase;
-  if (today > nextHi) phase = 'tarde';
+  if (today > nextHi) phase = faseRetraso(aeEnCiclo, late);
   else if (inPeriod) phase = 'menstrual';
   else if (between(today, next) <= 5) phase = 'premenstrual';
   else if (fertile && today >= fertA && today <= fertB) phase = 'fertil';
@@ -149,13 +155,13 @@ export function precise(days, logs, today, mode = 'normal', stored = [], ec = []
   const next = sig ? addDays(sig.ovu, lut.len) : base.next;
   const ovu = sig ? sig.ovu : addDays(next, -lut.len);
   const nextLo = addDays(next, -r), nextHi = addDays(next, r);
-  const inPeriod = base.phase === 'menstrual';
-  const phase = today > nextHi ? 'tarde' : inPeriod ? 'menstrual' : between(today, next) <= 5 ? 'premenstrual'
+  const inPeriod = base.phase === 'menstrual', late = Math.max(0, between(next, today));
+  const phase = today > nextHi ? faseRetraso(base.aeEnCiclo, late) : inPeriod ? 'menstrual' : between(today, next) <= 5 ? 'premenstrual'
     : sig && today > ovu ? 'lutea' : today >= addDays(ovu, -5) && today <= ovu ? 'fertil' : today < ovu ? 'folicular' : 'lutea';
   const confidence = sig?.confirmed ? (lut.k >= 3 && r <= 2 ? 'alta' : 'media')
     : sig ? 'media' : base.n >= 6 && r <= 2 ? 'alta' : base.n >= 3 && r <= 4 ? 'media' : 'baja';
   const highDays = sig?.shift ? between(sig.shift.first, today) + 1 : 0;
   return { ...base, predictable: true, method: sig?.method || 'cal', confirmed: !!sig?.confirmed, sig, lut, acc, r, next, nextLo, nextHi, ovu,
     fertA: addDays(ovu, -5), fertB: ovu, wideA: sig ? addDays(ovu, -5) : addDays(ovu, -5 - r), wideB: sig ? addDays(ovu, 1) : addDays(ovu, r),
-    confidence, phase, late: Math.max(0, between(next, today)), askTest: highDays >= 18 && today > next };
+    confidence, phase, late, askTest: highDays >= 18 && today > next };
 }

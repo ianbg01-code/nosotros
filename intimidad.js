@@ -3,7 +3,8 @@
 import { TIME_ZONE } from './config.js';
 import { isMissing } from './cuidado2.js';
 import { fertileOn, startDays, holder } from './cycle.js';
-import { SIN_PROTECCION, PROTECCION, AE, ventanas, notasVentana, despuesAE, pruebaSugerida, resumen, riesgo, FUENTES, AVISO } from './intimidad-content.js';
+import { proteccionPorDefecto } from './metodo.js';
+import { SIN_PROTECCION, PROTECCION, AE, ventanas, notasVentana, despuesAEPorDia, pruebaSugerida, resumen, riesgo, FUENTES, AVISO } from './intimidad-content.js';
 
 // ec_doses no va en realtime (al borrar revelaría la llave): sus cambios llegan por cycle_settings, que el trigger actualiza.
 export const TABLES = ['intimacy'];
@@ -11,18 +12,21 @@ let C, sb, S, $, el;
 const MISSING = 'Esta parte aún se está preparando. Vuelve en un ratito.';
 const PROT_KEYS = ['condon', 'hormonal', 'diu', 'interrumpido', 'ninguna', 'otro', 'nose'];
 const AE_KEYS = ['levonorgestrel', 'ulipristal', 'otra', 'nose'];
-const H = 3600e3;
 const pad = n => String(n).padStart(2, '0');
 // "Hoy" en la zona de la app (igual que el resto).
 const DAYF = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE });
 const hoy = () => DAYF.format(new Date());
 const diaDe = iso => DAYF.format(new Date(iso));
+const diasEntre = iso => Math.round((Date.parse(hoy() + 'T00:00:00Z') - Date.parse(diaDe(iso) + 'T00:00:00Z')) / 864e5); // días calendario en la zona de la app
 const shift = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const niceD = s => new Date(s + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 const niceHora = iso => new Date(iso).toLocaleString('es-MX', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const horas = n => n < 1 ? 'menos de 1 h' : Math.round(n) + ' h';
-const blankDraft = () => ({ day: '', prot: 'nose', falla: false, note: '', at: '', kind: 'levonorgestrel', link: '', vomit: false, by: '' });
+// prot null = todavía no ha elegido: se preselecciona según el método activo (metodo.js) o 'No sé'.
+const blankDraft = () => ({ day: '', prot: null, falla: false, note: '', at: '', kind: 'levonorgestrel', link: '', vomit: false, by: '' });
+// Protección sugerida por el método activo, o 'nose'. Si metodo.js aún no carga, no pasa nada.
+const protDefecto = dia => { try { return proteccionPorDefecto(dia) || 'nose'; } catch { return 'nose'; } };
 const AVISO_BORRAR = 'Se borran las relaciones que anotaron los dos y las pastillas que tú anotaste o tomaste.';
 
 // Estado de la sección. El borrador de los formularios sobrevive a cada redibujo (cambios en vivo).
@@ -115,9 +119,11 @@ function build(box) {
 
   // Tarjetas derivadas: ventana abierta, qué esperar, prueba sugerida.
   for (const v of ventanas(st.rels, st.ecs, now)) { const c = winCard(v); if (c) card.append(c); }
-  const ultima = st.ecs[0];
-  if (ultima && now - new Date(ultima.taken_at) < 10 * 24 * H) card.append(afterCard(despuesAE(ultima, now, ultima.taken_by === ME())));
   const pr = pruebaSugerida(st.rels, st.ecs, startDays(), now, null, holder() === ME());
+  // "Después de la pastilla": completa hasta el día 10, corta del 11 al 35 (intimidad-content.js).
+  const ultima = st.ecs[0];
+  const despues = ultima && despuesAEPorDia(ultima, now, ultima.taken_by === ME(), diasEntre(ultima.taken_at), false); // la prueba ya tiene su propia tarjeta (pruebaSugerida): no repetirla
+  if (despues) card.append(afterCard(despues));
   if (pr) { const c = el('section', 'im-card'); c.append(el('p', 'im-lead', pr.texto), el('p', 'im-meta', 'Desde el ' + niceD(pr.desde))); card.append(c); }
 
   if (st.rels.length || st.ecs.length) card.append(history(now));
@@ -255,12 +261,14 @@ function relForm() {
   const f = el('form', 'im-form'); f.setAttribute('aria-label', 'Anotar relación');
   f.onsubmit = e => { e.preventDefault(); if (!submit.getAttribute('aria-busy')) saveRel(submit); };
   const submit = el('button', 'primary im-btn', 'Guardar relación'); submit.type = 'submit'; submit.dataset.fk = 'save-rel';
-  f.append(field('Fecha', 'date', d.day, 'rel-day', v => d.day = v, { min: '2000-01-01', max: hoy() }));
+  // Al cambiar la fecha puede cambiar la preselección: se redibuja para que lo marcado sea lo que se guarda.
+  f.append(field('Fecha', 'date', d.day, 'rel-day', v => d.day = v, { min: '2000-01-01', max: hoy(), onchange: () => { if (d.prot == null && protDefecto(d.day) !== pre) paint(); } }));
   const fs = el('fieldset', 'im-fs'); fs.append(el('legend', 'im-lab', '¿Qué protección hubo?'));
   const chips = el('div', 'im-chips');
-  for (const k of PROT_KEYS) chips.append(chip(PROTECCION[k], d.prot === k, () => { d.prot = k; if (k !== 'condon') d.falla = false; }, 'prot-' + k));
+  const pre = d.prot ?? protDefecto(d.day);
+  for (const k of PROT_KEYS) chips.append(chip(PROTECCION[k], pre === k, () => { d.prot = k; if (k !== 'condon') d.falla = false; }, 'prot-' + k));
   fs.append(chips);
-  if (d.prot === 'condon') {
+  if (pre === 'condon') {
     const l = el('label', 'im-check'), c = el('input'); c.type = 'checkbox'; c.checked = d.falla; c.dataset.fk = 'rel-falla';
     c.onchange = () => { d.falla = c.checked; };
     l.append(c, document.createTextNode(' Se rompió o se salió'));
@@ -278,8 +286,9 @@ function relForm() {
 async function saveRel(btn) {
   const d = st.draft;
   if (!d.day || d.day > hoy() || d.day < '2000-01-01') { C.toast('Revisa la fecha'); return; }
-  const falla = d.prot === 'condon' && d.falla;
-  const protection = falla ? 'ninguna' : d.prot;
+  const prot = d.prot ?? protDefecto(d.day);
+  const falla = prot === 'condon' && d.falla;
+  const protection = falla ? 'ninguna' : prot;
   let note = d.note.trim();
   if (falla) note = note ? note + ' · Falló el condón' : 'Falló el condón';
   await C.busy(btn, async () => { if (await addRel(d.day, protection, note || null)) { resetDraft(); paint(); } });
@@ -355,11 +364,11 @@ async function delAll(btn) {
 // ---------- tarjeta del día (calendario del ciclo) ----------
 // Relación y pastilla de un día pasado o de hoy. La ven y la anotan los dos, tenga o no permiso del ciclo.
 // Si faltan las tablas, devuelve null y no aparece nada.
-const dia = { day: null, open: null, prot: 'nose', falla: false, note: '', kind: 'levonorgestrel', by: '' };
+const dia = { day: null, open: null, prot: null, falla: false, note: '', kind: 'levonorgestrel', by: '' };
 let dayEl = null, dayKey = null;
 export function dayBlock(day) {
   if (!S.me || (st.miss.rels && st.miss.ecs)) return null;
-  if (dia.day !== day) Object.assign(dia, { day, open: null, prot: 'nose', falla: false, note: '', kind: 'levonorgestrel', by: '' });
+  if (dia.day !== day) Object.assign(dia, { day, open: null, prot: null, falla: false, note: '', kind: 'levonorgestrel', by: '' });
   dayKey = day;
   const box = el('section', 'im-card im-day'); box.setAttribute('aria-label', 'Relación y pastilla de este día');
   box.append(el('p', 'im-k', 'Relación y pastilla este día'));
@@ -421,9 +430,10 @@ function dayRelForm(day) {
   f.onsubmit = e => { e.preventDefault(); if (!submit.getAttribute('aria-busy')) saveRelDay(submit, day); };
   const fs = el('fieldset', 'im-fs'); fs.append(el('legend', 'im-lab', '¿Qué protección hubo?'));
   const chips = el('div', 'im-chips');
-  for (const k of PROT_KEYS) chips.append(dchip(PROTECCION[k], dia.prot === k, () => { dia.prot = k; if (k !== 'condon') dia.falla = false; }, 'dday-prot-' + k));
+  const pre = dia.prot ?? protDefecto(day);
+  for (const k of PROT_KEYS) chips.append(dchip(PROTECCION[k], pre === k, () => { dia.prot = k; if (k !== 'condon') dia.falla = false; }, 'dday-prot-' + k));
   fs.append(chips);
-  if (dia.prot === 'condon') {
+  if (pre === 'condon') {
     const l = el('label', 'im-check'), c = el('input'); c.type = 'checkbox'; c.checked = dia.falla; c.dataset.fk = 'dday-falla';
     c.onchange = () => { dia.falla = c.checked; };
     l.append(c, document.createTextNode(' Se rompió o se salió'));
@@ -436,8 +446,9 @@ function dayRelForm(day) {
   return f;
 }
 async function saveRelDay(btn, day) {
-  const falla = dia.prot === 'condon' && dia.falla;
-  const protection = falla ? 'ninguna' : dia.prot;
+  const prot = dia.prot ?? protDefecto(day);
+  const falla = prot === 'condon' && dia.falla;
+  const protection = falla ? 'ninguna' : prot;
   let note = dia.note.trim();
   if (falla) note = note ? note + ' · Falló el condón' : 'Falló el condón';
   await C.busy(btn, async () => { if (await addRel(day, protection, note || null)) { dia.open = null; dia.note = ''; redoDay(); } });

@@ -60,6 +60,14 @@ export const CONTENT = {
     plans: ['Algo tranquilo que ella elija', 'Caminata corta y sin prisa'],
     msgs: ['Sea lo que sea, estoy contigo.', '¿Quieres hablarlo o prefieres distraerte?'],
   },
+  // Retraso de hasta 7 días con pastilla de emergencia: sin alarma (documento de referencia 6.2 regla 3, ~L740-751 y ~L1367-1372).
+  pastilla: {
+    why: ['La pastilla de emergencia puede mover el siguiente periodo: con levonorgestrel suele adelantarse un poco y con ulipristal retrasarse 1 a 2 días.'],
+    her: ['Si ya te bajó y no lo anotaste, regístralo.', 'La pastilla no protege las relaciones que vengan después en este ciclo.', 'Si el retraso pasa de 7 días, conviene una prueba de embarazo.'],
+    him: ['Pregunta con calma cómo está, sin presionar.', 'La pastilla no protege las relaciones que vengan después: el cuidado es de los dos.', 'Si el retraso pasa de 7 días, ofrece acompañarla con la prueba.'],
+    plans: ['Algo tranquilo que ella elija', 'Caminata corta y sin prisa'],
+    msgs: ['¿Cómo estás hoy?', 'Aquí estoy para lo que necesites.'],
+  },
   normal: {
     why: ['Con anticonceptivos hormonales el ciclo lo marca el método: no hay ovulación ni días fértiles que estimar.',
       'El sangrado puede ser más ligero, moverse o no llegar. Si cambia de golpe o te preocupa, consúltalo.'],

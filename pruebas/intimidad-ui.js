@@ -40,6 +40,15 @@ async function abrirCiclo(b, dispositivo, query, tag) {
     await p.screenshot({ path: DIR + '/' + tag + '-intim.png' });
     await p.locator('#intimBody .im-win').first().screenshot({ path: DIR + '/' + tag + '-ventana.png' });
 
+    // Preselección: el mock (k=1) tiene un DIU de cobre de ella visible; sin elegir nada, el chip DIU sale marcado y se guarda 'diu'.
+    await p.evaluate(() => window.__writes.length = 0);
+    await p.locator('#intimBody .im-btn', { hasText: 'Anotar relación' }).tap(); await p.waitForTimeout(400);
+    const preMarcado = await p.locator('#intimBody [data-fk="prot-diu"]').getAttribute('aria-pressed');
+    check(preMarcado === 'true', dispositivo + ': con DIU de ella visible, el chip DIU debe venir marcado (es ' + preMarcado + ')');
+    await p.locator('#intimBody form[aria-label="Anotar relación"] button[type=submit]').tap(); await p.waitForTimeout(500);
+    const wPre = await p.evaluate(() => window.__writes.filter(w => w[0] === 'insert' && w[1] === 'intimacy').map(w => w[2].protection));
+    check(wPre[0] === 'diu', dispositivo + ': la preselección debía guardar diu, guardó ' + JSON.stringify(wPre));
+
     // Anotar una relación
     await p.evaluate(() => window.__writes.length = 0);
     await p.locator('#intimBody .im-btn', { hasText: 'Anotar relación' }).tap(); await p.waitForTimeout(400);

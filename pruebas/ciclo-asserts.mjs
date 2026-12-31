@@ -1,6 +1,6 @@
 // Casos del plan: si un cambio al cálculo rompe alguno, esto falla.
 import assert from 'assert';
-import { predict, precise, tempShift, addDays } from '../cycle-calc.js';
+import { predict, precise, tempShift, addDays, faseRetraso } from '../cycle-calc.js';
 const starts = (first, gaps) => { const a = [{ start_date: first }]; for (const g of gaps) a.push({ start_date: addDays(a.at(-1).start_date, g) }); return a; };
 const c1 = predict(starts('2026-06-01', [29, 28, 31, 27, 30, 29]), '2026-12-01');
 assert.deepEqual([c1.len, c1.r, c1.nextLo, c1.nextHi, c1.ovu, c1.confidence, c1.phase], [29, 2, '2026-12-19', '2026-12-23', '2026-12-08', 'alta', 'folicular']);
@@ -29,4 +29,25 @@ assert.equal(tempShift(low.map((t, i) => ({ day: addDays(st, 7 + i), temp: t }))
 // LH positivo día 15 → ovulación día 16, próximo = ovu + 13.
 const lh = precise([{ start_date: '2026-10-04' }, { start_date: st }], [{ day: '2026-11-15', lh: 1 }], '2026-11-20');
 assert.deepEqual([lh.method, lh.ovu, lh.next], ['lh', '2026-11-16', '2026-11-29']);
+// Retraso con pastilla de emergencia (documento de referencia 6.2 regla 3, ~L736-749; ~L1368-1371: no alertar retraso < 7 días).
+// Ciclos de 28 días sin historial de duración: próximo = último + 28, rango ±2 → nextHi = último + 30.
+const ae = starts('2026-11-01', [28, 28, 28]), aeLast = ae.at(-1).start_date;
+const sinAE = predict(ae, addDays(aeLast, 33));
+assert.deepEqual([sinAE.aeEnCiclo, sinAE.phase], [false, 'tarde']);
+const conAE5 = predict(ae, addDays(aeLast, 33), 'normal', [addDays(aeLast, 3)]);
+assert.deepEqual([conAE5.aeEnCiclo, conAE5.late, conAE5.phase], [true, 5, 'pastilla']);
+const conAE10 = predict(ae, addDays(aeLast, 38), 'normal', [addDays(aeLast, 3)]);
+assert.deepEqual([conAE10.late, conAE10.phase], [10, 'tarde']);
+// Pastilla en un ciclo anterior no cuenta para el ciclo actual (ese ciclo ya quedó fuera del cálculo).
+const viejaAE = predict(ae, addDays(aeLast, 33), 'normal', [addDays(aeLast, -10)]);
+assert.deepEqual([viejaAE.aeEnCiclo, viejaAE.phase], [false, 'tarde']);
+// precise() mantiene la misma regla (fase y aeEnCiclo) sin modo preciso.
+const preAE = precise(ae, [], addDays(aeLast, 33), 'normal', [], [addDays(aeLast, 3)]);
+assert.deepEqual([preAE.aeEnCiclo, preAE.phase], [true, 'pastilla']);
+assert.equal(faseRetraso(true, 7), 'pastilla');
+assert.equal(faseRetraso(true, 8), 'tarde');
+assert.equal(faseRetraso(false, 2), 'tarde');
+// Duraciones del periodo estimado (sin historial: plen 5 → 4 a 6 días), para marcar el rango de fin.
+const dur = predict(starts('2026-06-01', [29, 28, 31, 27, 30, 29]), '2026-12-01');
+assert.deepEqual([dur.durLo, dur.durHi], [4, 6]);
 console.log('ciclo: todos los casos pasan');

@@ -112,6 +112,22 @@ export function despuesAE(ec, now, propia = true) {
   };
 }
 
+// Ventana de la tarjeta "Después de la pastilla", por días desde la toma (día 0 = mismo día calendario).
+// Día 0 a 10: tarjeta completa. Día 11 a 35: versión corta (prueba de embarazo si aplica + aviso de urgencias).
+// Después del día 35 no se muestra. El aviso de urgencias es el del documento de referencia (L1331-1333:
+// dolor abdominal intenso 3–5 semanas tras AE = alerta de atención de urgencias inmediata).
+// La prueba "si aplica" es la misma regla de pruebaSugerida (documento L748-749: retraso >7 días o 3 semanas).
+export const DIAS_COMPLETA = 10;
+export const DIAS_AVISO = 35;
+export function despuesAEPorDia(ec, now, propia, dias, pruebaAplica) {
+  if (!ec || !Number.isFinite(dias) || dias < 0 || dias > DIAS_AVISO) return null;
+  if (dias <= DIAS_COMPLETA) return despuesAE(ec, now, propia);
+  const puntos = [];
+  if (pruebaAplica) puntos.push('Si el periodo se retrasa más de 7 días, o unas 3 semanas después, conviene una prueba de embarazo.');
+  puntos.push('Un dolor fuerte o repentino en la parte baja del abdomen, sobre todo 3 a 5 semanas después, necesita atención de urgencias.');
+  return { titulo: 'Después de la pastilla', puntos, urgente: false, corta: true };
+}
+
 // Duración típica (mediana) a partir de los inicios anotados; si no alcanzan, 38 (tope del rango normal
 // de FIGO 2018, 24 a 38 días): nunca se asume un ciclo fijo de 28.
 function duracionCiclo(st) {
