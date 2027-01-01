@@ -7,9 +7,11 @@ import * as K from './cuidado.js';
 import * as H from './hoy.js';
 import * as IM from './intimidad.js';
 import * as ME_ from './metodo.js';
+import { conAviso, APAGADO } from './cambios.js';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: conAviso((u, o) => fetch(u, o), (b, t) => notify(b, t)) }
 });
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -832,3 +834,9 @@ const tagInicial = hashAuth ? '' : (() => { try { return decodeURIComponent(hash
 if (tagInicial) { history.replaceState(null, '', location.pathname + location.search); const t = setInterval(() => { if (S.me && !$('s-home').hidden) { clearInterval(t); abrirDestino(tagInicial); } }, 300); setTimeout(() => clearInterval(t), 30000); }
 setInterval(() => { if (S.me && S.couple) { renderHero(); renderMoods(); renderFeed(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) X.lockPrivate(); else if (S.me) { refreshSoon(); X.afterBoot(); } });
+
+// Ajustes › Avisos: cada quien decide si sus cambios le avisan a la pareja.
+const cambiosBtn = $('cambiosBtn');
+const pintaCambios = () => { const on = !localStorage.getItem(APAGADO); cambiosBtn.textContent = on ? 'Avisar de mis cambios: sí' : 'Avisar de mis cambios: no'; cambiosBtn.setAttribute('aria-pressed', String(on)); };
+cambiosBtn.onclick = () => { localStorage.getItem(APAGADO) ? localStorage.removeItem(APAGADO) : localStorage.setItem(APAGADO, '1'); pintaCambios(); };
+pintaCambios();

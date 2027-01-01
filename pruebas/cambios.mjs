@@ -1,0 +1,13 @@
+import assert from 'node:assert';
+import { conAviso, esCambio, APAGADO } from '../cambios.js';
+const u = t => 'https://x.supabase.co/rest/v1/' + t + '?id=eq.1';
+assert(esCambio(u('plans'), 'POST') && esCambio(u('intimacy'), 'DELETE'));
+for (const t of ['cycle_days', 'cycle_logs', 'ec_doses', 'contraception', 'wish_bought', 'letters', 'push_subs']) assert(!esCambio(u(t), 'POST'), t);
+assert(!esCambio(u('plans'), 'GET') && !esCambio(u('plans')) && !esCambio('https://x.supabase.co/functions/v1/notify', 'POST'));
+const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null };
+let n = 0;
+const f = conAviso(async () => ({ ok: true }), () => n++);
+await f(u('plans'), { method: 'POST' }); await f(u('plans'), { method: 'POST' }); assert.equal(n, 1);
+store[APAGADO] = '1'; await conAviso(async () => ({ ok: true }), () => n++)(u('plans'), { method: 'POST' }); assert.equal(n, 1);
+delete store[APAGADO]; await conAviso(async () => ({ ok: false }), () => n++)(u('plans'), { method: 'POST' }); assert.equal(n, 1);
+console.log('TODO OK');
