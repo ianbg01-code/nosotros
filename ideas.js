@@ -155,6 +155,32 @@ export const QUESTIONS_NUEVAS = [
   '¿Qué te gustaría que el tiempo nos diera más de?',
   '¿Qué dibujarías para mí si fueras pintor/a por un día?',
   '¿Qué te ayuda a desconectarte al final del día?',
+  '¿Qué te enseñó tu familia que todavía usas?',
+  '¿Qué te dio gusto de la última vez que nos vimos?',
+  '¿Qué hábito tuyo te gustaría dejar sin que nadie te lo pida?',
+  '¿Qué parte de tu trabajo o tu escuela te gustaría que conociera?',
+  '¿Qué serie o video te tiene obsesionado últimamente?',
+  '¿Qué te gustaría mejorar de ti este año, sin prisa?',
+  '¿Qué lugar de México te gustaría visitar con alguien que quieras?',
+  '¿Qué te sorprendió de ti esta semana?',
+  '¿Cuál es tu recuerdo de la secundaria que nunca olvidas?',
+  '¿Qué te hace sentir bien cuando llegas a tu casa?',
+  '¿Qué te gustaría que hiciéramos si nos encontráramos por casualidad en la calle?',
+  '¿Cuál es el consejo más útil que te han dado?',
+  '¿Qué te cuesta más trabajo: el lunes en la mañana o el domingo en la tarde?',
+  '¿Qué te dan ganas de cocinar cuando hace frío?',
+  '¿Qué tema te gustaría que saquemos más cuando platicamos?',
+  '¿Qué canción de tu adolescencia todavía te emociona?',
+  '¿Qué cosa de la ciudad no cambiarías nunca?',
+  '¿Qué te gustaría que nos pasara sin planearlo?',
+  '¿Qué te da pereza aunque sea fácil?',
+  '¿Qué te gustaría que aprendiera a hacer, aunque sea algo chiquito?',
+  '¿Qué lugar de tu casa te gusta más?',
+  '¿Qué momento de esta semana quisieras repetir?',
+  '¿Qué te gustaría hacer en tu próximo cumpleaños, aunque sea algo chiquito?',
+  '¿Cuál es la canción que pondrías para decirme que me extrañas?',
+  '¿Qué te pone de buen humor en un día gris?',
+  '¿Qué cosa buena te pasó esta semana que todavía no le has contado a nadie?',
 ];
 
 // Día de corte: desde esta fecha (Monterrey) la pregunta sale de QUESTIONS + QUESTIONS_NUEVAS.
@@ -205,7 +231,17 @@ export const RETOS = [
   'Pasen una tarde sin pantallas.', 'Preparen el desayuno del otro.', 'Hagan algo que nunca han hecho juntos.',
   'Revisen sus fotos viejas y elijan sus favoritas.', 'Un abrazo largo de 20 segundos, todos los días.',
   'Escríbanse un "buenos días" durante cinco días seguidos.', 'Lean 10 páginas del mismo libro esta semana y platiquen de lo que leyeron.', 'Cada quien prepara una bebida nueva para el otro.', 'Escojan tres lugares que quieran visitar este mes.', 'Un día entero, que el otro decida todo.', 'Graben juntos un audio de 30 segundos con algo bonito.', 'Caminen 30 minutos sin hablar de trabajo.', 'Cada quien escribe un recuerdo del mes y lo lee en voz alta.', 'Aprendan un juego nuevo y jueguen una partida cada noche.', 'Cada quien escoge un ingrediente sorpresa para la cena del otro.',
+  'Cada quien elige un lugar de la ciudad que le guste y lleva al otro a conocerlo.', 'Pidan el mismo platillo en dos lugares distintos y comparen.', 'Manden una foto de algo que les recordó al otro esta semana, sin explicar por qué.',
+  'Escriban una carta de tres frases cada uno y entréguensela en persona.', 'Vean la misma película desde su casa y platiquen por llamada al terminar.', 'Cada quien escribe tres preguntas para conocer mejor al otro y se las hacen en la próxima salida.',
+  'Suban una canción a su playlist con una frase de por qué la eligieron.', 'Desayunen juntos un día entre semana, temprano, en un lugar cerca de los dos.', 'Manden una foto del camino que toman para llegar a verse y digan qué les gusta del trayecto.',
+  'Cocinen la misma receta cada quien en su casa y háganse videollamada mientras la preparan.', 'Hagan una llamada de 15 minutos con la cámara prendida, sin agenda: solo platicar.', 'Escojan un parque y caminen hasta la mitad; ahí se dan la vuelta y platican del camino.',
+  'Escriban tres cosas que les gustaría hacer en un lugar solo de los dos.', 'Manden un audio de 30 segundos con el sonido de su calle o de donde están ahorita.', 'Cada quien manda una foto de algo bonito que vio en su día, sin explicarla.',
+  'Busquen juntos una actividad gratis en la ciudad para el próximo fin de semana.', 'Si siempre piden lo mismo, pidan esta semana lo del otro.', 'Escriban cinco cosas que no sabían del otro y confírmenlas cuando se vean.',
+  'Lleven un detalle chiquito de la tienda de la esquina: un dulce, un café, una flor.', 'Cada quien recomienda un libro, podcast o canción; escojan uno para escuchar juntos.', 'Elijan una palabra de la semana y úsenla en cada mensaje que se manden.',
+  'Pidan al otro que les cuente un recuerdo de su infancia y escríbanlo en una libreta.', 'Tómense una foto juntos haciendo algo absurdo en la calle.', 'Planeen una cita de dos horas que no cueste nada.',
+  'Cada quien manda una foto del postre más bonito que haya visto esta semana y lo comparten.', 'Manden un mensaje de voz de un minuto contándose cómo va su semana.', 'Escojan un lugar al que no hayan ido nunca y vayan este mes.',
 ];
+export const RETOS_RETIRADOS = new Set([2, 5, 8, 14, 16, 19, 26, 28]);
 // Esto o aquello: pares para elegir.
 export const PARES = [
   ['Playa', 'Montaña'], ['Café', 'Té'], ['Pizza', 'Tacos'], ['Amanecer', 'Atardecer'], ['Película en casa', 'Cine'],
@@ -269,4 +305,11 @@ export const QUIZ = [
   '¿Qué regalo me haría muy feliz?', '¿Qué flor o planta me gusta?', '¿Cuál es mi plan ideal de cita?', '¿Qué apodo me gusta más?', '¿Qué es lo que más extraño cuando no nos vemos?',
   '¿Cuál es mi hora favorita del día?', '¿Cómo tomo el café (o qué tomo en su lugar)?', '¿Soy de madrugar o de desvelarme?', '¿Qué hago primero al despertar?', '¿Cuál es mi antojo de medianoche?',
   '¿Qué número de zapato uso?', '¿Cuál es mi emoji más usado?', '¿Qué app uso más?', '¿Qué superpoder elegiría?', '¿Qué personaje sería en una película?',
+  '¿Cuál es mi fruta favorita?', '¿Qué equipo de futbol sigo?', '¿Qué tipo de libro leo cuando tengo tiempo?', '¿Cuál es mi prenda de ropa favorita?', '¿Qué pongo cuando manejo?',
+  '¿Cuál es mi plato favorito para el desayuno?', '¿Qué botana pido para ver una película?', '¿Qué deporte me gusta ver en la tele?', '¿Cuál es mi juego de mesa favorito?', '¿Cuál es mi ciudad favorita fuera de México?',
+  '¿Qué tipo de película me hace llorar?', '¿Cuál es mi villano favorito de las películas?', '¿Cuál era mi cantante favorito en la prepa?', '¿Con qué palabra me gusta despedirme por mensaje?', '¿Cuál es mi olor favorito?',
+  '¿Qué hago cuando llueve?', '¿Cuál es mi lugar favorito para ver el atardecer?', '¿Qué me gusta ponerme para salir a cenar?', '¿Cuál es mi chiste favorito?', '¿Cuál es mi videojuego favorito?',
+  '¿Qué canción canto sin darme cuenta?', '¿Dónde me gusta más estudiar o trabajar fuera de casa?', '¿Qué me gusta que me preparen cuando estoy enfermo?', '¿Qué galleta me gusta más con leche?', '¿Qué pizza pido siempre?',
+  '¿Qué me hace sentir que ya estoy de vacaciones?',
 ];
+export const QUIZ_RETIRADOS = new Set([32, 33, 34, 41, 43, 45, 46, 47, 48, 49]);

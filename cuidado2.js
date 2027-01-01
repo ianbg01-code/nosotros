@@ -1,7 +1,7 @@
 // Cuidado (2): más funciones de pareja. Cada una se registra en FEATURES y crea su hoja y su fila del menú.
 // Si falta su tabla en la base (schema6.sql sin correr), la hoja avisa y el resto de la app sigue igual.
 import { TIME_ZONE } from './config.js';
-import { RETOS, PARES, QUIZ, semanaPares } from './ideas.js';
+import { RETOS, RETOS_RETIRADOS, PARES, QUIZ, QUIZ_RETIRADOS, semanaPares } from './ideas.js';
 
 let C, sb, S, $, el;
 export const TITLES = {};
@@ -344,7 +344,7 @@ FEATURES.push((() => {
   const idx = w => Math.floor(Date.UTC(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10)) / 6048e5);
   return {
     id: 'reto', title: 'Reto de la semana', icon: 'i-trophy', tables: [],
-    estado: () => delReto().some(p => p.title === weekKey()) ? 'Cumplido esta semana' : RETOS[idx(weekKey()) % RETOS.length],
+    estado: () => { if (delReto().some(p => p.title === weekKey())) return 'Cumplido esta semana'; let ri = idx(weekKey()) % RETOS.length; while (RETOS_RETIRADOS.has(ri)) ri = (ri + 1) % RETOS.length; return RETOS[ri]; },
     async load() { return true; },
     build(root) {
       q = el('p', 'q center'); btn = el('button', 'primary', '¡Lo hicimos!'); btn.type = 'button'; done = el('p', 'hint'); count = el('p', 'hint');
@@ -361,7 +361,8 @@ FEATURES.push((() => {
     },
     render() {
       const w = weekKey(), mine = delReto(), cur = mine.find(p => p.title === w);
-      q.textContent = RETOS[idx(w) % RETOS.length];
+      let ri = idx(w) % RETOS.length; while (RETOS_RETIRADOS.has(ri)) ri = (ri + 1) % RETOS.length;
+      q.textContent = RETOS[ri];
       btn.hidden = !!cur; done.hidden = !cur; box.classList.toggle('hecho', !!cur); done.textContent = cur ? '✓ Cumplido el ' + nice(cur.done_on || w) + (cur.user_id !== ME() ? ' (lo marcó ' + C.nameOf(cur.user_id) + ')' : '') : '';
       const weeks = new Set(mine.map(p => p.title)); let k = 0, d = new Date(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10));
       if (!weeks.has(w)) d.setDate(d.getDate() - 7);
@@ -479,7 +480,7 @@ FEATURES.push((() => {
   let mineBox, guessBox, score, qIn, aIn, sugBox, sugK = 0, resAbierto = false, recien = null;
   // Pregunta sugerida: una de la lista que aún no has contestado; "Otra" pasa a la siguiente.
   const sugerida = mine => {
-    const usadas = new Set(mine.map(x => x.question)), libres = QUIZ.filter(t => !usadas.has(t));
+    const usadas = new Set(mine.map(x => x.question)), libres = QUIZ.filter((t, i) => !usadas.has(t) && !QUIZ_RETIRADOS.has(i));
     if (!libres.length) return el('p', 'hint', 'Ya contestaste todas las preguntas sugeridas. Escribe las tuyas.');
     const q = libres[sugK % libres.length], box = el('form', 'box quizSug'), i = el('input');
     i.type = 'text'; i.maxLength = 100; i.placeholder = 'Tu respuesta'; i.setAttribute('aria-label', 'Respuesta a: ' + q); i.required = true;
@@ -487,7 +488,8 @@ FEATURES.push((() => {
     const otra = el('button', 'primary ghost small', 'Otra'); otra.type = 'button';
     otra.onclick = () => { sugK++; sugBox.replaceChildren(sugerida(mine)); sugBox.querySelector('input').focus(); };
     const row = el('div', 'row'), top = el('div', 'jgTop'); row.append(i, save);
-    top.append(el('p', 'estoN', 'Sugerida · ' + (QUIZ.length - libres.length) + ' de ' + QUIZ.length + ' contestadas'), otra);
+    const total = QUIZ.length - QUIZ_RETIRADOS.size;
+    top.append(el('p', 'estoN', 'Sugerida · ' + (total - libres.length) + ' de ' + total + ' contestadas'), otra);
     box.append(top, el('p', 'q', q), row);
     box.onsubmit = async e => {
       e.preventDefault(); if (!i.value.trim()) { C.toast('Escribe tu respuesta'); return; }

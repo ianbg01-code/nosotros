@@ -31,9 +31,10 @@ export function aviso(url, metodo) {
 
 export function conAviso(pedir, avisar) {
   const ultimo = {};
+  const apagado = () => { try { return !!localStorage.getItem(APAGADO); } catch { return false; } };
   return async (url, op) => {
     const r = await pedir(url, op), a = r.ok && aviso(url, op && op.method);
-    if (a && Date.now() - (ultimo[a[0]] || 0) > CADA && !localStorage.getItem(APAGADO)) {
+    if (a && Date.now() - (ultimo[a[0]] || 0) > CADA && !apagado()) {
       ultimo[a[0]] = Date.now();
       avisar(...a);
     }
