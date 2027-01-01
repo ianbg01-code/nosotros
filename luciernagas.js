@@ -70,7 +70,7 @@
         x = lerp(cx, np[0], q); y = lerp(cy + a[1], np[1], q); cor = 1 - q;
       }
       // Parpadeo de luciérnaga: se enciende, se apaga despacio y descansa (cada una a su ritmo).
-      var ph = (s * (i ? .53 : .61) + i * .37) % 1, parpadeo = ph < .12 ? .4 + .6 * ph / .12 : ph < .45 ? 1 - .6 * (ph - .12) / .33 : .4;
+      var ph = (s * (i ? .53 : .61) + i * .37) % 1, parpadeo = ph < .15 ? .35 + .65 * Math.sin(ph / .15 * Math.PI / 2) : ph < .5 ? .35 + .65 * Math.cos((ph - .15) / .35 * Math.PI / 2) : .35;
       bichos[i].style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
       bichos[i].style.opacity = (cor || glow ? 1 : parpadeo).toFixed(2);
       bichos[i].firstChild.style.transform = 'scale(' + (1 + glow * 1.6 + cor * .3).toFixed(2) + ')';
