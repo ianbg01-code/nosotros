@@ -1,0 +1,98 @@
+/* Juegos: pantalla #hub-juegos y hojas reto, esto y quiz. Solo tokens de sistema.css.
+   Una pieza principal por hoja (capa 1); texto de 15px o más; movimiento solo con transform y opacity. */
+/* (el :not(#p-events) iguala la fuerza de d-mas.css, que los deja en 13px) */
+.sheet .panel[data-grupo=juegos]:not(#p-events) :is(.hint,.estoN:not(.jgListo),.undoLink,small){font-size:var(--t-body);line-height:var(--lh-snug)}
+:is(#p-reto,#p-esto,#p-quiz) :is(.hint,.estoN){color:var(--ink-2)}
+#p-esto{--acc:var(--c-rosa)}
+#p-quiz{--acc:var(--c-violeta)}
+
+/* ---------- Pantalla Juegos: cada tarjeta con su color y cómo van ---------- */
+#hub-juegos [data-open=esto]{--acc:var(--c-rosa)}
+#hub-juegos [data-open=quiz]{--acc:var(--c-violeta)}
+#hub-juegos .menu button{min-height:168px;justify-content:flex-start;gap:var(--g-half);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 24%,var(--v1-bg)),var(--v0-bg) 75%);border-color:color-mix(in srgb,var(--acc) 34%,var(--v1-line))}
+#hub-juegos .menu button>svg:not(.chev){width:24px;height:24px;padding:12px;margin-bottom:var(--g1);border-radius:var(--r-m);color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+#hub-juegos .menu button>span{font-size:var(--t-lead);font-weight:700}
+.jgLinea{font-size:var(--t-body);line-height:var(--lh-snug);color:var(--ink-2)}
+.jgLinea:empty{display:none}
+#hub-juegos .menu button:not(:first-child) .jgLinea{margin-top:auto;color:var(--acc);font-weight:600}
+/* el reto manda: su texto se lee sin abrirlo */
+#hub-juegos .menu button:first-child{display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:var(--g2);row-gap:var(--g-half);min-height:144px;padding:var(--g3) var(--g2);text-align:left}
+#hub-juegos .menu button:first-child>svg:not(.chev){grid-row:span 2;align-self:center;width:32px;height:32px;margin:0}
+#hub-juegos .menu button:first-child>span{align-self:end;font-size:var(--t-h3)}
+#hub-juegos .menu button:first-child .jgLinea{align-self:start}
+
+/* ---------- Medidor (coincidencias y aciertos) ---------- */
+.jgMed{margin-top:var(--g3);padding:var(--g2);border:1px solid var(--v0-line);border-radius:var(--r-m);background:var(--v0-bg)}
+.jgMed p{margin:0 0 var(--g1);font-size:var(--t-body);font-weight:600;text-wrap:balance}
+.jgMed .bar{height:8px;margin:0}
+.jgMed .bar i{background:var(--acc)}
+.sub+div>.jgMed{margin-top:0}
+
+/* ---------- Reto de la semana ---------- */
+#p-reto .jgReto{padding:var(--g4) var(--g2) var(--g3);text-align:center;
+  background:radial-gradient(90% 80% at 50% 0,color-mix(in srgb,var(--acc) 26%,transparent),transparent 75%),var(--v1-bg);border-color:color-mix(in srgb,var(--acc) 36%,var(--v1-line))}
+#p-reto .jgReto .estoN{margin:0 0 var(--g1);color:var(--acc);font-weight:700}
+#p-reto .jgReto .q{margin:0 0 var(--g3);font-size:var(--t-h2);line-height:var(--lh-snug);text-wrap:balance}
+#p-reto .jgReto .primary{margin:0}
+#p-reto .jgReto.hecho{border-color:var(--acc)}
+#p-reto .jgReto.hecho .q{margin-bottom:var(--g2)}
+#p-reto .jgReto>.hint{margin:0;color:var(--acc);font-weight:600}
+#p-reto .jgMarca{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--g1) var(--g3);padding:var(--g2);background:var(--v0-bg);box-shadow:none}
+#p-reto .jgMarca[hidden]{display:none}
+#p-reto .jgMarca .heroNum{margin:0}
+#p-reto .jgMarca>.hint{grid-column:1/-1;margin:0}
+.jgTira{display:grid;grid-template-columns:repeat(4,28px);justify-content:end;gap:var(--g1)}
+.jgTira span{display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:1.5px dashed rgba(255,255,255,.28)}
+.jgTira .hoy{border:2px solid var(--acc)}
+.jgTira .si{border:0;color:#12301f;background:var(--acc)}
+.jgTira .btnIc{width:16px;height:16px;margin:0}
+
+/* ---------- Esto o aquello: dos cartas frente a frente (la "o" va abajo para no tapar palabras largas) ---------- */
+#p-esto .estoCard{padding:var(--g2)}
+.jgPasos{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--g1);margin-bottom:var(--g2)}
+.jgPasos i{height:6px;border-radius:var(--r-pill);background:rgba(255,255,255,.14)}
+.jgPasos .si{background:var(--acc)}
+.jgPasos .hoy{background:color-mix(in srgb,var(--acc) 45%,transparent)}
+#p-esto .estoOpts{grid-template-columns:1fr 1fr;position:relative}
+#p-esto .estoOpt{min-width:0;min-height:184px;padding:var(--g2) 10px;border-radius:var(--r-l);font-size:var(--t-lead);line-height:var(--lh-snug);overflow-wrap:anywhere;hyphens:auto;
+  transition:transform 200ms var(--ease-out),opacity 200ms var(--ease-out)}
+#p-esto .estoOpt:first-of-type{background:linear-gradient(160deg,rgba(255,122,156,.42),rgba(255,122,156,.14))}
+#p-esto .estoOpt:last-of-type{background:linear-gradient(200deg,rgba(183,155,255,.4),rgba(183,155,255,.14))}
+#p-esto .estoO{position:absolute;inset:auto 0 var(--g2);width:40px;height:40px;margin:0 auto;font-size:var(--t-body);font-weight:700;color:var(--ink-1);pointer-events:none}
+/* al elegir, tu carta crece y la otra se apaga */
+#p-esto .estoCard.going{opacity:1;transform:none}
+#p-esto .going .estoOpt{pointer-events:none}
+#p-esto .going .estoOpt:not(.chosen){opacity:.3;transform:scale(.94)}
+#p-esto .going .chosen{animation:none;transform:scale(1.03)}
+#p-esto .jgNuevo .estoOpt{animation:jgCarta 320ms var(--ease-out) both}
+#p-esto .jgNuevo .estoOpt:last-of-type{animation-delay:60ms}
+@keyframes jgCarta{from{opacity:0;transform:translateY(16px) scale(.96)}}
+#p-esto .jgListo{padding:var(--g3) var(--g2);border:1px solid color-mix(in srgb,var(--acc) 36%,var(--v1-line));border-radius:var(--r-l);font-size:var(--t-lead);font-weight:600;color:var(--ink-1);text-wrap:balance;
+  background:radial-gradient(90% 90% at 50% 0,color-mix(in srgb,var(--acc) 22%,transparent),transparent 75%),var(--v1-bg)}
+#p-esto .estoDone{align-items:center}
+#p-esto .estoDone small.same{flex:none;padding:var(--g-half) 12px;border-radius:var(--r-pill);font-weight:600;background:rgba(255,158,192,.18)}
+
+/* ---------- ¿Cuánto me conoces? ---------- */
+#p-quiz .q{margin:0 0 var(--g1)}
+#p-quiz .jgQ:has(form),#p-quiz .quizSug{background:var(--v1-bg);border-color:color-mix(in srgb,var(--acc) 30%,var(--v1-line))}
+#p-quiz .row{align-items:stretch}
+#p-quiz .row input{min-width:0;margin:0}
+#p-quiz .row .primary{margin:0}
+#p-quiz .jgQ p{margin:0 0 var(--g-half)}
+#p-quiz .jgQ .q{margin-bottom:var(--g1)}
+#p-quiz .quizMark{margin-top:var(--g2)}
+#p-quiz .quizMark button:first-child{color:var(--c-menta)}
+#p-quiz .jgSello{display:inline-block;margin:var(--g1) 0 0;padding:var(--g-half) 12px;border-radius:var(--r-pill);font-weight:600;color:var(--ink-2);background:rgba(255,255,255,.08)}
+#p-quiz .hit .jgSello{color:var(--c-menta);background:color-mix(in srgb,var(--c-menta) 18%,transparent)}
+.jgTop{display:flex;align-items:center;justify-content:space-between;gap:var(--g1);margin-bottom:var(--g1)}
+.jgTop .estoN{margin:0;text-align:left}
+.sheet .jgTop .primary{flex:none;width:auto;margin:0}
+#p-quiz .list+.list{margin-top:var(--g1)}
+
+@media (max-width:359px){#p-esto .estoOpt{font-size:var(--t-body);padding:var(--g2) var(--g1)}}
+@media (prefers-reduced-motion:reduce){
+  #p-esto .estoOpt{transition:opacity 200ms}
+  #p-esto .jgNuevo .estoOpt{animation:none}
+  #p-esto .going .estoOpt:not(.chosen),#p-esto .going .chosen{transform:none}
+}

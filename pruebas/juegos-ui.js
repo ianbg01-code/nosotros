@@ -128,6 +128,20 @@ const up = async url => { try { return (await fetch(url)).ok; } catch (e) { retu
     await ctx.close();
   }
 
+  // --- 4) Diseño: cada tarjeta de Juegos dice cómo van, y el duelo no corta palabras largas en 320 px ---
+  {
+    const { p, ctx } = await newPage('m=home&k=1');
+    const lin = id => txt(p, '#hub-juegos [data-open=' + id + '] .jgLinea');
+    await p.click('#tabbar [data-view=more]'); await p.click('[data-hub=juegos]'); await wait(p);
+    ok('la tarjeta del reto muestra el reto', (await lin('reto')).length > 10, await lin('reto'));
+    ok('la tarjeta de Esto o aquello muestra el par', /^Par 1 de 4$/.test(await lin('esto')), await lin('esto'));
+    ok('la tarjeta del quiz cuenta lo que falta', /^2 por adivinar$/.test(await lin('quiz')), await lin('quiz'));
+    await p.setViewportSize({ width: 320, height: 640 }); await openSheet(p, 'esto');
+    const corta = await p.evaluate(() => { const b = [...document.querySelectorAll('#p-esto .estoOpt')]; b[0].textContent = 'Una vida sin preocupaciones'; b[1].textContent = 'Rompecabezas'; return b.some(x => x.scrollWidth > x.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth; });
+    ok('opciones largas caben en 320 px', !corta);
+    await ctx.close();
+  }
+
   await b.close();
   if (srv) srv.kill();
   const bad = errs.filter(e => !/favicon|ERR_|Failed to load resource/.test(e));

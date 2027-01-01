@@ -62,6 +62,8 @@ function sheetFeature(f) {
   const nav = document.querySelector('#v-more nav.menu[data-grupo=' + grupo + ']');
   const ref = antes && nav.querySelector('[data-open=' + antes + ']');
   if (ref) ref.before(b); else nav.append(b);
+  // Juegos: cada tarjeta dice cómo van esta semana (f.estado).
+  if (f.estado) { f.linea = el('small', 'jgLinea'); b.querySelector('span').after(f.linea); }
   return body;
 }
 // Dónde aparece cada fila nueva del menú de Más: [grupo, fila ancla].
@@ -117,6 +119,8 @@ export function later(key, msg, commit, redraw) {
 const flushUndo = () => { if (curUndo) curUndo.run(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushUndo(); });
 addEventListener('pagehide', flushUndo);
+// Medidor de Juegos: texto y barra (solo transform).
+const medidor = (txt, n, de) => { const d = el('div', 'jgMed'), b = el('div', 'bar'), i = el('i'); i.style.transform = 'scaleX(' + (de ? n / de : 0) + ')'; b.append(i); d.append(el('p', null, txt), b); return d; };
 // Botón de texto "Deshacer" para lo que sí se puede borrar después.
 const undoLink = fn => { const b = el('button', 'undoLink', 'Deshacer'); b.type = 'button'; b.onclick = () => C.busy(b, fn); return b; };
 const borrar = async (table, q) => { const { error } = await q(sb.from(table).delete()); if (error) needs(error); else C.refreshSoon(); };
@@ -157,7 +161,7 @@ export function render() {
   if (!S.members.length) return;
   for (const f of FEATURES) {
     f.inner.gate(!!f.s, f.off); if (!f.s) continue;
-    try { f.render(f.s); } catch (e) { console.warn(f.id, e); }
+    try { f.render(f.s); if (f.linea) f.linea.textContent = f.estado(f.s); } catch (e) { console.warn(f.id, e); }
     if (f.fold && !f.fold.dataset.set) { f.fold.dataset.set = '1'; const s = f.s, n = Array.isArray(s) ? s.length : (s.recipes || s.t || s.g || s.items || [1]).length; f.fold.open = !n; }
   }
   renderValesHome();
@@ -335,10 +339,12 @@ FEATURES.push((() => {
 
 // ---------- Reto de la semana: plans con kind 'reto' (título = lunes de la semana) ----------
 FEATURES.push((() => {
-  let q, btn, done, count, num, vacio;
+  let q, btn, done, count, num, vacio, box, tira;
+  const delReto = () => S.plans.filter(p => p.kind === 'reto');
   const idx = w => Math.floor(Date.UTC(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10)) / 6048e5);
   return {
     id: 'reto', title: 'Reto de la semana', icon: 'i-trophy', tables: [],
+    estado: () => delReto().some(p => p.title === weekKey()) ? 'Cumplido esta semana' : RETOS[idx(weekKey()) % RETOS.length],
     async load() { return true; },
     build(root) {
       q = el('p', 'q center'); btn = el('button', 'primary', '¡Lo hicimos!'); btn.type = 'button'; done = el('p', 'hint'); count = el('p', 'hint');
@@ -346,17 +352,24 @@ FEATURES.push((() => {
         const { error } = await insertRow('plans', { title: weekKey(), kind: 'reto', done_on: today() });
         if (error && error.code !== '23505') needs(error); else { if (!error) C.toast('¡Reto cumplido!', 'i-sparkle'); C.refreshSoon(); }
       });
-      root.append(el('p', 'hint', 'Uno distinto cada semana, para los dos.'), el('div', 'box', null), done, count);
-      num = el('p', 'heroNum'); root.querySelector('.box').append(q, btn); root.querySelector('.box').after(num);
+      box = el('div', 'box jgReto'); box.append(el('p', 'estoN', 'Esta semana'), q, btn, done);
+      // Las últimas 8 semanas: una medalla por semana cumplida.
+      num = el('p', 'heroNum'); tira = el('div', 'jgTira'); tira.setAttribute('role', 'img');
+      const marca = el('div', 'box jgMarca'); marca.append(num, tira, count);
+      root.append(el('p', 'hint', 'Uno distinto cada semana, para los dos.'), box, marca);
       vacio = el('p', 'empty', 'Aún no hay retos cumplidos.'); root.append(vacio);
     },
     render() {
-      const w = weekKey(), mine = S.plans.filter(p => p.kind === 'reto'), cur = mine.find(p => p.title === w);
+      const w = weekKey(), mine = delReto(), cur = mine.find(p => p.title === w);
       q.textContent = RETOS[idx(w) % RETOS.length];
-      btn.hidden = !!cur; done.textContent = cur ? '✓ Cumplido el ' + nice(cur.done_on || w) + (cur.user_id !== ME() ? ' (lo marcó ' + C.nameOf(cur.user_id) + ')' : '') : '';
+      btn.hidden = !!cur; done.hidden = !cur; box.classList.toggle('hecho', !!cur); done.textContent = cur ? '✓ Cumplido el ' + nice(cur.done_on || w) + (cur.user_id !== ME() ? ' (lo marcó ' + C.nameOf(cur.user_id) + ')' : '') : '';
       const weeks = new Set(mine.map(p => p.title)); let k = 0, d = new Date(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10));
       if (!weeks.has(w)) d.setDate(d.getDate() - 7);
       while (weeks.has(dstr(d))) { k++; d.setDate(d.getDate() - 7); }
+      const ult = [...Array(8)].map((_, n) => { const x = new Date(+w.slice(0, 4), +w.slice(5, 7) - 1, +w.slice(8, 10) - 7 * (7 - n)); return weeks.has(dstr(x)); });
+      tira.replaceChildren(...ult.map((si, n) => { const m = el('span', (si ? 'si' : '') + (n === 7 ? ' hoy' : '')); if (si) m.append(ico('i-check')); return m; }));
+      tira.setAttribute('aria-label', 'Últimas 8 semanas: ' + ult.filter(Boolean).length + ' con reto cumplido');
+      tira.parentNode.hidden = !mine.length;
       num.replaceChildren(el('b', null, String(mine.length)), document.createTextNode(mine.length === 1 ? ' reto cumplido' : ' retos cumplidos')); num.hidden = !mine.length;
       vacio.hidden = !!mine.length;
       count.textContent = (k >= 2 ? 'Llevan ' + k + ' semanas seguidas · ' : '') + 'Retos cumplidos en total: ' + mine.length;
@@ -398,17 +411,19 @@ FEATURES.push((() => {
 
 // ---------- Esto o aquello ----------
 FEATURES.push((() => {
-  let list, score;
+  let list, score, ultimo = null, histAbierto = false;
+  const mio = (rows, i) => rows.find(r => r.user_id === ME() && r.idx === i);
   return {
     id: 'esto', title: 'Esto o aquello', icon: 'i-swap', tables: ['choices'],
+    estado(rows) { const t = semanaPares().idx, n = t.filter(i => mio(rows, i)).length; return n === t.length ? 'Listo por esta semana' : 'Par ' + (n + 1) + ' de ' + t.length; },
     async load() {
       const r = await sb.from('choices').select('user_id,idx,pick').eq('couple_id', S.me.couple_id);
       return r.error ? bad(r.error) : r.data || [];
     },
-    build(root) { score = el('p', 'hint'); list = el('div'); root.append(el('p', 'hint', 'Cada lunes llegan pares nuevos. Lo que eligió tu pareja se ve cuando tú ya elegiste; todo queda guardado.'), list, score); },
+    build(root) { score = el('div'); list = el('div'); root.append(el('p', 'hint', 'Cada lunes llegan pares nuevos. Lo que eligió tu pareja se ve cuando tú ya elegiste; todo queda guardado.'), list, score); },
     render(rows) {
       const pn = (C.partner() || {}).name || 'Tu pareja', both = [];
-      const mine = i => rows.find(r => r.user_id === ME() && r.idx === i), theirs = i => rows.find(r => r.user_id !== ME() && r.idx === i);
+      const mine = i => mio(rows, i), theirs = i => rows.find(r => r.user_id !== ME() && r.idx === i);
       const pick = async (i, k, b) => {
         const card = b.closest('.estoCard'); if (card.classList.contains('going')) return;
         b.classList.add('chosen'); card.classList.add('going'); const { error } = await insertRow('choices', { idx: i, pick: k });
@@ -420,6 +435,11 @@ FEATURES.push((() => {
       const done = semana.length - open.length, kids = [];
       if (open.length) {
         const i = open[0], card = el('div', 'estoCard glass');
+        // Entra con movimiento solo cuando pasas al siguiente par, no en actualizaciones en vivo.
+        if (ultimo !== null && ultimo !== i) card.classList.add('jgNuevo');
+        ultimo = i;
+        const pasos = el('div', 'jgPasos'); pasos.setAttribute('aria-hidden', 'true');
+        semana.forEach((_, n) => pasos.append(el('i', n < done ? 'si' : n === done ? 'hoy' : ''))); card.append(pasos);
         card.append(el('p', 'estoN', 'Esta semana · par ' + (done + 1) + ' de ' + semana.length + (theirs(i) ? ' · ' + pn + ' ya eligió' : '')));
         const opts = el('div', 'estoOpts');
         PARES[i].forEach((txt, k) => { const b = el('button', 'estoOpt', txt); b.type = 'button'; b.onclick = () => pick(i, k, b); opts.append(b); if (!k) opts.append(el('span', 'estoO', 'o')); });
@@ -428,7 +448,8 @@ FEATURES.push((() => {
         const lunes = new Date(wk.lunes); lunes.setDate(lunes.getDate() + 7);
         // Día del mes del lunes siguiente; con nombre del mes solo si cambia respecto al lunes de esta semana (p. ej. 31 dic → 4 de enero).
         const cuando = lunes.getMonth() === wk.lunes.getMonth() ? lunes.getDate() : lunes.getDate() + ' de ' + lunes.toLocaleDateString('es-MX', { month: 'long' });
-        kids.push(el('p', 'estoN', '¡Listo por esta semana! Los siguientes pares llegan el lunes ' + cuando + '.'));
+        ultimo = null;
+        kids.push(el('p', 'estoN jgListo', '¡Listo por esta semana! Los siguientes pares llegan el lunes ' + cuando + '.'));
         const res = el('ul', 'list');
         for (const i of semana) {
           const m = mine(i), t = theirs(i), li = el('li', 'estoDone'); li.append(el('b', null, PARES[i][m.pick]));
@@ -443,18 +464,19 @@ FEATURES.push((() => {
         else li.append(el('small', null, 'Esperando a ' + pn));
         return li;
       });
-      if (hist.length) { const d = el('details', 'secBox estoHist'), ul = el('ul', 'list'); d.append(el('summary', null, 'Ya contestados (' + hist.length + ')')); ul.append(...hist); d.append(ul); kids.push(d); }
+      if (hist.length) { const d = el('details', 'secBox estoHist'); d.open = histAbierto; d.ontoggle = () => { histAbierto = d.open; }; const ul = el('ul', 'list'); d.append(el('summary', null, 'Ya contestados (' + hist.length + ')')); ul.append(...hist); d.append(ul); kids.push(d); }
       list.replaceChildren(...kids);
       PARES.forEach((_, i) => { const m = mine(i), t = theirs(i); if (m && t && m.pick === t.pick) both.push(i); });
       const answered = PARES.filter((_, i) => mine(i) && theirs(i)).length;
-      score.textContent = !answered ? 'Contesten algunos pares para ver sus coincidencias.' : both.length === answered ? '¡Coinciden en todo lo que han contestado!' : 'Coincidencias: ' + both.length + ' de ' + answered + ' contestadas por los dos';
+      const txt = !answered ? 'Contesten algunos pares para ver sus coincidencias.' : both.length === answered ? '¡Coinciden en todo lo que han contestado!' : 'Coincidencias: ' + both.length + ' de ' + answered + ' contestadas por los dos';
+      score.replaceChildren(answered ? medidor(txt, both.length, answered) : el('p', 'hint', txt));
     },
   };
 })());
 
 // ---------- ¿Cuánto me conoces? ----------
 FEATURES.push((() => {
-  let mineBox, guessBox, score, qIn, aIn, sugBox, sugK = 0;
+  let mineBox, guessBox, score, qIn, aIn, sugBox, sugK = 0, resAbierto = false, recien = null;
   // Pregunta sugerida: una de la lista que aún no has contestado; "Otra" pasa a la siguiente.
   const sugerida = mine => {
     const usadas = new Set(mine.map(x => x.question)), libres = QUIZ.filter(t => !usadas.has(t));
@@ -464,8 +486,9 @@ FEATURES.push((() => {
     const save = el('button', 'primary small', 'Guardar'); save.type = 'submit';
     const otra = el('button', 'primary ghost small', 'Otra'); otra.type = 'button';
     otra.onclick = () => { sugK++; sugBox.replaceChildren(sugerida(mine)); sugBox.querySelector('input').focus(); };
-    const row = el('div', 'row'); row.append(i, save, otra);
-    box.append(el('p', 'estoN', 'Sugerida · ' + (QUIZ.length - libres.length) + ' de ' + QUIZ.length + ' contestadas'), el('p', 'q', q), row);
+    const row = el('div', 'row'), top = el('div', 'jgTop'); row.append(i, save);
+    top.append(el('p', 'estoN', 'Sugerida · ' + (QUIZ.length - libres.length) + ' de ' + QUIZ.length + ' contestadas'), otra);
+    box.append(top, el('p', 'q', q), row);
     box.onsubmit = async e => {
       e.preventDefault(); if (!i.value.trim()) { C.toast('Escribe tu respuesta'); return; }
       await C.busy(save, async () => {
@@ -480,6 +503,7 @@ FEATURES.push((() => {
   };
   return {
     id: 'quiz', title: '¿Cuánto me conoces?', icon: 'i-help', tables: ['quiz_q', 'quiz_a', 'quiz_guess'],
+    estado({ q, g }) { const n = q.filter(x => x.user_id !== ME() && !g.some(y => y.quiz_id === x.id && y.user_id === ME() && y.ok != null)).length; return n ? n + ' por adivinar' : 'Al día'; },
     async load() {
       const cid = S.me.couple_id;
       const [q, a, g] = await Promise.all([sb.from('quiz_q').select('*').eq('couple_id', cid).order('id', { ascending: false }).limit(200),
@@ -502,7 +526,7 @@ FEATURES.push((() => {
           qIn.value = aIn.value = ''; C.toast('Pregunta agregada', 'i-check'); C.refreshSoon();
         });
       };
-      score = el('p', 'hint'); guessBox = el('div'); mineBox = el('div'); sugBox = el('div');
+      score = el('div'); guessBox = el('div'); mineBox = el('div'); sugBox = el('div');
       const add = el('details', 'secBox quizAdd'); add.append(el('summary', null, 'Escribir mi propia pregunta'), f);
       root.append(sub('Para adivinar'), score, guessBox, sub('Preguntas sobre ti'), sugBox, add, sub('Mis preguntas'), mineBox);
     },
@@ -511,9 +535,12 @@ FEATURES.push((() => {
       const theirs = q.filter(x => x.user_id !== ME()), mine = q.filter(x => x.user_id === ME());
       const myG = id => g.find(x => x.quiz_id === id && x.user_id === ME()), ans = id => (a.find(x => x.quiz_id === id) || {}).answer;
       const ok = theirs.filter(x => (myG(x.id) || {}).ok === true).length, done = theirs.filter(x => (myG(x.id) || {}).ok != null).length;
-      score.textContent = done ? 'Aciertos: ' + ok + ' de ' + done : '';
-      guessBox.replaceChildren(...theirs.map(x => {
-        const row = el('div', 'box'), mg = myG(x.id); row.append(el('p', 'q', x.question));
+      score.replaceChildren(...(done ? [medidor('Aciertos: ' + ok + ' de ' + done, ok, done)] : []));
+      // Primero lo que falta; de lo resuelto se ven 3 (la recién marcada al frente) y el resto se pliega.
+      const resuelta = x => (myG(x.id) || {}).ok != null;
+      const faltan = theirs.filter(x => !resuelta(x)), listas = theirs.filter(resuelta).sort((x, y) => (y.id === recien) - (x.id === recien));
+      const fila = x => {
+        const row = el('div', 'box jgQ'), mg = myG(x.id); row.append(el('p', 'q', x.question));
         if (!mg) {
           const f = el('form', 'row'), i = el('input'); i.type = 'text'; i.maxLength = 100; i.placeholder = 'Tu respuesta'; i.setAttribute('aria-label', 'Tu respuesta'); i.required = true;
           const b = el('button', 'primary small', 'Adivinar'); b.type = 'submit'; f.append(i, b);
@@ -523,12 +550,14 @@ FEATURES.push((() => {
           row.append(el('p', 'hint', 'Tú dijiste: ' + mg.guess), el('p', null, 'Respuesta: ' + (ans(x.id) || '…')));
           if (mg.ok == null) {
             const seg = el('div', 'row quizMark');
-            for (const [v, t] of [[true, '✓ Acerté'], [false, '✗ No acerté']]) { const b = el('button', 'primary ghost small', t); b.type = 'button'; b.onclick = async () => { const { error } = await sb.from('quiz_guess').update({ ok: v }).eq('quiz_id', x.id).eq('user_id', ME()); if (error) fail(error); else C.refreshSoon(); }; seg.append(b); }
+            for (const [v, t] of [[true, '✓ Acerté'], [false, '✗ No acerté']]) { const b = el('button', 'primary ghost small', t); b.type = 'button'; b.onclick = async () => { const { error } = await sb.from('quiz_guess').update({ ok: v }).eq('quiz_id', x.id).eq('user_id', ME()); if (error) fail(error); else { recien = x.id; C.refreshSoon(); } }; seg.append(b); }
             row.append(seg);
-          } else { row.append(el('p', 'hint', mg.ok ? '✓ ¡Acertaste!' : '✗ Esta vez no')); if (mg.ok) row.classList.add('hit'); }
+          } else { row.append(el('p', 'jgSello', mg.ok ? '✓ ¡Acertaste!' : '✗ Esta vez no')); row.classList.add(mg.ok ? 'hit' : 'miss'); }
         }
         return row;
-      }));
+      };
+      guessBox.replaceChildren(...[...faltan, ...listas.slice(0, 3)].map(fila));
+      if (listas.length > 3) { const d = el('details', 'secBox'); d.open = resAbierto; d.ontoggle = () => { resAbierto = d.open; }; d.append(el('summary', null, 'Ya resueltas (' + (listas.length - 3) + ')'), ...listas.slice(3).map(fila)); guessBox.append(d); }
       if (!theirs.length) guessBox.append(el('p', 'hint', pn + ' aún no escribe preguntas.'));
       mineBox.replaceChildren(...mine.map(x => {
         const gs = g.find(y => y.quiz_id === x.id && y.user_id !== ME());
