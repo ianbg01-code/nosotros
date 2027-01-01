@@ -98,11 +98,15 @@ const DIR = '/tmp/claude-0/s/484424711690/scratchpad/';
   ok('tras más de 30 min en segundo plano se repite', nBg === 2, '(escenas creadas: ' + nBg + ')');
   await d.ctx.close();
 
-  // ---- De noche: no aparece ----
+  // ---- De noche: sale una escena de ellos dos y reacciona al toque ----
   const n = await abrir('noche');
   await n.p.waitForTimeout(800);
   const nNoche = await n.p.evaluate(() => document.querySelectorAll('.gs-escena').length);
-  ok('de noche no aparece', nNoche === 0, '(' + nNoche + ')');
+  ok('de noche sale una escena', nNoche === 1, '(' + nNoche + ')');
+  const caja = await n.p.locator('.gs-peli').boundingBox();
+  await n.p.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  await n.p.waitForTimeout(200);
+  ok('al tocarla se dicen algo', (await n.p.locator('.gs-dice').textContent()).length > 3);
   await n.ctx.close();
 
   // ---- Reducir movimiento: solo fundido, sin transform animado, se quita pronto ----

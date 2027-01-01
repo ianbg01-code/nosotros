@@ -1,6 +1,6 @@
 // Al abrir la app, una escena en Inicio según la hora (luz.js): amanecer = sol y café, dia = girasol y
 // bolillo, atardecer = dos pajaritos, madrugada = luna dormida. De noche salen las luciérnagas.
-// Solo transform y opacity (movimiento.css). Una vez por carga, y otra si vuelve tras más de 30 min en
+// Se turnan con escenas de ellos dos (pelis.js/pelis.css). Solo transform y opacity (movimiento.css). Una vez por carga, y otra si vuelve tras más de 30 min en
 // segundo plano. Con "reducir movimiento" solo hay un fundido corto. Nunca bloquea toques.
 (function () {
   var SALE = 6400, SALE_REDUCIDO = 2600, SEG_30 = 30 * 60 * 1000;
@@ -114,6 +114,59 @@
     var f = document.createDocumentFragment(); f.append(girasol(), bolillo()); return f;
   } };
 
+  // Escenas de ellos dos (pelis.js). Se turnan con la de la hora: una apertura y una.
+  var PELIS = ['estanque', 'paraguas', 'baile', 'luna', 'alfombra', 'paseo', 'lampara'], LARGA = 9000;
+  function peli(k) {
+    var s = el('svg', { viewBox: '-50 -45 100 90', 'class': 'gs-peli', 'aria-hidden': 'true' });
+    s.innerHTML = window.PELIS[k]; // SVG fijo del propio repo
+    return s;
+  }
+  function turno() { // nombre de la escena que toca, o null si toca la escena de la hora
+    var n = 0;
+    try { n = +localStorage.getItem('nos-escena') || 0; localStorage.setItem('nos-escena', n + 1); } catch (e) { /* modo privado */ }
+    if (!window.PELIS) return null;
+    if (!ESCENAS[fase()]) return PELIS[n % PELIS.length]; // de noche no hay escena de la hora
+    return n % 2 ? PELIS[(n >> 1) % PELIS.length] : null;
+  }
+
+  // Si tocan la escena, brincan, sueltan corazones y se dicen algo. No tapa toques: solo se mide el área.
+  var DICEN = {
+    estanque: ['¿Y si fui una ranita?', 'Igual te besaba.'], paraguas: ['Ven más cerquita.', 'Ya no me mojo.'],
+    baile: ['¿Bailas conmigo?', 'Todas las piezas.'], luna: ['Pide un deseo.', 'Ya lo tengo aquí.'],
+    alfombra: ['¿Confías en mí?', 'Siempre, Bolillo.'], paseo: ['Te elijo a ti.', 'Y yo a ti.'],
+    lampara: ['¿Qué vas a pedir?', 'Más días contigo.']
+  };
+  var actual = '', toques = 0;
+  // Escena propia → la película a la que guiña, con su video en el canal del estudio (o una búsqueda).
+  var YT = 'https://www.youtube.com/';
+  var ORGULLO = ['Orgullo y prejuicio', YT + 'watch?v=Ur_DIHs92NM'], ALADDIN = ['Aladdín', YT + 'watch?v=OtnddrlVgZ0'];
+  var PELI = {
+    estanque: ['La princesa y el sapo', YT + 'results?search_query=La+princesa+y+el+sapo+Disney+escena+oficial'],
+    baile: ORGULLO, paseo: ORGULLO, alfombra: ALADDIN, lampara: ALADDIN,
+    luna: ['Project Hail Mary', YT + 'watch?v=P0XN3-n-2Lo'], paraguas: ['Spider-Man', YT + 'watch?v=QdgZqdh046s']
+  };
+  function alTocar(e) {
+    var s = escena && escena.querySelector('.gs-peli'); if (!s) return;
+    var r = s.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    var d = escena.querySelector('.gs-dice');
+    if (!d) { d = document.createElement('span'); d.className = 'gs-dice'; escena.appendChild(d); }
+    d.textContent = DICEN[actual][toques++ % 2];
+    if (!escena.querySelector('.gs-ver')) {
+      var a = document.createElement('a'); a.className = 'gs-ver'; a.href = PELI[actual][1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'Ver ' + PELI[actual][0] + ' ▶'; escena.removeAttribute('aria-hidden'); escena.appendChild(a);
+    }
+    if (!reducido()) for (var i = 0; i < 5; i++) {
+      var c = document.createElement('i'); c.className = 'gs-amor'; c.textContent = '♥';
+      c.style.left = (20 + i * 34) + 'px'; c.style.animationDelay = i * 90 + 'ms'; escena.appendChild(c);
+      c.addEventListener('animationend', function (ev) { ev.target.remove(); });
+    }
+    s.classList.remove('gs-brinco'); s.getBoundingClientRect(); s.classList.add('gs-brinco');
+    escena.classList.remove('gs-adios'); escena.classList.add('gs-tocada'); // se quedan mientras juegan
+    clearTimeout(timer);
+    timer = setTimeout(function () { escena.classList.add('gs-adios'); timer = setTimeout(quitar, 600); }, 5000);
+  }
+
   function quitar() {
     clearTimeout(timer); timer = 0;
     if (escena) escena.remove();
@@ -125,16 +178,21 @@
     escena = document.createElement('div');
     escena.className = 'gs-escena' + (reducido() ? ' gs-red' : '');
     escena.setAttribute('aria-hidden', 'true');
-    escena.appendChild(ESCENAS[fase()]());
+    var k = turno(), dura = k ? LARGA : SALE;
+    actual = k; toques = 0;
+    if (k) escena.classList.add('gs-larga');
+    if (!k && !ESCENAS[fase()]) return;
+    escena.appendChild(k ? peli(k) : ESCENAS[fase()]());
+    if (k) { var t = document.createElement('span'); t.className = 'gs-titulo'; t.textContent = PELI[k][0]; escena.appendChild(t); }
     document.body.appendChild(escena);
-    timer = setTimeout(quitar, reducido() ? SALE_REDUCIDO : SALE);
+    timer = setTimeout(quitar, reducido() ? SALE_REDUCIDO : dura);
   }
 
   // Se intenta al ver Inicio; solo cuenta como "jugado" si de verdad se mostró.
   function intentar(forzar) {
     // Al cambiar de pantalla la escena se quita: es fija y se quedaría encima.
     if (!inicioVisible()) { quitar(); return; }
-    if (!ESCENAS[fase()] || document.hidden) return;
+    if (!fase() || document.hidden) return;
     if (jugado && !forzar) return;
     jugado = true;
     mostrar();
@@ -157,6 +215,7 @@
     new MutationObserver(function () { intentar(false); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['data-luz'] });
     document.addEventListener('visibilitychange', alCambiarVisibilidad);
+    document.addEventListener('pointerdown', alTocar, { passive: true });
     intentar(false);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
