@@ -74,6 +74,27 @@
 @keyframes gsVapor{0%{transform:translateY(6px);opacity:0}30%{opacity:.8}100%{transform:translateY(-16px);opacity:0}}
 @keyframes gsFundido{from{opacity:0}to{opacity:1}}
 @keyframes gsFundidoSale{from{opacity:1}to{opacity:0}}
+/* Escenas de amanecer, atardecer y madrugada */
+.mo-lienzo{position:absolute;left:0;bottom:0;width:184px;height:124px;overflow:visible}
+.mo-lienzo g{transform-box:view-box}
+.mo-sol{animation:moSube 1400ms var(--e-out) both}
+.mo-rayos{transform-origin:54px 56px;animation:moGira 14s linear infinite}
+.mo-taza{transform-origin:129px 114px;animation:gsFlor 700ms var(--e-back) 500ms both}
+.mo-vapor{animation:gsVapor 1800ms var(--e-out) infinite both}
+.mo-pajaro-i{animation:moLlegaI 2200ms var(--e-out) both}
+.mo-pajaro-d{animation:moLlegaD 2200ms var(--e-out) both}
+.mo-aleteo{transform-origin:92px 68px;animation:moAleteo 520ms ease-in-out 6 alternate}
+.mo-corazon{transform-origin:92px 36px;animation:gsFlor 700ms var(--e-back) both}
+.mo-luna{transform-origin:72px 66px;animation:moMece 2600ms ease-in-out infinite alternate,gsFundido 900ms linear both}
+.mo-estrella{animation:moTitila 1600ms ease-in-out infinite both}
+.mo-zeta{animation:gsVapor 2400ms var(--e-out) infinite both}
+@keyframes moSube{from{transform:translateY(56px);opacity:0}to{transform:none;opacity:1}}
+@keyframes moGira{to{transform:rotate(360deg)}}
+@keyframes moLlegaI{from{transform:translate(-56px,18px);opacity:0}to{transform:none;opacity:1}}
+@keyframes moLlegaD{from{transform:translate(56px,-14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes moAleteo{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+@keyframes moMece{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes moTitila{0%,100%{opacity:.25}50%{opacity:1}}
 /* Reducir movimiento: solo un fundido corto, sin giros ni vapor en bucle */
 @media (prefers-reduced-motion:reduce){
   .gs-escena.gs-red{animation:gsFundido 300ms linear both,gsFundidoSale 500ms linear 2000ms both}

@@ -1,14 +1,13 @@
-// De día (luz.js: amanecer, dia o atardecer), al abrir la app un girasol se levanta en Inicio
-// y, a su lado, un bolillo calentito crece con él y suelta vapor. Luego todo se difumina y se quita.
-// Solo transform y opacity (las animaciones están en movimiento.css, bloque "Girasol y bolillo de Inicio").
-// Se muestra una vez por carga de página, y otra vez si la app vuelve de segundo plano tras más de 30 min.
-// No aparece de noche. Con "reducir movimiento" solo hay un fundido corto. Nunca bloquea toques.
+// Al abrir la app, una escena en Inicio según la hora (luz.js): amanecer = sol y café, dia = girasol y
+// bolillo, atardecer = dos pajaritos, madrugada = luna dormida. De noche salen las luciérnagas.
+// Solo transform y opacity (movimiento.css). Una vez por carga, y otra si vuelve tras más de 30 min en
+// segundo plano. Con "reducir movimiento" solo hay un fundido corto. Nunca bloquea toques.
 (function () {
   var SALE = 6400, SALE_REDUCIDO = 2600, SEG_30 = 30 * 60 * 1000;
   var app, home, jugado = false, ocultaDesde = 0, escena = null, timer = 0;
   var NS = 'http://www.w3.org/2000/svg';
 
-  function dia() { return /^(amanecer|dia|atardecer)$/.test(document.documentElement.dataset.luz || ''); }
+  function fase() { return document.documentElement.dataset.luz || ''; }
   function inicioVisible() { return !!app && !!home && !app.hidden && !home.hidden; }
   function reducido() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
@@ -65,6 +64,56 @@
     return s;
   }
 
+  // Otras escenas, en una sola SVG de 184x124. cls = animación en movimiento.css; dl = retraso.
+  function lienzo() { return el('svg', { viewBox: '0 0 184 124', 'class': 'mo-lienzo', 'aria-hidden': 'true' }); }
+  function pieza(s, cls, dl, tag, attrs) {
+    var g = el('g', { 'class': cls }, s); if (dl) g.style.animationDelay = dl;
+    el(tag, attrs, g); return g;
+  }
+  function trazo(d, color, ancho) { return { d: d, fill: 'none', stroke: color, 'stroke-width': ancho, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }; }
+
+  function amanecer() { // el sol sale y el café humea
+    var s = lienzo(), sol = el('g', { 'class': 'mo-sol' }, s), rayos = el('g', { 'class': 'mo-rayos' }, sol);
+    for (var i = 0; i < 10; i++) el('path', Object.assign(trazo('M54 14 L54 24', '#ffd23f', 4), { transform: 'rotate(' + i * 36 + ' 54 56)' }), rayos);
+    el('circle', { cx: '54', cy: '56', r: '24', fill: '#ffc23a' }, sol);
+    var taza = el('g', { 'class': 'mo-taza' }, s);
+    el('path', { d: 'M106 72 H152 V96 Q152 114 129 114 Q106 114 106 96 Z', fill: '#f4ede4' }, taza);
+    el('path', trazo('M152 80 Q170 80 166 93 Q163 101 150 99', '#f4ede4', 6), taza);
+    el('ellipse', { cx: '129', cy: '73', rx: '23', ry: '5', fill: '#6b4220' }, taza);
+    ['M119 62 C112 52 124 46 117 34', 'M131 62 C125 50 137 44 130 28', 'M143 62 C137 52 148 46 142 36'].forEach(function (d, j) {
+      pieza(s, 'mo-vapor', 900 + j * 350 + 'ms', 'path', trazo(d, '#ffffff', 2.8));
+    });
+    return s;
+  }
+
+  function atardecer() { // dos pajaritos se encuentran y sale un corazón
+    var s = lienzo();
+    [['mo-pajaro-i', 58, '#ffb27a'], ['mo-pajaro-d', 126, '#c9a6ff']].forEach(function (p) {
+      var g = el('g', { 'class': p[0] }, s);
+      pieza(g, 'mo-aleteo', '', 'path', trazo('M' + (p[1] - 18) + ' 70 Q' + (p[1] - 9) + ' 56 ' + p[1] + ' 72 Q' + (p[1] + 9) + ' 56 ' + (p[1] + 18) + ' 70', p[2], 5));
+    });
+    pieza(s, 'mo-corazon', '1900ms', 'path', { d: 'M92 52 C72 40 72 18 83 17 C89 17 92 23 92 26 C92 23 95 17 101 17 C112 18 112 40 92 52 Z', fill: '#ff8fb1' });
+    return s;
+  }
+
+  function madrugada() { // la luna duerme entre estrellas
+    var s = lienzo(), luna = el('g', { 'class': 'mo-luna' }, s);
+    el('path', { d: 'M72 26 A40 40 0 1 0 110 84 A32 32 0 0 1 72 26 Z', fill: '#ffe9a8' }, luna);
+    el('path', trazo('M48 66 Q54 71 60 66', '#8a6a2a', 2.6), luna);
+    [[128, 36, '500ms'], [154, 78, '900ms'], [26, 24, '1300ms']].forEach(function (e) {
+      pieza(s, 'mo-estrella', e[2], 'path', { d: 'M' + e[0] + ' ' + (e[1] - 9) + ' q2 7 9 9 q-7 2 -9 9 q-2 -7 -9 -9 q7 -2 9 -9z', fill: '#fff6d8' });
+    });
+    [[112, 58, 13, '1200ms'], [128, 46, 17, '1800ms']].forEach(function (z) {
+      var g = el('g', { 'class': 'mo-zeta' }, s); g.style.animationDelay = z[3];
+      el('text', { x: z[0], y: z[1], fill: '#cfc8ff', 'font-size': z[2], 'font-weight': '700' }, g).textContent = 'z';
+    });
+    return s;
+  }
+
+  var ESCENAS = { amanecer: amanecer, atardecer: atardecer, madrugada: madrugada, dia: function () {
+    var f = document.createDocumentFragment(); f.append(girasol(), bolillo()); return f;
+  } };
+
   function quitar() {
     clearTimeout(timer); timer = 0;
     if (escena) escena.remove();
@@ -76,15 +125,16 @@
     escena = document.createElement('div');
     escena.className = 'gs-escena' + (reducido() ? ' gs-red' : '');
     escena.setAttribute('aria-hidden', 'true');
-    escena.appendChild(girasol());
-    escena.appendChild(bolillo());
+    escena.appendChild(ESCENAS[fase()]());
     document.body.appendChild(escena);
     timer = setTimeout(quitar, reducido() ? SALE_REDUCIDO : SALE);
   }
 
   // Se intenta al ver Inicio; solo cuenta como "jugado" si de verdad se mostró.
   function intentar(forzar) {
-    if (!dia() || !inicioVisible() || document.hidden) return;
+    // Al cambiar de pantalla la escena se quita: es fija y se quedaría encima.
+    if (!inicioVisible()) { quitar(); return; }
+    if (!ESCENAS[fase()] || document.hidden) return;
     if (jugado && !forzar) return;
     jugado = true;
     mostrar();
