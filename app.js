@@ -208,8 +208,8 @@ async function subscribe() {
   const f = 'couple_id=eq.' + S.me.couple_id;
   const ch = sb.channel('pareja-' + S.me.couple_id);
   S.channel = ch;
-  // schema13 sacó estas del "en vivo" (al borrar revelaban datos): el ciclo llega por cycle_settings.
-  const SIN_VIVO = ['cycle_logs', 'cycle_predictions', 'wish_bought'];
+  // schema13 y schema16 sacaron estas del "en vivo" (al borrar revelaban datos): el ciclo llega por cycle_settings.
+  const SIN_VIVO = ['cycle_logs', 'cycle_predictions', 'wish_bought', 'routine_checks'];
   for (const t of ['moods', 'activity', 'phrases', 'events', 'members', ...X.TABLES, ...T.TABLES, ...Y.TABLES, ...K.TABLES, ...IM.TABLES, ...ME_.TABLES].filter(t => !SIN_VIVO.includes(t))) ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: f }, refreshSoon);
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: 'id=eq.' + S.me.couple_id }, refreshSoon);
   ch.subscribe(status => {
