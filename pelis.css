@@ -1,5 +1,5 @@
 /* Animaciones de las escenas de pelis.js. Solo transform y opacity. */
-.gs-peli g[class^="e-"],.gs-peli circle[class^="e-"],.gs-peli rect[class^="e-"]{transform-box:view-box;transform-origin:0 0}
+.gs-peli g[class^="e-"],.gs-peli circle[class^="e-"],.gs-peli rect[class^="e-"],.gs-peli path[class^="e-"]{transform-box:view-box;transform-origin:0 0}
 .e-d1{animation-delay:-.6s!important}.e-d2{animation-delay:-1.3s!important}.e-d3{animation-delay:-2.1s!important}
 .e-tit{animation:eTit 2.4s ease-in-out infinite alternate}@keyframes eTit{from{opacity:.25}to{opacity:1}}
 .e-llama{animation:eLlama 1.1s ease-in-out infinite alternate}@keyframes eLlama{to{opacity:.55}}
@@ -58,6 +58,14 @@
 .e-r33{animation-delay:-3.67s}
 .e-r34{animation-delay:-3.78s}
 .e-r35{animation-delay:-3.89s}
+.e-parpadeo{transform-box:fill-box;transform-origin:center;animation:eParpadeo 3.8s ease-in-out infinite}
+@keyframes eParpadeo{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.e-rubor{animation:eRubor 4.2s ease-in-out infinite alternate}
+@keyframes eRubor{from{opacity:.35}to{opacity:.55}}
+.e-pelo{transform-box:fill-box;transform-origin:50% 0;animation:ePelo 5s ease-in-out infinite alternate}
+@keyframes ePelo{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}
+.e-girasol{transform-box:fill-box;transform-origin:center;animation:eGirasol 3s ease-in-out infinite alternate}
+@keyframes eGirasol{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @media (prefers-reduced-motion:reduce){.gs-peli *{animation:none!important}.e-sube,.e-rio{opacity:1}}
 .e-cometa{animation:eCometa 4.5s cubic-bezier(.45,0,.55,1) infinite}@keyframes eCometa{from{transform:translate(-40px,-12px);opacity:0}20%,80%{opacity:1}to{transform:translate(34px,14px);opacity:0}}
 .e-humo{animation:eHumo 3s ease-out infinite both}@keyframes eHumo{0%{transform:translate(0,8px);opacity:0}30%{opacity:1}100%{transform:translate(0,-8px);opacity:0}}

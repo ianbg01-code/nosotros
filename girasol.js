@@ -152,10 +152,7 @@
     var d = escena.querySelector('.gs-dice');
     if (!d) { d = document.createElement('span'); d.className = 'gs-dice'; escena.appendChild(d); }
     d.textContent = DICEN[actual][toques++ % 2];
-    if (!escena.querySelector('.gs-ver')) {
-      var a = document.createElement('a'); a.className = 'gs-ver'; a.href = PELI[actual][1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = 'Ver ' + PELI[actual][0] + ' ▶'; escena.removeAttribute('aria-hidden'); escena.appendChild(a);
-    }
+    escena.removeAttribute('aria-hidden');
     if (!reducido()) for (var i = 0; i < 5; i++) {
       var c = document.createElement('i'); c.className = 'gs-amor'; c.textContent = '♥';
       c.style.left = (20 + i * 34) + 'px'; c.style.animationDelay = i * 90 + 'ms'; escena.appendChild(c);
@@ -183,7 +180,6 @@
     if (k) escena.classList.add('gs-larga');
     if (!k && !ESCENAS[fase()]) return;
     escena.appendChild(k ? peli(k) : ESCENAS[fase()]());
-    if (k) { var t = document.createElement('span'); t.className = 'gs-titulo'; t.textContent = PELI[k][0]; escena.appendChild(t); }
     document.body.appendChild(escena);
     timer = setTimeout(quitar, reducido() ? SALE_REDUCIDO : dura);
   }
