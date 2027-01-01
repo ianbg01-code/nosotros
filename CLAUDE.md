@@ -105,3 +105,5 @@ En cada revisión de seguridad o auditoría, renueva el contenido de juegos y fr
   - Vibración en Android.
   - Push de voz y push del ciclo.
 - `push_read` deja ver los teléfonos de la pareja porque `notify` los lee con la sesión del usuario; cerrarlo exige cambiar `notify` a la llave del servidor y volver a publicarla (sin la llave privada VAPID esos datos no sirven para mandar avisos).
+
+- Las luciérnagas de Inicio (`luciernagas.js`) son importantes para el usuario: no quitarlas, reemplazarlas ni apagarlas en más horarios; cualquier escena nueva convive con ellas.
