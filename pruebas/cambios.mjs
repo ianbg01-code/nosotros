@@ -1,9 +1,11 @@
 import assert from 'node:assert';
-import { conAviso, esCambio, APAGADO } from '../cambios.js';
+import { conAviso, aviso, APAGADO } from '../cambios.js';
 const u = t => 'https://x.supabase.co/rest/v1/' + t + '?id=eq.1';
-assert(esCambio(u('plans'), 'POST') && esCambio(u('intimacy'), 'DELETE'));
-for (const t of ['cycle_days', 'cycle_logs', 'ec_doses', 'contraception', 'wish_bought', 'letters', 'push_subs']) assert(!esCambio(u(t), 'POST'), t);
-assert(!esCambio(u('plans'), 'GET') && !esCambio(u('plans')) && !esCambio('https://x.supabase.co/functions/v1/notify', 'POST'));
+assert.deepEqual(aviso(u('plans'), 'POST'), ['Agregó un plan 📌', 'cambio-plans']);
+assert.equal(aviso(u('walks'), 'DELETE')[0], 'Borró un paseo 👣');
+assert(!/relaci|intim/i.test(aviso(u('intimacy'), 'POST').join()));
+for (const t of ['cycle_days', 'cycle_logs', 'ec_doses', 'contraception', 'wish_bought', 'letters', 'push_subs']) assert(!aviso(u(t), 'POST'), t);
+assert(!aviso(u('plans'), 'GET') && !aviso(u('plans')) && !aviso('https://x.supabase.co/functions/v1/notify', 'POST'));
 const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null };
 let n = 0;
 const f = conAviso(async () => ({ ok: true }), () => n++);
