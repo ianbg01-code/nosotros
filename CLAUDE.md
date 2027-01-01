@@ -107,3 +107,15 @@ En cada revisión de seguridad o auditoría, renueva el contenido de juegos y fr
 - `push_read` deja ver los teléfonos de la pareja porque `notify` los lee con la sesión del usuario; cerrarlo exige cambiar `notify` a la llave del servidor y volver a publicarla (sin la llave privada VAPID esos datos no sirven para mandar avisos).
 
 - Las luciérnagas de Inicio (`luciernagas.js`) son importantes para el usuario: no quitarlas, reemplazarlas ni apagarlas en más horarios; cualquier escena nueva convive con ellas.
+
+## Cómo trabajar con el usuario
+- Escribe en español, usa Android y prefiere respuestas cortas, sin tecnicismos. Para pasos en Supabase o el teléfono, explicarlos uno por uno, muy sencillos.
+- Quiere que le avisen cuando algo ya está publicado.
+- En trabajos grandes pide dividir entre agentes Haiku y revisar con Sonnet u Opus (skill `equipo-de-agentes`).
+- Suele activar `ponytail`: el cambio completo más chico.
+- Cuida mucho el diseño y el movimiento: ver capturas antes de publicar (skills `diseno-calido`, `animaciones-fluidas`, `animaciones-web-fluidas`, `diseno-web-movil`).
+- Las escenas de `pelis.js` guiñan a películas que les gustan, pero son dibujos propios. `pelis.js` y `pelis.css` se editan directamente.
+- Avisos de cambios de la pareja en `cambios.js` (discretos; sin ciclo, pastilla, método ni Privado).
+
+## Skills guardadas
+En `.claude/skills/`. Este repositorio es público: no guardar aquí datos personales ni claves.
