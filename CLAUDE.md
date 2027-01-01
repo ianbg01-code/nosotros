@@ -29,7 +29,7 @@ En vivo en https://ianbg01-code.github.io/nosotros/. GitHub Pages publica la ram
 - `data.js`: ánimos y toques (`PINGS`). `ideas.js`: preguntas, citas, retos y pares.
 - `styles.css`: estilos generales, estilo "glass" oscuro. `cuidado.css`: estilos de las funciones nuevas.
 - `supabase/schema.sql` → `schema15.sql`: se corren en orden en el SQL Editor y son idempotentes.
-  - El usuario confirmó (28 dic 2026) que corrió todo hasta **schema12** en orden, que la función `notify` del repo está publicada con sus tres secretos, que el recordatorio de pg_cron está activo y que las URLs de Auth están bien. Si se cambia un schema, hay que volver a correrlo. Mientras falte una tabla, la app muestra "Esta parte aún se está preparando".
+  - El usuario confirmó (28 dic 2026 y 1 ene 2027) que corrió todo hasta **schema15** en orden, que la función `notify` del repo está publicada con sus tres secretos, que el recordatorio de pg_cron está activo y que las URLs de Auth están bien. Si se cambia un schema, hay que volver a correrlo. Mientras falte una tabla, la app muestra "Esta parte aún se está preparando".
   - `supabase/schema6y7.sql` es schema6 + schema7 juntos (se regenera con `cat` si cambian) para pegarlo una sola vez.
   - **schema8.sql** (permisos de Storage solo del dueño, `my_couple()` cerrada a anónimos, avisos de tradiciones, vales y rutina, tabla `reminder_prefs`) va después de schema7. `supabase/schema6a8.sql` junta 6+7+8.
   - **schema7.sql** (Vales, paseos, Caja de consuelo, recetas, canción, lugares, rutina y tradiciones) va después de schema6.
@@ -99,7 +99,7 @@ En cada revisión de seguridad o auditoría, renueva el contenido de juegos y fr
 - Descartada por el usuario: zonas horarias. Aplazadas hasta que vivan juntos: Reparto del hogar, Mantenimiento de la casa, Nuestros acuerdos de convivencia.
 
 ## Pendiente / sin comprobar
-- Orden de los schemas: schema.sql → schema2…schema10 → schema11 → schema12 → schema13 → schema14 → schema15 (idempotentes; si se repite uno anterior, se vuelven a correr 11 a 15). Falta que el usuario corra schema13, schema14 y schema15. El correo integrado de Supabase (recuperar contraseña) tiene un límite bajo por hora.
+- Orden de los schemas: schema.sql → schema2…schema10 → schema11 → schema12 → schema13 → schema14 → schema15 (idempotentes; si se repite uno anterior, se vuelven a correr 11 a 15). El usuario confirmó (1 ene 2027) que corrió 13, 14 y 15. El correo integrado de Supabase (recuperar contraseña) tiene un límite bajo por hora.
 - Faltan pruebas en teléfonos reales:
   - Grabar y escuchar voz en el iPhone (audio/mp4).
   - Vibración en Android.
